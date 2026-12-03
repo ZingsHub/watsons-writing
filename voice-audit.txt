@@ -1,21 +1,21 @@
-Watson's Writing: voice audit (2026-11-07, app version ww-v30)
+Watson's Writing: voice audit (2026-11-07, app version ww-v30; uppercase wording and letter e updated for ww-v40)
 Every line the app can speak, from public/index.html, checked against public/audio/manifest.json.
 
 COUNTS (distinct lines)
-  recorded:     360
-  device voice: 1
+  recorded:     283
+  device voice: 79   (78 of them are the uppercase intros: "Let's write an uppercase" is not recorded yet)
   silent:       47
   missing file: 0
-  total:        408
+  total:        409
 
 MANIFEST: 258 entries, 0 pointing to a missing file.
 Recorded clips the code never plays: 80 (listed at the end).
 
 HOW THE APP DECIDES (so the statuses make sense)
-  Writing screens (vsay): a line is a list of pieces, e.g. "Let's write a capital" + "A". If EVERY piece has a clip, her clips play.
+  Writing screens (vsay): a line is a list of pieces, e.g. "Let's write an uppercase" + "A". If EVERY piece has a clip, her clips play.
     If even one piece is missing, the WHOLE line is said by the device voice instead (so one missing word un-records the line).
   My Farm (fRespond / fAmbient): only pieces with a clip play; a piece without a clip is skipped, silently. Never the device voice.
-    My Farm matches clips ignoring capitals and extra spaces (exact text first); the writing screens need the exact text.
+    My Farm matches clips ignoring uppercase/lowercase and extra spaces (exact text first); the writing screens need the exact text.
   Animal sounds and stamps (dClip): her clip, or nothing. In the Barnyard an unrecorded animal sound becomes a made-up beep sound.
   "You wrote your name!" is the only line that goes straight to the device voice (speak), after her clips.
   Punctuation always has to match.
@@ -56,58 +56,58 @@ RECORDED     | Let's write the number  +  8  +  Start with the green line.  +  H
 RECORDED     | Let's write the number  +  8 | the "watch me" demo of 8 (Writing Quiz after two misses)
 RECORDED     | Let's write the number  +  9  +  Start with the green line.  +  Curve Around | starting letter 9 (intro + first stroke; also Write my name level 1)
 RECORDED     | Let's write the number  +  9 | the "watch me" demo of 9 (Writing Quiz after two misses)
-RECORDED     | Let's write a capital  +  A  +  Start with the green line.  +  Slant Left | starting letter A (intro + first stroke; also Write my name level 1)
-RECORDED     | Let's write a capital  +  A | the "watch me" demo of A (Writing Quiz after two misses)
-RECORDED     | Let's write a capital  +  B  +  Start with the green line.  +  Tall Down | starting letter B (intro + first stroke; also Write my name level 1)
-RECORDED     | Let's write a capital  +  B | the "watch me" demo of B (Writing Quiz after two misses)
-RECORDED     | Let's write a capital  +  C  +  Start with the green line.  +  Hook Around | starting letter C (intro + first stroke; also Write my name level 1)
-RECORDED     | Let's write a capital  +  C | the "watch me" demo of C (Writing Quiz after two misses)
-RECORDED     | Let's write a capital  +  D  +  Start with the green line.  +  Tall Down | starting letter D (intro + first stroke; also Write my name level 1)
-RECORDED     | Let's write a capital  +  D | the "watch me" demo of D (Writing Quiz after two misses)
-RECORDED     | Let's write a capital  +  E  +  Start with the green line.  +  Tall Down | starting letter E (intro + first stroke; also Write my name level 1)
-RECORDED     | Let's write a capital  +  E | the "watch me" demo of E (Writing Quiz after two misses)
-RECORDED     | Let's write a capital  +  F  +  Start with the green line.  +  Tall Down | starting letter F (intro + first stroke; also Write my name level 1)
-RECORDED     | Let's write a capital  +  F | the "watch me" demo of F (Writing Quiz after two misses)
-RECORDED     | Let's write a capital  +  G  +  Start with the green line.  +  Hook Around | starting letter G (intro + first stroke; also Write my name level 1)
-RECORDED     | Let's write a capital  +  G | the "watch me" demo of G (Writing Quiz after two misses)
-RECORDED     | Let's write a capital  +  H  +  Start with the green line.  +  Tall Down | starting letter H (intro + first stroke; also Write my name level 1)
-RECORDED     | Let's write a capital  +  H | the "watch me" demo of H (Writing Quiz after two misses)
-RECORDED     | Let's write a capital  +  I  +  Start with the green line.  +  Tall Down | starting letter I (intro + first stroke; also Write my name level 1)
-RECORDED     | Let's write a capital  +  I | the "watch me" demo of I (Writing Quiz after two misses)
-RECORDED     | Let's write a capital  +  J  +  Start with the green line.  +  Tall Hook | starting letter J (intro + first stroke; also Write my name level 1)
-RECORDED     | Let's write a capital  +  J | the "watch me" demo of J (Writing Quiz after two misses)
-RECORDED     | Let's write a capital  +  K  +  Start with the green line.  +  Tall Down | starting letter K (intro + first stroke; also Write my name level 1)
-RECORDED     | Let's write a capital  +  K | the "watch me" demo of K (Writing Quiz after two misses)
-RECORDED     | Let's write a capital  +  L  +  Start with the green line.  +  Tall Down | starting letter L (intro + first stroke; also Write my name level 1)
-RECORDED     | Let's write a capital  +  L | the "watch me" demo of L (Writing Quiz after two misses)
-RECORDED     | Let's write a capital  +  M  +  Start with the green line.  +  Tall Down | starting letter M (intro + first stroke; also Write my name level 1)
-RECORDED     | Let's write a capital  +  M | the "watch me" demo of M (Writing Quiz after two misses)
-RECORDED     | Let's write a capital  +  N  +  Start with the green line.  +  Tall Down | starting letter N (intro + first stroke; also Write my name level 1)
-RECORDED     | Let's write a capital  +  N | the "watch me" demo of N (Writing Quiz after two misses)
-RECORDED     | Let's write a capital  +  O  +  Start with the green line.  +  Hook Around Close | starting letter O (intro + first stroke; also Write my name level 1)
-RECORDED     | Let's write a capital  +  O | the "watch me" demo of O (Writing Quiz after two misses)
-RECORDED     | Let's write a capital  +  P  +  Start with the green line.  +  Tall Down | starting letter P (intro + first stroke; also Write my name level 1)
-RECORDED     | Let's write a capital  +  P | the "watch me" demo of P (Writing Quiz after two misses)
-RECORDED     | Let's write a capital  +  Q  +  Start with the green line.  +  Hook Around Close | starting letter Q (intro + first stroke; also Write my name level 1)
-RECORDED     | Let's write a capital  +  Q | the "watch me" demo of Q (Writing Quiz after two misses)
-RECORDED     | Let's write a capital  +  R  +  Start with the green line.  +  Tall Down | starting letter R (intro + first stroke; also Write my name level 1)
-RECORDED     | Let's write a capital  +  R | the "watch me" demo of R (Writing Quiz after two misses)
-RECORDED     | Let's write a capital  +  S  +  Start with the green line.  +  Hook Around Snake | starting letter S (intro + first stroke; also Write my name level 1)
-RECORDED     | Let's write a capital  +  S | the "watch me" demo of S (Writing Quiz after two misses)
-RECORDED     | Let's write a capital  +  T  +  Start with the green line.  +  Tall Down | starting letter T (intro + first stroke; also Write my name level 1)
-RECORDED     | Let's write a capital  +  T | the "watch me" demo of T (Writing Quiz after two misses)
-RECORDED     | Let's write a capital  +  U  +  Start with the green line.  +  Tall Down  +  Curve Up | starting letter U (intro + first stroke; also Write my name level 1)
-RECORDED     | Let's write a capital  +  U | the "watch me" demo of U (Writing Quiz after two misses)
-RECORDED     | Let's write a capital  +  V  +  Start with the green line.  +  Slant | starting letter V (intro + first stroke; also Write my name level 1)
-RECORDED     | Let's write a capital  +  V | the "watch me" demo of V (Writing Quiz after two misses)
-RECORDED     | Let's write a capital  +  W  +  Start with the green line.  +  Slant | starting letter W (intro + first stroke; also Write my name level 1)
-RECORDED     | Let's write a capital  +  W | the "watch me" demo of W (Writing Quiz after two misses)
-RECORDED     | Let's write a capital  +  X  +  Start with the green line.  +  Slant | starting letter X (intro + first stroke; also Write my name level 1)
-RECORDED     | Let's write a capital  +  X | the "watch me" demo of X (Writing Quiz after two misses)
-RECORDED     | Let's write a capital  +  Y  +  Start with the green line.  +  Slant Right | starting letter Y (intro + first stroke; also Write my name level 1)
-RECORDED     | Let's write a capital  +  Y | the "watch me" demo of Y (Writing Quiz after two misses)
-RECORDED     | Let's write a capital  +  Z  +  Start with the green line.  +  Slide | starting letter Z (intro + first stroke; also Write my name level 1)
-RECORDED     | Let's write a capital  +  Z | the "watch me" demo of Z (Writing Quiz after two misses)
+DEVICE VOICE | Let's write an uppercase  +  A  +  Start with the green line.  +  Slant Left | starting letter A (intro + first stroke; also Write my name level 1)
+DEVICE VOICE | Let's write an uppercase  +  A | the "watch me" demo of A (Writing Quiz after two misses)
+DEVICE VOICE | Let's write an uppercase  +  B  +  Start with the green line.  +  Tall Down | starting letter B (intro + first stroke; also Write my name level 1)
+DEVICE VOICE | Let's write an uppercase  +  B | the "watch me" demo of B (Writing Quiz after two misses)
+DEVICE VOICE | Let's write an uppercase  +  C  +  Start with the green line.  +  Hook Around | starting letter C (intro + first stroke; also Write my name level 1)
+DEVICE VOICE | Let's write an uppercase  +  C | the "watch me" demo of C (Writing Quiz after two misses)
+DEVICE VOICE | Let's write an uppercase  +  D  +  Start with the green line.  +  Tall Down | starting letter D (intro + first stroke; also Write my name level 1)
+DEVICE VOICE | Let's write an uppercase  +  D | the "watch me" demo of D (Writing Quiz after two misses)
+DEVICE VOICE | Let's write an uppercase  +  E  +  Start with the green line.  +  Tall Down | starting letter E (intro + first stroke; also Write my name level 1)
+DEVICE VOICE | Let's write an uppercase  +  E | the "watch me" demo of E (Writing Quiz after two misses)
+DEVICE VOICE | Let's write an uppercase  +  F  +  Start with the green line.  +  Tall Down | starting letter F (intro + first stroke; also Write my name level 1)
+DEVICE VOICE | Let's write an uppercase  +  F | the "watch me" demo of F (Writing Quiz after two misses)
+DEVICE VOICE | Let's write an uppercase  +  G  +  Start with the green line.  +  Hook Around | starting letter G (intro + first stroke; also Write my name level 1)
+DEVICE VOICE | Let's write an uppercase  +  G | the "watch me" demo of G (Writing Quiz after two misses)
+DEVICE VOICE | Let's write an uppercase  +  H  +  Start with the green line.  +  Tall Down | starting letter H (intro + first stroke; also Write my name level 1)
+DEVICE VOICE | Let's write an uppercase  +  H | the "watch me" demo of H (Writing Quiz after two misses)
+DEVICE VOICE | Let's write an uppercase  +  I  +  Start with the green line.  +  Tall Down | starting letter I (intro + first stroke; also Write my name level 1)
+DEVICE VOICE | Let's write an uppercase  +  I | the "watch me" demo of I (Writing Quiz after two misses)
+DEVICE VOICE | Let's write an uppercase  +  J  +  Start with the green line.  +  Tall Hook | starting letter J (intro + first stroke; also Write my name level 1)
+DEVICE VOICE | Let's write an uppercase  +  J | the "watch me" demo of J (Writing Quiz after two misses)
+DEVICE VOICE | Let's write an uppercase  +  K  +  Start with the green line.  +  Tall Down | starting letter K (intro + first stroke; also Write my name level 1)
+DEVICE VOICE | Let's write an uppercase  +  K | the "watch me" demo of K (Writing Quiz after two misses)
+DEVICE VOICE | Let's write an uppercase  +  L  +  Start with the green line.  +  Tall Down | starting letter L (intro + first stroke; also Write my name level 1)
+DEVICE VOICE | Let's write an uppercase  +  L | the "watch me" demo of L (Writing Quiz after two misses)
+DEVICE VOICE | Let's write an uppercase  +  M  +  Start with the green line.  +  Tall Down | starting letter M (intro + first stroke; also Write my name level 1)
+DEVICE VOICE | Let's write an uppercase  +  M | the "watch me" demo of M (Writing Quiz after two misses)
+DEVICE VOICE | Let's write an uppercase  +  N  +  Start with the green line.  +  Tall Down | starting letter N (intro + first stroke; also Write my name level 1)
+DEVICE VOICE | Let's write an uppercase  +  N | the "watch me" demo of N (Writing Quiz after two misses)
+DEVICE VOICE | Let's write an uppercase  +  O  +  Start with the green line.  +  Hook Around Close | starting letter O (intro + first stroke; also Write my name level 1)
+DEVICE VOICE | Let's write an uppercase  +  O | the "watch me" demo of O (Writing Quiz after two misses)
+DEVICE VOICE | Let's write an uppercase  +  P  +  Start with the green line.  +  Tall Down | starting letter P (intro + first stroke; also Write my name level 1)
+DEVICE VOICE | Let's write an uppercase  +  P | the "watch me" demo of P (Writing Quiz after two misses)
+DEVICE VOICE | Let's write an uppercase  +  Q  +  Start with the green line.  +  Hook Around Close | starting letter Q (intro + first stroke; also Write my name level 1)
+DEVICE VOICE | Let's write an uppercase  +  Q | the "watch me" demo of Q (Writing Quiz after two misses)
+DEVICE VOICE | Let's write an uppercase  +  R  +  Start with the green line.  +  Tall Down | starting letter R (intro + first stroke; also Write my name level 1)
+DEVICE VOICE | Let's write an uppercase  +  R | the "watch me" demo of R (Writing Quiz after two misses)
+DEVICE VOICE | Let's write an uppercase  +  S  +  Start with the green line.  +  Hook Around Snake | starting letter S (intro + first stroke; also Write my name level 1)
+DEVICE VOICE | Let's write an uppercase  +  S | the "watch me" demo of S (Writing Quiz after two misses)
+DEVICE VOICE | Let's write an uppercase  +  T  +  Start with the green line.  +  Tall Down | starting letter T (intro + first stroke; also Write my name level 1)
+DEVICE VOICE | Let's write an uppercase  +  T | the "watch me" demo of T (Writing Quiz after two misses)
+DEVICE VOICE | Let's write an uppercase  +  U  +  Start with the green line.  +  Tall Down  +  Curve Up | starting letter U (intro + first stroke; also Write my name level 1)
+DEVICE VOICE | Let's write an uppercase  +  U | the "watch me" demo of U (Writing Quiz after two misses)
+DEVICE VOICE | Let's write an uppercase  +  V  +  Start with the green line.  +  Slant | starting letter V (intro + first stroke; also Write my name level 1)
+DEVICE VOICE | Let's write an uppercase  +  V | the "watch me" demo of V (Writing Quiz after two misses)
+DEVICE VOICE | Let's write an uppercase  +  W  +  Start with the green line.  +  Slant | starting letter W (intro + first stroke; also Write my name level 1)
+DEVICE VOICE | Let's write an uppercase  +  W | the "watch me" demo of W (Writing Quiz after two misses)
+DEVICE VOICE | Let's write an uppercase  +  X  +  Start with the green line.  +  Slant | starting letter X (intro + first stroke; also Write my name level 1)
+DEVICE VOICE | Let's write an uppercase  +  X | the "watch me" demo of X (Writing Quiz after two misses)
+DEVICE VOICE | Let's write an uppercase  +  Y  +  Start with the green line.  +  Slant Right | starting letter Y (intro + first stroke; also Write my name level 1)
+DEVICE VOICE | Let's write an uppercase  +  Y | the "watch me" demo of Y (Writing Quiz after two misses)
+DEVICE VOICE | Let's write an uppercase  +  Z  +  Start with the green line.  +  Slide | starting letter Z (intro + first stroke; also Write my name level 1)
+DEVICE VOICE | Let's write an uppercase  +  Z | the "watch me" demo of Z (Writing Quiz after two misses)
 RECORDED     | Let's write a lowercase  +  A  +  Start with the green line.  +  Hook Around | starting letter a (intro + first stroke; also Write my name level 1)
 RECORDED     | Let's write a lowercase  +  A | the "watch me" demo of a (Writing Quiz after two misses)
 RECORDED     | Let's write a lowercase  +  B  +  Start with the green line.  +  Tall Down | starting letter b (intro + first stroke; also Write my name level 1)
@@ -116,7 +116,7 @@ RECORDED     | Let's write a lowercase  +  C  +  Start with the green line.  +  
 RECORDED     | Let's write a lowercase  +  C | the "watch me" demo of c (Writing Quiz after two misses)
 RECORDED     | Let's write a lowercase  +  D  +  Start with the green line.  +  Hook Around | starting letter d (intro + first stroke; also Write my name level 1)
 RECORDED     | Let's write a lowercase  +  D | the "watch me" demo of d (Writing Quiz after two misses)
-RECORDED     | Let's write a lowercase  +  E  +  Start with the green line.  +  Hook Around | starting letter e (intro + first stroke; also Write my name level 1)
+RECORDED     | Let's write a lowercase  +  E  +  Start with the green line.  +  Slide | starting letter e (intro + first stroke; also Write my name level 1)
 RECORDED     | Let's write a lowercase  +  E | the "watch me" demo of e (Writing Quiz after two misses)
 RECORDED     | Let's write a lowercase  +  F  +  Start with the green line.  +  Hook Down | starting letter f (intro + first stroke; also Write my name level 1)
 RECORDED     | Let's write a lowercase  +  F | the "watch me" demo of f (Writing Quiz after two misses)
@@ -170,7 +170,7 @@ RECORDED     | Let's do it together. You've got this! | 3rd miss on a stroke
 RECORDED     | Start with the green line.  +  Hook Around Close | 0; O; Q; o
 RECORDED     | Start with the green line.  +  Tall Down | 1; B; D; E; F; H; I; K; L; M; N; P; R; T; b; h; k; l; t
 RECORDED     | Start with the green line.  +  Roll Slant | 2
-RECORDED     | Now the brown line.  +  Slide | 2; 4; E; F; G; I; L; T; e
+RECORDED     | Now the brown line.  +  Slide | 2; 4; E; F; G; I; L; T
 RECORDED     | Start with the green line.  +  Roll Around | 3
 RECORDED     | Now the brown line.  +  Roll Around | 3; 5; b; p
 RECORDED     | Start with the green line.  +  Down | 4; 5
@@ -178,7 +178,7 @@ RECORDED     | Now the red line.  +  Down | 4; Y
 RECORDED     | Now the red line.  +  Slide | 5; A; E; F; H; I; Z; z
 RECORDED     | Start with the green line.  +  Curve Down | 6
 RECORDED     | Now the brown line.  +  Loop | 6
-RECORDED     | Start with the green line.  +  Slide | 7; Z; z
+RECORDED     | Start with the green line.  +  Slide | 7; Z; e; z
 RECORDED     | Now the brown line.  +  Slant | 7; K; Q; V; W; Z; v; w; z
 RECORDED     | Start with the green line.  +  Hook Snake | 8
 RECORDED     | Now the brown line.  +  Roll Up | 8
@@ -188,7 +188,8 @@ RECORDED     | Start with the green line.  +  Slant Left | A
 RECORDED     | Now the brown line.  +  Slant Right | A
 RECORDED     | Now the brown line.  +  Slide Around | B; D; P; R
 RECORDED     | Now the red line.  +  Slide Around | B
-RECORDED     | Start with the green line.  +  Hook Around | C; G; a; c; d; e; g; q
+RECORDED     | Start with the green line.  +  Hook Around | C; G; a; c; d; g; q
+RECORDED     | Now the brown line.  +  Hook Around | e
 RECORDED     | Now the pink line.  +  Slide | E
 RECORDED     | Start with the green line.  +  Tall Hook | J
 RECORDED     | Now the red line.  +  Slant | K; M; N; R; W; w
@@ -254,32 +255,32 @@ RECORDED     | Let's write the number  +  6  +  Your turn! | question / letter 6
 RECORDED     | Let's write the number  +  7  +  Your turn! | question / letter 7; idle reminder
 RECORDED     | Let's write the number  +  8  +  Your turn! | question / letter 8; idle reminder
 RECORDED     | Let's write the number  +  9  +  Your turn! | question / letter 9; idle reminder
-RECORDED     | Let's write a capital  +  A  +  Your turn! | question / letter A; idle reminder
-RECORDED     | Let's write a capital  +  B  +  Your turn! | question / letter B; idle reminder
-RECORDED     | Let's write a capital  +  C  +  Your turn! | question / letter C; idle reminder
-RECORDED     | Let's write a capital  +  D  +  Your turn! | question / letter D; idle reminder
-RECORDED     | Let's write a capital  +  E  +  Your turn! | question / letter E; idle reminder
-RECORDED     | Let's write a capital  +  F  +  Your turn! | question / letter F; idle reminder
-RECORDED     | Let's write a capital  +  G  +  Your turn! | question / letter G; idle reminder
-RECORDED     | Let's write a capital  +  H  +  Your turn! | question / letter H; idle reminder
-RECORDED     | Let's write a capital  +  I  +  Your turn! | question / letter I; idle reminder
-RECORDED     | Let's write a capital  +  J  +  Your turn! | question / letter J; idle reminder
-RECORDED     | Let's write a capital  +  K  +  Your turn! | question / letter K; idle reminder
-RECORDED     | Let's write a capital  +  L  +  Your turn! | question / letter L; idle reminder
-RECORDED     | Let's write a capital  +  M  +  Your turn! | question / letter M; idle reminder
-RECORDED     | Let's write a capital  +  N  +  Your turn! | question / letter N; idle reminder
-RECORDED     | Let's write a capital  +  O  +  Your turn! | question / letter O; idle reminder
-RECORDED     | Let's write a capital  +  P  +  Your turn! | question / letter P; idle reminder
-RECORDED     | Let's write a capital  +  Q  +  Your turn! | question / letter Q; idle reminder
-RECORDED     | Let's write a capital  +  R  +  Your turn! | question / letter R; idle reminder
-RECORDED     | Let's write a capital  +  S  +  Your turn! | question / letter S; idle reminder
-RECORDED     | Let's write a capital  +  T  +  Your turn! | question / letter T; idle reminder
-RECORDED     | Let's write a capital  +  U  +  Your turn! | question / letter U; idle reminder
-RECORDED     | Let's write a capital  +  V  +  Your turn! | question / letter V; idle reminder
-RECORDED     | Let's write a capital  +  W  +  Your turn! | question / letter W; idle reminder
-RECORDED     | Let's write a capital  +  X  +  Your turn! | question / letter X; idle reminder
-RECORDED     | Let's write a capital  +  Y  +  Your turn! | question / letter Y; idle reminder
-RECORDED     | Let's write a capital  +  Z  +  Your turn! | question / letter Z; idle reminder
+DEVICE VOICE | Let's write an uppercase  +  A  +  Your turn! | question / letter A; idle reminder
+DEVICE VOICE | Let's write an uppercase  +  B  +  Your turn! | question / letter B; idle reminder
+DEVICE VOICE | Let's write an uppercase  +  C  +  Your turn! | question / letter C; idle reminder
+DEVICE VOICE | Let's write an uppercase  +  D  +  Your turn! | question / letter D; idle reminder
+DEVICE VOICE | Let's write an uppercase  +  E  +  Your turn! | question / letter E; idle reminder
+DEVICE VOICE | Let's write an uppercase  +  F  +  Your turn! | question / letter F; idle reminder
+DEVICE VOICE | Let's write an uppercase  +  G  +  Your turn! | question / letter G; idle reminder
+DEVICE VOICE | Let's write an uppercase  +  H  +  Your turn! | question / letter H; idle reminder
+DEVICE VOICE | Let's write an uppercase  +  I  +  Your turn! | question / letter I; idle reminder
+DEVICE VOICE | Let's write an uppercase  +  J  +  Your turn! | question / letter J; idle reminder
+DEVICE VOICE | Let's write an uppercase  +  K  +  Your turn! | question / letter K; idle reminder
+DEVICE VOICE | Let's write an uppercase  +  L  +  Your turn! | question / letter L; idle reminder
+DEVICE VOICE | Let's write an uppercase  +  M  +  Your turn! | question / letter M; idle reminder
+DEVICE VOICE | Let's write an uppercase  +  N  +  Your turn! | question / letter N; idle reminder
+DEVICE VOICE | Let's write an uppercase  +  O  +  Your turn! | question / letter O; idle reminder
+DEVICE VOICE | Let's write an uppercase  +  P  +  Your turn! | question / letter P; idle reminder
+DEVICE VOICE | Let's write an uppercase  +  Q  +  Your turn! | question / letter Q; idle reminder
+DEVICE VOICE | Let's write an uppercase  +  R  +  Your turn! | question / letter R; idle reminder
+DEVICE VOICE | Let's write an uppercase  +  S  +  Your turn! | question / letter S; idle reminder
+DEVICE VOICE | Let's write an uppercase  +  T  +  Your turn! | question / letter T; idle reminder
+DEVICE VOICE | Let's write an uppercase  +  U  +  Your turn! | question / letter U; idle reminder
+DEVICE VOICE | Let's write an uppercase  +  V  +  Your turn! | question / letter V; idle reminder
+DEVICE VOICE | Let's write an uppercase  +  W  +  Your turn! | question / letter W; idle reminder
+DEVICE VOICE | Let's write an uppercase  +  X  +  Your turn! | question / letter X; idle reminder
+DEVICE VOICE | Let's write an uppercase  +  Y  +  Your turn! | question / letter Y; idle reminder
+DEVICE VOICE | Let's write an uppercase  +  Z  +  Your turn! | question / letter Z; idle reminder
 RECORDED     | Let's write a lowercase  +  A  +  Your turn! | question / letter a; idle reminder
 RECORDED     | Let's write a lowercase  +  B  +  Your turn! | question / letter b; idle reminder
 RECORDED     | Let's write a lowercase  +  C  +  Your turn! | question / letter c; idle reminder

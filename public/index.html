@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#79b84a">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -48,13 +48,17 @@ body {
   font-weight: 600;
   overflow: hidden;
   -webkit-tap-highlight-color: transparent;
-  touch-action: manipulation;
+  touch-action: pan-x pan-y;
 }
 /* ---------- no long-press selection or menus ---------- */
 /* A finger held on the iPad must not highlight text, show the magnifier or open a copy / save-image menu.
    Typing fields get selection back below (iOS will not type into a field with user-select: none). */
 html, body, body * { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
-html { touch-action: manipulation; }
+/* ---------- no page zoom ---------- */
+/* Pinch and double-tap must never zoom the page. Safari starts the touch-action rule over at every panel that scrolls
+   (letter grids, Write my name, Grown-ups, the shop...), so html and body alone are not enough: every element gets it.
+   Surfaces that set touch-action: none (writing, drawing, the farm) keep it: a class or id beats this rule. */
+html, body, body * { touch-action: pan-x pan-y; }
 input, textarea, [contenteditable], [contenteditable] * { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
 img, svg, canvas { -webkit-user-drag: none; -webkit-touch-callout: none; }
 #app {
@@ -1135,10 +1139,10 @@ button:focus-visible, input:focus-visible { outline: 4px solid #1c6fd1; outline-
           <button id="gBtn" class="gbtn" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="6.5"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg><span>Grown-ups</span></button></div>
         </div>
         <div id="wPick" class="wpick" hidden>
-          <div id="wTabs" class="wtabs"><button class="btn on" type="button" data-w="up"><b>Capital</b><span class="ex"><i class="r">A</i><i class="g">B</i><i class="b">C</i></span></button><button class="btn" type="button" data-w="lo"><b>Lowercase</b><span class="ex"><i class="r">a</i><i class="g">b</i><i class="b">c</i></span></button><button class="btn" type="button" data-w="num"><b>Numbers</b><span class="ex"><i class="r">1</i><i class="g">2</i><i class="b">3</i></span></button></div>
+          <div id="wTabs" class="wtabs"><button class="btn on" type="button" data-w="up"><b>Uppercase</b><span class="ex"><i class="r">A</i><i class="g">B</i><i class="b">C</i></span></button><button class="btn" type="button" data-w="lo"><b>Lowercase</b><span class="ex"><i class="r">a</i><i class="g">b</i><i class="b">c</i></span></button><button class="btn" type="button" data-w="num"><b>Numbers</b><span class="ex"><i class="r">1</i><i class="g">2</i><i class="b">3</i></span></button></div>
           <div id="wGrid" class="wgrid"></div>
           <div id="wQuizSets" class="wsets" hidden>
-            <button class="btn" type="button" data-s="up"><b>Capital letters</b><span class="ex"><i class="r">A</i><i class="g">B</i><i class="b">C</i></span></button>
+            <button class="btn" type="button" data-s="up"><b>Uppercase letters</b><span class="ex"><i class="r">A</i><i class="g">B</i><i class="b">C</i></span></button>
             <button class="btn" type="button" data-s="lo"><b>Lowercase letters</b><span class="ex"><i class="r">a</i><i class="g">b</i><i class="b">c</i></span></button>
             <button class="btn" type="button" data-s="mix"><b>Mixed</b><span class="ex"><i class="r">A</i><i class="g">b</i><i class="b">C</i></span></button>
             <button class="btn" type="button" data-s="num"><b>Numbers</b><span class="ex"><i class="r">1</i><i class="g">2</i><i class="b">3</i></span></button>
@@ -1170,7 +1174,7 @@ button:focus-visible, input:focus-visible { outline: 4px solid #1c6fd1; outline-
           <p id="gFull" class="gnote" hidden>8 children is the most on one device.</p>
           <div class="grow2 gfoot"><button id="gReset" class="btn greset" type="button">Reset progress for <span id="gResetN"></span></button><a id="gSuggest" class="btn gadd gsug" href="https://forms.gle/wcdwUucaTzTa3EdS9" target="_blank" rel="noopener noreferrer">Send a suggestion or report a problem</a><button id="gPrivBtn" class="btn gadd" type="button">Privacy</button></div>
           <div id="gStore" class="gstore"><b>Storage check</b><span>Saving works on this device: <b id="gStSave"></b></span><span>Browser has agreed to keep the data: <b id="gStKeep"></b></span><span>Running from: <b id="gStMode"></b></span><p id="gStWarn" class="gstwarn" hidden>This device is not saving progress. This usually means a Private tab or a school setting that clears website data. Ask your IT team, or add the app to the Home Screen.</p></div>
-          <p id="gVer" class="gver">App version ww-v39</p>
+          <p id="gVer" class="gver">App version ww-v41</p>
         </div>
         <div id="gPriv" class="nscreen gscreen" hidden>
           <div class="gp gpriv">
@@ -1576,7 +1580,7 @@ button:focus-visible, input:focus-visible { outline: 4px solid #1c6fd1; outline-
   function rPay(gain) {
     var R = rGet(), best = wBest(), out = { gain: gain, daily: 0, bonus: 0, why: [] };
     if (R.day !== rToday()) { R.day = rToday(); out.daily = STARS.daily; out.why.push('Star of the day! +' + STARS.daily); }
-    [['up', WUP, 'All capitals'], ['lo', WLO, 'All lowercase'], ['num', WNUM, 'All numbers']].forEach(function (q) {
+    [['up', WUP, 'All uppercase'], ['lo', WLO, 'All lowercase'], ['num', WNUM, 'All numbers']].forEach(function (q) {
       if (R.bonus[q[0]] || !q[1].split('').every(function (c) { return best[c] >= STARS.letter; })) return;
       R.bonus[q[0]] = true; out.bonus += STARS.bonus[q[0]]; out.why.push(q[2] + ' at 3 stars! +' + STARS.bonus[q[0]]);
     });
@@ -1598,6 +1602,19 @@ button:focus-visible, input:focus-visible { outline: 4px solid #1c6fd1; outline-
     return actx;
   }
   ['pointerdown', 'touchend', 'click'].forEach(function (ev) { document.addEventListener(ev, function () { audio(); vPrime(); }, true); });
+  /* no page zoom: iPad Safari still sends pinch gestures past the viewport rules, so cancel them (the farm zooms with its own pointer code) */
+  ['gesturestart', 'gesturechange', 'gestureend'].forEach(function (ev) { document.addEventListener(ev, function (e) { e.preventDefault(); }, { passive: false }); });
+  /* a quick second tap on the page background (never a button, picture, canvas, typing field or writing surface) is cancelled, so it cannot zoom */
+  var zLastEnd = 0;
+  function zBackground(t) {
+    if (!t || t.nodeType !== 1) return false;
+    if (t.closest('button, a, input, textarea, select, label, summary, canvas, svg, [contenteditable], [tabindex], .fscene, .wwrap, .dwrap')) return false;
+    var c = getComputedStyle(t).cursor; return c !== 'pointer' && c !== 'grab' && c !== 'crosshair';
+  }
+  document.addEventListener('touchend', function (e) {
+    var now = Date.now(), quick = now - zLastEnd < 300; zLastEnd = now;
+    if (quick && e.cancelable && e.touches.length === 0 && zBackground(e.target)) e.preventDefault();
+  }, { passive: false });
   function tone(f, d, t0, type, vol) {
     if (muted) return;
     var a = audio(); if (!a) return;
@@ -1894,7 +1911,7 @@ button:focus-visible, input:focus-visible { outline: 4px solid #1c6fd1; outline-
   WD_('b', ['Tall Down', 'Roll Around'], [wLN(30, 20, 30, 120), wAR(52, 95, 22, 25, -165, 175)]);
   WD_('c', ['Hook Around'], [wAR(50, 95, 22, 25, -40, -320)]);
   WD_('d', ['Hook Around', 'Tall Down'], [wAR(48, 95, 20, 25, -20, -340), wLN(68, 20, 68, 120)]);
-  WD_('e', ['Hook Around', 'Slide'], [wAR(50, 95, 22, 25, 0, -315), wLN(28, 95, 72, 95)]);
+  WD_('e', ['Slide', 'Hook Around'], [wLN(28, 95, 72, 95), wAR(50, 95, 22, 25, 0, -315)]);   /* Peterson: the line across first, left to right, then up and around from its end */
   WD_('f', ['Hook Down', 'Cross'], [wJ(wAR(58, 40, 12, 12, 0, -180), wLN(46, 40, 46, 120)), wLN(30, 70, 62, 70)]);
   WD_('g', ['Hook Around', 'Down Tail'], [wAR(48, 95, 20, 25, -20, -340), wJ(wLN(68, 70, 68, 132), wAR(52, 132, 16, 16, 0, 100))]);
   WD_('h', ['Tall Down', 'Roll Down'], [wLN(30, 20, 30, 120), wJ(wAR(50, 90, 20, 20, -180, 0), wLN(70, 90, 70, 120))]);
@@ -2061,8 +2078,9 @@ button:focus-visible, input:focus-visible { outline: 4px solid #1c6fd1; outline-
   }
   var WUP = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', WLO ='abcdefghijklmnopqrstuvwxyz', WNUM = '0123456789';
   function wSet(w) { return w === 'up' ? WUP : w === 'lo' ? WLO : WNUM; }
-  function wKind(ch) { return /[0-9]/.test(ch) ? 'number' : ch === ch.toUpperCase() ? 'capital' : 'lowercase'; }
-  function wTitle(ch) { return wKind(ch) === 'number' ? 'Write the number ' + ch : 'Write a ' + wKind(ch) + ' ' + ch; }
+  function wKind(ch) { return /[0-9]/.test(ch) ? 'number' : ch === ch.toUpperCase() ? 'uppercase' : 'lowercase'; }
+  function wA(k) { return k === 'uppercase' ? 'an ' : 'a '; }   /* "an uppercase A", "a lowercase a" */
+  function wTitle(ch) { return wKind(ch) === 'number' ? 'Write the number ' + ch : 'Write ' + wA(wKind(ch)) + wKind(ch) + ' ' + ch; }
 
   /* --- voice: recorded clips when available, device voice otherwise --- */
   var vTok = 0, vAudio = null;
@@ -2151,7 +2169,7 @@ button:focus-visible, input:focus-visible { outline: 4px solid #1c6fd1; outline-
       window.speechSynthesis.speak(u);
     } catch (e) { if (done) setTimeout(done, 1200); }
   }
-  function lessonIntro(ch) { return [Pc(wKind(ch) === 'number' ? "Let's write the number" : "Let's write a " + wKind(ch)), Lc(ch)]; }
+  function lessonIntro(ch) { return [Pc(wKind(ch) === 'number' ? "Let's write the number" : "Let's write " + wA(wKind(ch)) + wKind(ch)), Lc(ch)]; }   /* "Let's write an uppercase" needs a new recording */
   function stepItems(ch, k) { return [Pc(W_COLORLINE[Math.min(k, 3)])].concat(Sc(WL[ch].names[k])); }
 
   /* --- scoring --- */
@@ -3189,7 +3207,7 @@ button:focus-visible, input:focus-visible { outline: 4px solid #1c6fd1; outline-
   function rpCap(s) { return String(s).split(' ').map(function (w) { return w.charAt(0).toUpperCase() + w.slice(1); }).join(' '); }
   function rpStars(n) { return '★★★'.slice(0, n); }
   function rpChips(parent, list, cls) { var ul = rpEl('ul', 'rp-chips' + (cls ? ' ' + cls : ''), null, parent); list.forEach(function (t) { rpEl('li', '', t, ul); }); return ul; }
-  var RPSETS = [['up', 'Capitals'], ['lo', 'Lowercase'], ['mix', 'Mixed'], ['num', 'Numbers']];
+  var RPSETS = [['up', 'Uppercase'], ['lo', 'Lowercase'], ['mix', 'Mixed'], ['num', 'Numbers']];
   /* one child's progress: { name, face, letters { A: 1-3 }, stars, tracked, since, days [], quiz { set: { stars 0-3, best points or null, n plays or null } }, names [{ n, l }] }.
      best and n are null when they were not tracked (before profiles); days and since only once tracking began */
   function rpData(id) {
@@ -3226,7 +3244,7 @@ button:focus-visible, input:focus-visible { outline: 4px solid #1c6fd1; outline-
     if (D.tracked && D.days.length) box(String(D.days.length), D.days.length === 1 ? 'day practiced' : 'days practiced'); else box('Not tracked yet', 'days practiced', true);
     box(String(D.stars), 'stars earned');
     /* the three grids, colored by best stars, with the star marks for black-and-white printers */
-    [['Capital letters', WUP], ['Lowercase letters', WLO], ['Numbers', WNUM]].forEach(function (g, gi) {
+    [['Uppercase letters', WUP], ['Lowercase letters', WLO], ['Numbers', WNUM]].forEach(function (g, gi) {
       var sec = rpEl('section', '', null, sh), grid; rpEl('h2', '', g[0], sec); grid = rpEl('div', 'rp-grid', null, sec);
       g[1].split('').forEach(function (c) {
         var s = best(c), d = rpEl('div', 'rp-cell rp-s' + s, null, grid);

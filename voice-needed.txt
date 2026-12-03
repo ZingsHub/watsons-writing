@@ -1,6 +1,12 @@
 NEEDED NOW (already used in the app)
-One exact line per row, written exactly as the app looks it up (capitals and punctuation matter). All are heard by the child.
+One exact line per row, written exactly as the app looks it up (uppercase letters and punctuation matter). All are heard by the child.
 (device voice) = said by the device voice until recorded; (silent) = says nothing until recorded.
+
+NEEDED: UPPERCASE WORDING
+Let's write an uppercase   (device voice: until recorded, every uppercase letter's spoken intro is said by the device voice instead of her clips. A piece: said before her letter clip, e.g. "Let's write an uppercase" + "A", and before "Start with the green line." + the stroke name or "Your turn!". Learn to write, the "watch me" demo, Writing Quiz questions and idle reminders, Write my name level 1. Replaces the recorded "Let's write a capital", clip 069)
+
+NEEDED: LETTER E
+None. The lowercase e is now written line first ("Start with the green line." + "Slide", then "Now the brown line." + "Hook Around"); every one of those pieces is already recorded.
 
 Write my name: finished:
 You wrote your name!   (device voice; after the name is spelled with her letter clips (once recorded, it moves to between the cheers))
