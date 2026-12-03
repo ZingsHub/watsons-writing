@@ -842,6 +842,7 @@ button:focus-visible, input:focus-visible { outline: 4px solid #1c6fd1; outline-
   #gHome .grow2 { gap: 8px; } #gHome .grow2 .btn { font-size: 16px; padding: 4px 12px; }
   #gHome .gkid { padding: 3px 10px; } #gHome .gkid .pface { width: 48px; height: 48px; } #gHome .gkid .btn { min-height: 48px; }
   #gHome .gfoot .btn { min-height: 52px; font-size: 17px; }
+  #gHome .gstore { width: auto; padding: 1px 10px; font-size: 13px; gap: 0 10px; } #gHome .gstore > b { width: auto; font-size: 13px; }
 }
 @media (max-width: 520px) {   /* a phone held upright: buttons two by two */
   #gHome .grow2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%; }
@@ -859,6 +860,9 @@ button:focus-visible, input:focus-visible { outline: 4px solid #1c6fd1; outline-
 .gcopen b { flex: 1; min-width: 0; font-size: 20px; overflow-wrap: anywhere; }
 .gcopen b small { display: block; font-size: 14px; font-weight: 600; color: #4f6b3a; }
 .gnote { margin: 0; font-size: 15px; color: #4f6b3a; }
+.gstore { width: min(100%, 560px); display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 14px; padding: 6px 12px; font-size: 15px; background: #fff; border: 2px solid var(--ink); border-radius: 12px; }
+.gstore > b { width: 100%; font-size: 16px; }
+.gstwarn { width: 100%; margin: 4px 0 0; padding: 6px 10px; background: #ffe1db; border-radius: 10px; }
 .gpriv { width: min(100%, 640px); text-align: left; }
 .gpriv h3 { margin: 4px 0 6px; font-family: var(--display); font-size: 24px; }
 .gpriv ul { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 8px; line-height: 1.4; }
@@ -1165,7 +1169,8 @@ button:focus-visible, input:focus-visible { outline: 4px solid #1c6fd1; outline-
           <div class="grow2"><button id="gRepBtn" class="btn gadd" type="button">Progress report</button><button id="gShareBtn" class="btn gadd" type="button">Share progress file</button><button id="gClassBtn" class="btn gadd" type="button">Class view (for teachers)</button><button id="gAdd" class="btn gadd" type="button">+ Add a child</button></div>
           <p id="gFull" class="gnote" hidden>8 children is the most on one device.</p>
           <div class="grow2 gfoot"><button id="gReset" class="btn greset" type="button">Reset progress for <span id="gResetN"></span></button><a id="gSuggest" class="btn gadd gsug" href="https://forms.gle/wcdwUucaTzTa3EdS9" target="_blank" rel="noopener noreferrer">Send a suggestion or report a problem</a><button id="gPrivBtn" class="btn gadd" type="button">Privacy</button></div>
-          <p id="gVer" class="gver">App version ww-v38</p>
+          <div id="gStore" class="gstore"><b>Storage check</b><span>Saving works on this device: <b id="gStSave"></b></span><span>Browser has agreed to keep the data: <b id="gStKeep"></b></span><span>Running from: <b id="gStMode"></b></span><p id="gStWarn" class="gstwarn" hidden>This device is not saving progress. This usually means a Private tab or a school setting that clears website data. Ask your IT team, or add the app to the Home Screen.</p></div>
+          <p id="gVer" class="gver">App version ww-v39</p>
         </div>
         <div id="gPriv" class="nscreen gscreen" hidden>
           <div class="gp gpriv">
@@ -1390,8 +1395,17 @@ button:focus-visible, input:focus-visible { outline: 4px solid #1c6fd1; outline-
   function pkey(k) { return 'ww_p_' + PID + '_' + k; }          /* this child's key */
   function pKey(id, k) { return 'ww_p_' + id + '_' + k; }
   function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
-  function lsSet(k, v) { try { localStorage.setItem(k, v); return localStorage.getItem(k) === v; } catch (e) { return false; } }
+  /* every save goes through lsSet; a write that fails is kept in memory (LSPEND) and tried again when the page is hidden or closed (pFlush) */
+  var LSPEND = {}, LSOK = true;   /* LSOK: false once the startup check or any later save failed (shown in Grown-ups > Storage check) */
+  function lsSet(k, v) {
+    var ok = false; try { localStorage.setItem(k, v); ok = localStorage.getItem(k) === v; } catch (e) {}
+    if (ok) delete LSPEND[k]; else { LSPEND[k] = v; LSOK = false; }
+    return ok;
+  }
+  function pFlush() { Object.keys(LSPEND).forEach(function (k) { lsSet(k, LSPEND[k]); }); if (!Object.keys(LSPEND).length) LSOK = lsCheck(); }
   function lsDel(k) { try { localStorage.removeItem(k); } catch (e) {} }
+  /* write a small key, read it back, remove it: does saving work on this device? (the answer is kept in memory only) */
+  function lsCheck() { var k = 'ww_check', v = String(Date.now()), ok = false; try { localStorage.setItem(k, v); ok = localStorage.getItem(k) === v; localStorage.removeItem(k); } catch (e) {} return ok; }
   function lsKeys() { var out = [], i; try { for (i = 0; i < localStorage.length; i++) out.push(localStorage.key(i)); } catch (e) {} return out; }
   function pCleanName(s) { return String(s || '').replace(/[\u0000-\u001f<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, PNAME).trim(); }
   /* the list of children, keeping only what makes sense */
@@ -1463,6 +1477,9 @@ button:focus-visible, input:focus-visible { outline: 4px solid #1c6fd1; outline-
     else { try { d = JSON.parse(raw); } catch (e) {} PIDX = pValid(d); if (!PIDX) pRecover(raw); }
     PID = PIDX.cur;
   })();
+  LSOK = lsCheck();
+  /* ask the browser to keep this site's data rather than clear it when space runs low (or, in Safari, after days unused); no prompt in Safari or Chrome, and any failure is ignored */
+  try { if (navigator.storage && navigator.storage.persisted && navigator.storage.persist) navigator.storage.persisted().then(function (y) { if (!y) return navigator.storage.persist(); }).catch(function () {}); } catch (e) {}
   /* a round animal face (100 x 100) */
   function pFaceSVG(i) {
     var f = PFACES[i] || PFACES[0], H = f.h, E = f.ec, h = '', a, t;
@@ -1516,7 +1533,7 @@ button:focus-visible, input:focus-visible { outline: 4px solid #1c6fd1; outline-
 
   var stars = 0, muted = false, name = '';
   try { stars = parseInt(localStorage.getItem(pkey('ty_stars')), 10) || 0; name = localStorage.getItem(pkey('ty_name')) || ''; } catch (e) {}
-  function save() { try { localStorage.setItem(pkey('ty_stars'), String(stars)); localStorage.setItem(pkey('ty_name'), name); } catch (e) {} }
+  function save() { lsSet(pkey('ty_stars'), String(stars)); lsSet(pkey('ty_name'), name); }
   function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
   function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
   function shuffle(a) { for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
@@ -1535,7 +1552,7 @@ button:focus-visible, input:focus-visible { outline: 4px solid #1c6fd1; outline-
   };
   /* what has been paid: { quiz: { set: best }, names: { name: [levels] }, day: 'y-m-d', bonus: { set: true } }. Letter bests stay in ty_write. */
   var RKEY = 'ww_reward', RW = null;
-  function rSave() { try { localStorage.setItem(pkey(RKEY), JSON.stringify(RW)); } catch (e) {} }
+  function rSave() { lsSet(pkey(RKEY), JSON.stringify(RW)); }
   function rLevels(a) { return Array.isArray(a) ? a.filter(function (l, i) { return (l === 1 || l === 2 || l === 3) && a.indexOf(l) === i; }) : []; }
   function rGet() {
     if (RW) return RW;
@@ -2215,7 +2232,7 @@ button:focus-visible, input:focus-visible { outline: 4px solid #1c6fd1; outline-
   var wr = { idleMs: 10000, idleN: 0, tab: 'up', mode: '', letter: 'A', cur: 0, strokes: [], ink: null, ghost: {}, demo: null, locked: false, miss: 0, pts: 0, hintUsed: {}, setOf: 'up', qList: [], qi: 0, qScore: 0, qTry: 0, hintLvl: 0, qBusy: false, qTok: 0, liveAcc: false, idleDone: false, moves: 0, pickKind: '', free: [], lesson: 0, raf: 0, last: 0 };
   var wcv = $('#wcv'), wctx = wcv.getContext('2d'), wsc = 3, wdpr = 1, wPlayEl = $('#wPlay');
   function wBest() { var o = {}; try { o = JSON.parse(localStorage.getItem(pkey('ty_write')) || '{}') || {}; } catch (e) {} return o; }
-  function wSaveBest(ch, st) { var o = wBest(); if (!o[ch] || o[ch] < st) { o[ch] = st; try { localStorage.setItem(pkey('ty_write'), JSON.stringify(o)); } catch (e) {} } }
+  function wSaveBest(ch, st) { var o = wBest(); if (!o[ch] || o[ch] < st) { o[ch] = st; lsSet(pkey('ty_write'), JSON.stringify(o)); } }
   function wShow(id) {
     ['wMenu', 'wPick', 'wPlay', 'nEntry', 'nLevel', 'nDone', 'gHome', 'gGate', 'gConfirm', 'gDone', 'gEdit', 'gDel', 'gRepList', 'gRep', 'gShare', 'gClass', 'gAsk', 'gPriv', 'dPlay'].forEach(function (x) { $('#' + x).hidden = x !== id; }); $('#wOver').hidden = true;
     $('#nCardBox').hidden = !nm.on; $('#nCheck').hidden = $('#nErase').hidden = !nm.on; $('#wPlay').classList.toggle('nlv3', nm.on && nm.level === 3); $('#app').classList.toggle('drawing', id === 'dPlay');
@@ -2697,7 +2714,7 @@ button:focus-visible, input:focus-visible { outline: 4px solid #1c6fd1; outline-
     });
     return out;
   }
-  function nStore() { try { localStorage.setItem(pkey(NKEY), JSON.stringify(nm.list)); } catch (e) {} }
+  function nStore() { lsSet(pkey(NKEY), JSON.stringify(nm.list)); }
   function nRemember(w, l) { nm.list = [{ n: w, l: l }].concat(nm.list.filter(function (x) { return x.n !== w; })).slice(0, NSAVED); nStore(); }
   function nLevelOf(w) { for (var i = 0; i < nm.list.length; i++) if (nm.list[i].n === w) return nm.list[i].l; return 0; }
 
@@ -2960,7 +2977,17 @@ button:focus-visible, input:focus-visible { outline: 4px solid #1c6fd1; outline-
 
   /* ---------- Grown-ups: reset all progress, behind a math problem (reachable only from the main menu) ---------- */
   var gAnswer = -1, gLast = '', gTyped = '';
-  function gHome() { wReset(); wShow('gHome'); $('#prompt').textContent = 'Grown-ups'; gKids(); }
+  function gHome() { wReset(); wShow('gHome'); $('#prompt').textContent = 'Grown-ups'; gKids(); gStoreDraw(); }
+  /* Grown-ups > Storage check (behind the math problem, so children never see it) */
+  function gStoreDraw() {
+    var ok = !Object.keys(LSPEND).length && lsCheck(), st = navigator.storage, keep = $('#gStKeep');
+    LSOK = ok;
+    $('#gStSave').textContent = ok ? 'Yes' : 'No'; $('#gStWarn').hidden = ok;
+    $('#gStMode').textContent = navigator.standalone === true || (window.matchMedia && matchMedia('(display-mode: standalone)').matches) ? 'Home Screen app' : 'Browser tab';
+    if (!st || !st.persisted) { keep.textContent = 'Not supported'; return; }
+    keep.textContent = '…';
+    try { st.persisted().then(function (y) { keep.textContent = y ? 'Yes' : 'No'; }, function () { keep.textContent = 'Not supported'; }); } catch (e) { keep.textContent = 'Not supported'; }
+  }
   function gRand(a, b) { return a + Math.floor(Math.random() * (b - a + 1)); }
   /* a new problem every time: two-digit plus one-digit (answer 20 to 60), or 6-9 times 6-9 */
   function gProblem() {
@@ -3018,6 +3045,34 @@ button:focus-visible, input:focus-visible { outline: 4px solid #1c6fd1; outline-
     PIDX.cur = id; pSaveIdx();
     if (id !== PID) { PID = id; pReload(); }
   }
+  /* --- another copy of the app on this device (a second tab) changed what is saved: take its changes into memory,
+     so this copy never writes its older list of children, names or stars over them. k: the key that changed (null: check them all). --- */
+  function pSync(k) {
+    if (!LSOK || PFIRST) return;   /* storage not working: what is in memory is all there is */
+    var all = !k, d = null, n, v;
+    if (all && lsGet(PKEY) === null) return;   /* the site's data was wiped meanwhile: keep what is in memory, the next save writes it back */
+    if (all || k === PKEY) {
+      try { d = JSON.parse(lsGet(PKEY) || 'null'); } catch (e) {}
+      n = pValid(d);
+      if (n && JSON.stringify(n.list) !== JSON.stringify(PIDX.list)) {
+        PIDX.list = n.list;
+        if (!pGet(PID)) { PIDX.cur = PIDX.list[0].id; PID = PIDX.cur; pReload(); }   /* this child was deleted in the other copy */
+        pMeDraw();
+        if (!$('#gHome').hidden) gKids();
+        if (!$('#pPick').hidden && !$('#gate').hidden) pPickShow(false);
+      }
+    }
+    if (all || k === pkey(NKEY)) { n = nLoad(); if (JSON.stringify(n) !== JSON.stringify(nm.list)) { nm.list = n; if (!$('#nEntry').hidden) nChips(); } }
+    if (all || k === pkey('ty_stars')) { v = parseInt(lsGet(pkey('ty_stars')), 10) || 0; if (v !== stars) { stars = v; renderStars(); } }
+    if (all || k === pkey('ty_name')) name = lsGet(pkey('ty_name')) || '';
+    if (all || k === pkey(RKEY)) RW = null;   /* read again when next needed */
+    if (k === pkey(FKEY) && $('#farm').hidden) { FST = fLoad(); fPend = []; FSD = null; fEarnSaid = false; FA = {}; FI = {}; FLAST = {}; fSel = ''; renderStars(); }   /* not while the farm is open */
+  }
+  window.addEventListener('storage', function (e) { try { if (e.storageArea === localStorage) pSync(e.key); } catch (x) {} });
+  /* iPadOS can close a page without warning: try any save that failed again when the page is hidden or closed; coming back, catch up with other copies */
+  window.addEventListener('pagehide', pFlush);
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') pFlush(); else pSync(null); });
+  window.addEventListener('pageshow', function (e) { if (e.persisted) pSync(null); });
   function pPickShow(fromMenu) {
     var h = '';
     PIDX.list.forEach(function (p) { h += '<button class="pkid" type="button" data-id="' + p.id + '" aria-label="' + pEsc(p.name) + '">' + pFaceEl(p.face) + '<span class="pkn">' + pEsc(p.name) + '</span></button>'; });
@@ -3082,7 +3137,7 @@ button:focus-visible, input:focus-visible { outline: 4px solid #1c6fd1; outline-
     var n = pCleanName($('#gEName').value), p;
     if (!n) { $('#gEMsg').textContent = 'Type a name first.'; return; }
     if (PIDX.list.some(function (q) { return q.id !== gEditId && q.name.toLowerCase() === n.toLowerCase(); })) { $('#gEMsg').textContent = 'There is already a child called ' + n + '.'; return; }
-    if (gEditId) { p = pGet(gEditId); p.name = n; p.face = gEditFace; }
+    if (gEditId) { p = pGet(gEditId); if (!p) { gHome(); return; } p.name = n; p.face = gEditFace; }   /* deleted in another copy meanwhile */
     else {
       if (PIDX.list.length >= PMAX) return;
       p = { id: pNewId(), name: n, face: gEditFace }; PIDX.list.push(p);
@@ -3538,7 +3593,7 @@ button:focus-visible, input:focus-visible { outline: 4px solid #1c6fd1; outline-
     });
     return st;
   }
-  function fSave() { try { localStorage.setItem(pkey(FKEY), JSON.stringify({ v: 4, spent: FST.spent, animals: FST.animals.concat(FST.away.filter(fIsAnimal)), looks: FST.looks, items: FST.items.concat(FST.away.filter(function (k) { return !fIsAnimal(k); })), away: FST.away, pos: FST.pos, areas: FST.areas, shed: FST.shed, house: FST.house, garden: FST.garden })); } catch (e) {} }
+  function fSave() { lsSet(pkey(FKEY), JSON.stringify({ v: 4, spent: FST.spent, animals: FST.animals.concat(FST.away.filter(fIsAnimal)), looks: FST.looks, items: FST.items.concat(FST.away.filter(function (k) { return !fIsAnimal(k); })), away: FST.away, pos: FST.pos, areas: FST.areas, shed: FST.shed, house: FST.house, garden: FST.garden })); }
   /* what an animal is wearing: { slot: option } */
   function fLook(id) { return FST && FST.looks[id] ? FST.looks[id].wear : {}; }
   function fSpendable() { return Math.max(0, stars - (FST ? FST.spent : 0)); }
@@ -4363,7 +4418,7 @@ button:focus-visible, input:focus-visible { outline: 4px solid #1c6fd1; outline-
     else FSD = { gift: fOwnedN(), grow: fStageI(), almost: 0 };   /* the first time: only what happens from now on */
     return FSD;
   }
-  function fSaidSave() { try { localStorage.setItem(pkey(FSKEY), JSON.stringify(FSD)); } catch (e) {} }
+  function fSaidSave() { lsSet(pkey(FSKEY), JSON.stringify(FSD)); }
   function fStageI() { return FARM.growthStages.indexOf(fStage()); }
   /* opening the farm: hello, then whatever is new since last time, all in one go */
   function fHello() {
