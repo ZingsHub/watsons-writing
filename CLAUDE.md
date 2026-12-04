@@ -28,7 +28,7 @@ Sections are marked with `/* ---------- name ---------- */` comments; grep for t
 - My Farm: stars earned from writing build a farm. Settings live in the `FARM` object; inline SVG pictures, Web Audio animal sounds, and dragging (animals any time, items only in build mode).
 
 ## How the app works
-- Menu modes: Learn to write, Writing Quiz, Free writing, Write my name, plus My Farm.
+- Menu modes: Learn to write, Writing Quiz, Free writing, Write my name, plus My Farm and New Lessons.
 - Free writing is a drawing page (`dPlay`, the "Free writing" section; settings in `DRAW`): colors, brush sizes, eraser, undo, clear (asks first), writing-lines toggle, stamps, save as PNG. It never speaks and gives no stars. Stamps of animals play her clips ("Oink!" etc.) only if recorded.
 - Voice: any NEW spoken line needs a new recording from Zach; until then it falls back to the device voice. Add new lines to `voice-needed.txt`. When clips arrive, put them in `public/audio/` and add them to `manifest.json`.
 - Stars are paid only for improving (all numbers in `STARS`, paid through `rPay`; record in localStorage `ww_reward`, letter bests in `ty_write`): best per letter and quiz set, names once per name and level (first 5 names), a daily star, mastery bonuses. `ty_stars` is lifetime; the farm spends from it.
@@ -41,6 +41,7 @@ Sections are marked with `/* ---------- name ---------- */` comments; grep for t
 - Selecting an animal (`fSelect`): a yellow ring under it, and two buttons in the bar under the farm, Home (`#fSend`) and the paintbrush (`#fPaint`). Tapping empty ground or the same animal again deselects. Nothing is drawn on the animals. In build mode an item can be selected the same way (`fSel` holds either; one at a time): the same ring, and only Home in the bar (`fSelBar`); leaving build mode lets it go. Nothing is drawn on items either.
 - Feeding (`fFeed`, `FVEG`): vegetables picked in the garden (`garden.picked`, the only count) feed any animal. The Barnyard shows the basket count top right (`#fBasketBy`); Feed (`#fFeed`) is in the bar with Home and the paintbrush. Each feed uses one (never below 0), a random vegetable pops up at the animal's mouth (riding on the animal) and is eaten, then the animal's tap trick (`fCheer`: hop, its sound, a heart). Empty: the basket wiggles with a pop. No stars, no new save fields.
 - Send home: Home (`#fSend`, for the selected animal, or for an item selected in build mode) asks (green check / red X), then moves it to `FST.away`; the barn button (`#fHomeBtn`) lists them and brings one back free (`fSendHome`, `fBringBack`). Use `fOwns` for "does he own it" (on the field or at home).
+- New Lessons (lessons-draft): the menu tile (`data-m="lessons"`) opens a hub of lesson cards in `#lessons`. The code is in its own files, never inline: `public/lessons/lessons-art.js` (the children and winter gear as SVG, `window.WWArt`: `kidSVG`, `randomKid`, `randomOutfit`, `SETS`), `public/lessons/winter-gear.js` (the hub and the Winter Gear lesson, `window.WWLessons`) and `public/lessons/lessons.css`. index.html only has a small bridge (`lessons` mode, `lessonsOpen`/`lessonsClose`, and `window.WW`: `say`, `stop`, `prompt`, `pop`), like My Farm; Back goes lesson -> hub -> menu. Add a lesson by adding an entry (id, title, picture, open function) to `LESSONS` in winter-gear.js (or a new file loaded the same way, also added to `SHELL` in sw.js). Lessons store and send nothing. Winter Gear, Teach: a random child (never the same twice in a row) is dressed in six steps, each piece sliding on with its line (`STEPS`); the lines are in voice-needed.txt.
 - Idle reminder after 10 s: repeats instructions, then highlights Hint. Never on a Grown-ups screen (`wGrownUps`: any `.gscreen` or the report).
 
 ## Workflow
@@ -50,5 +51,6 @@ Sections are marked with `/* ---------- name ---------- */` comments; grep for t
 - Only commit files inside this folder. Do not add personal files.
 
 ## Temporary on lessons-draft
-- The Grown-ups version line (`#gVer` in public/index.html) reads "App version ww-v44 (lessons-draft preview)" as a preview test. Remove the " (lessons-draft preview)" text before lessons-draft is ever merged into main, and remove this section too.
-- public/lessons-style.html and public/lessons/lessons-style.* are an art preview only. Do not merge them into main. Remove them, or move only the finished art into the real lesson, before merging.
+- public/lessons/lessons-art.js, public/lessons/winter-gear.js and public/lessons/lessons.css are real app files (New Lessons) and stay.
+- public/lessons-style.html and public/lessons/lessons-style.js (with its stylesheet public/lessons/lessons-style.css) are an art preview only. Remove them before lessons-draft is merged into main.
+- The Grown-ups version line (`#gVer` in public/index.html) ends in " (lessons-draft preview)". Remove that text before merging into main, and remove this section too.

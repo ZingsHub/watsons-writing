@@ -1,7 +1,7 @@
 /* Watson's Writing service worker: works offline after the first visit.
    Bump VERSION whenever index.html changes so devices pick up the new copy. */
-const VERSION = 'ww-v44';
-const SHELL = ['/', '/manifest.webmanifest', '/fonts/fredoka-latin.woff2', '/fonts/fredoka-latin-ext.woff2', '/fonts/nunito-latin.woff2', '/fonts/nunito-latin-ext.woff2', '/icons/icon-192.png', '/icons/icon-512.png', '/icons/apple-touch-icon.png', '/audio/manifest.json'];
+const VERSION = 'ww-v45';
+const SHELL = ['/', '/manifest.webmanifest', '/fonts/fredoka-latin.woff2', '/fonts/fredoka-latin-ext.woff2', '/fonts/nunito-latin.woff2', '/fonts/nunito-latin-ext.woff2', '/icons/icon-192.png', '/icons/icon-512.png', '/icons/apple-touch-icon.png', '/audio/manifest.json', '/lessons/lessons.css', '/lessons/lessons-art.js', '/lessons/winter-gear.js'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(VERSION).then((c) => c.addAll(SHELL)
@@ -33,10 +33,12 @@ self.addEventListener('fetch', (e) => {
   const url = new URL(req.url);
   const sameOrigin = url.origin === location.origin;
   if (!sameOrigin) return;   /* everything the app needs, fonts too, comes from its own server */
-  /* pages: network first (so updates arrive), fall back to the saved copy when offline */
+  /* pages: network first (so updates arrive), fall back to the saved app page when offline. Only the app's own page (/ or /index.html)
+     is ever saved as that copy, so no other page (such as an art preview) can take its place. */
   if (req.mode === 'navigate') {
+    const appPage = url.pathname === '/' || url.pathname === '/index.html';
     e.respondWith(
-      fetch(req).then((res) => { const copy = res.clone(); caches.open(VERSION).then((c) => c.put('/', copy)); return res; })
+      fetch(req).then((res) => { if (appPage && res.ok) { const copy = res.clone(); caches.open(VERSION).then((c) => c.put('/', copy)); } return res; })
         .catch(() => caches.match('/'))
     );
     return;

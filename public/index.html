@@ -1103,6 +1103,10 @@ button:focus-visible, input:focus-visible { outline: 4px solid #1c6fd1; outline-
   #app.drawing .panel { padding: 4px 8px; }
 }
 </style>
+<!-- New Lessons: its own files (never inline), so the security rules stay as they are -->
+<link rel="stylesheet" href="/lessons/lessons.css">
+<script src="/lessons/lessons-art.js" defer></script>
+<script src="/lessons/winter-gear.js" defer></script>
 </head>
 <body>
 
@@ -1141,6 +1145,7 @@ button:focus-visible, input:focus-visible { outline: 4px solid #1c6fd1; outline-
           <button class="btn modebtn" type="button" data-m="free">&#127912; Free writing</button>
           <button class="btn modebtn namebtn" type="button" data-m="name"><span class="nbi"><svg viewBox="0 0 58 48" stroke="#2a2118" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"><rect x="3" y="9" width="38" height="31" rx="5" fill="#fff"/><path d="M3 21 V14 A5 5 0 0 1 8 9 H36 A5 5 0 0 1 41 14 V21 Z" fill="#c4402f"/><path d="M9 33 H35" stroke="#7fb2e5" stroke-width="2"/><path d="M10 31 C12 25 15 25 16 29 C17 33 20 33 22 27 M25 31 L27 25 L29 31" fill="none"/><g transform="rotate(35 46 26)"><rect x="42" y="5" width="8" height="27" fill="#ffc533"/><path d="M42 32 L46 42 L50 32 Z" fill="#f2d3a8"/><path d="M44.6 38 L46 42 L47.4 38 Z" fill="#2a2118"/><rect x="42" y="2" width="8" height="5" rx="1.5" fill="#e86fa3"/></g></svg></span>Write my name</button>
           <button class="btn modebtn farmbtn" type="button" data-m="farm"><span id="wFarmIcon" class="fbi"></span>My Farm<span id="wFarmGift" class="fbadge" hidden></span></button>
+          <button class="btn modebtn lessonsbtn" type="button" data-m="lessons">&#10052;&#65039; New Lessons</button>
           <div class="wfoot"><p class="wnote">Free practice aid made by a parent. Not affiliated with or endorsed by Peterson Directed Handwriting.</p>
           <button id="gBtn" class="gbtn" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="6.5"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg><span>Grown-ups</span></button></div>
         </div>
@@ -1180,7 +1185,7 @@ button:focus-visible, input:focus-visible { outline: 4px solid #1c6fd1; outline-
           <p id="gFull" class="gnote" hidden>8 children is the most on one device.</p>
           <div class="grow2 gfoot"><button id="gReset" class="btn greset" type="button">Reset progress for <span id="gResetN"></span></button><a id="gSuggest" class="btn gadd gsug" href="https://forms.gle/wcdwUucaTzTa3EdS9" target="_blank" rel="noopener noreferrer">Send a suggestion or report a problem</a><button id="gPrivBtn" class="btn gadd" type="button">Privacy</button></div>
           <div id="gStore" class="gstore"><b>Storage check</b><span>Saving works on this device: <b id="gStSave"></b></span><span>Browser has agreed to keep the data: <b id="gStKeep"></b></span><span>Running from: <b id="gStMode"></b></span><span>Saving since: <b id="gStSince"></b></span><p id="gStWarn" class="gstwarn" hidden>This device is not saving progress. This usually means a Private tab or a school setting that clears website data. Ask your IT team, or add the app to the Home Screen.</p></div>
-          <p id="gVer" class="gver">App version ww-v44 (lessons-draft preview)</p>
+          <p id="gVer" class="gver">App version ww-v45 (lessons-draft preview)</p>
         </div>
         <div id="gPriv" class="nscreen gscreen" hidden>
           <div class="gp gpriv">
@@ -1302,6 +1307,7 @@ button:focus-visible, input:focus-visible { outline: 4px solid #1c6fd1; outline-
           </div>
         </div>
       </div>
+      <div id="lessons" class="panel lessons" hidden></div>
       <div id="farm" class="panel farm" data-view="map" hidden>
         <div id="fMap" class="fmap"></div>
         <div id="fArea" class="farea"></div>
@@ -2269,7 +2275,7 @@ button:focus-visible, input:focus-visible { outline: 4px solid #1c6fd1; outline-
   }
   /* one Back button, top left, on every screen below the main menu */
   function syncBack() {
-    var sub = current === farm || (current === write && $('#wMenu').hidden && $('#gDone').hidden);
+    var sub = current === farm || current === lessons || (current === write && $('#wMenu').hidden && $('#gDone').hidden);
     $('#topBack').hidden = !sub; $('#app').classList.toggle('sub', sub);
   }
   /* the canvas fills the white box, so follow the box whenever its size changes (rotation, toolbar, window, buttons appearing) */
@@ -2674,7 +2680,7 @@ button:focus-visible, input:focus-visible { outline: 4px solid #1c6fd1; outline-
   $('#wMenu').addEventListener('click', function (e) {
     var b = e.target.closest ? e.target.closest('button[data-m]') : null; if (!b || current !== write) return;
     audio(); sfx.pop(); var m = b.getAttribute('data-m');
-    if (m === 'learn') wPickScreen('learn'); else if (m === 'quiz') wPickScreen('quiz'); else if (m === 'farm') farmOpen(); else if (m === 'name') nEntry(true); else dStart();
+    if (m === 'learn') wPickScreen('learn'); else if (m === 'quiz') wPickScreen('quiz'); else if (m === 'farm') farmOpen(); else if (m === 'lessons') lessonsOpen(); else if (m === 'name') nEntry(true); else dStart();
   });
   $('#wTabs').addEventListener('click', function (e) { var b = e.target.closest ? e.target.closest('button[data-w]') : null; if (b) wFillGrid(b.getAttribute('data-w')); });
   $('#wGrid').addEventListener('click', function (e) { var b = e.target.closest ? e.target.closest('button[data-c]') : null; if (b && current === write) { audio(); sfx.pop(); wGuidedStart(b.getAttribute('data-c')); } });
@@ -2997,6 +3003,7 @@ button:focus-visible, input:focus-visible { outline: 4px solid #1c6fd1; outline-
   $('#topBack').addEventListener('click', function () {
     audio();
     if (current === farm) { sfx.pop(); if (fView !== 'map') fMapBack(); else farmClose(); return; }   /* an area -> the map -> out */
+    if (current === lessons) { sfx.pop(); if (!(window.WWLessons && window.WWLessons.back())) lessonsClose(); return; }   /* a lesson -> the hub -> out */
     if (current !== write) return;
     if (!$('#nEntry').hidden || !$('#gHome').hidden) wMenu();
     else if (!$('#nLevel').hidden || !$('#nDone').hidden) nEntry(false);
@@ -5233,6 +5240,19 @@ button:focus-visible, input:focus-visible { outline: 4px solid #1c6fd1; outline-
     },
     stop: function () { fLeaveArea(); clearTimeout(fZoomT); $('#fUnlock').hidden = true; vstop(); }
   };
+  /* ---------- New Lessons: the lessons live in /lessons/*.js; this bridge is all the app shares with them ---------- */
+  var lessons = {
+    start: function () { if (window.WWLessons) window.WWLessons.open(); },
+    stop: function () { vstop(); if (window.WWLessons) window.WWLessons.close(); }
+  };
+  function lessonsOpen() { if (!window.WWLessons) return; write.stop(); current = lessons; $('#write').hidden = true; $('#lessons').hidden = false; $('#prompt').textContent = 'New Lessons'; syncBack(); lessons.start(); }
+  function lessonsClose() { lessons.stop(); $('#lessons').hidden = true; $('#write').hidden = false; current = write; write.start(true); }
+  window.WW = Object.freeze({
+    say: function (lines, done) { if (current !== lessons) return; vsay(lines.map(function (t) { return Pc(String(t)); }), done); },   /* her clip if recorded, else the on-device voice; silent when sound is off */
+    stop: function () { vstop(); },
+    prompt: function (t) { if (current === lessons) $('#prompt').textContent = String(t); },
+    pop: function () { audio(); sfx.pop(); }
+  });
   function farmOpen() { write.stop(); current = farm; $('#write').hidden = true; $('#farm').hidden = false; $('#prompt').textContent = 'My Farm'; syncBack(); farm.start(); }
   function farmClose() {
     var bye = fSpendable() === 0;   /* nothing left to spend: a nudge to go and write */

@@ -11,6 +11,19 @@ None. The lowercase e is now written line first ("Start with the green line." + 
 NEEDED: M AND N
 None. The new order uses only lines that are already recorded: M is "Start with the green line." + "Tall Down", "Now the brown line." + "Slant", "Now the red line." + "Slant", "Now the pink line." + "Tall Down"; N is "Start with the green line." + "Tall Down", "Now the brown line." + "Slant", "Now the red line." + "Tall Down".
 
+NEEDED: NEW LESSONS, WINTER GEAR (TEACH)
+Let's get ready to go outside!   (device voice; Winter Gear, Teach: the start, followed by the next line)
+Brrr, it's cold! We need our winter gear.   (device voice; Winter Gear, Teach: the start)
+First, the snow pants.   (device voice; Winter Gear, Teach: the snow pants slide on)
+Next, the boots.   (device voice; Winter Gear, Teach: the boots slide on)
+Now, the coat.   (device voice; Winter Gear, Teach: the coat goes on, open)
+Zip it up!   (device voice; Winter Gear, Teach: the zipper runs up)
+Then a hat or a scarf.   (device voice; Winter Gear, Teach: hat, then scarf)
+Last, mittens or gloves.   (device voice; Winter Gear, Teach: mittens or gloves)
+All ready for the snow!   (device voice; Winter Gear, Teach: the end, followed by the next line)
+Ask a friend for help, or do it by yourself!   (device voice; Winter Gear, Teach: the end)
+(The two lines at the start are spoken together, and so are the two at the end: until both of a pair are recorded, that pair is said by the device voice.)
+
 Write my name: finished:
 You wrote your name!   (device voice; after the name is spelled with her letter clips (once recorded, it moves to between the cheers))
 

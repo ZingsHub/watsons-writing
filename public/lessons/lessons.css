@@ -1,0 +1,53 @@
+/* New Lessons: the menu tile, the hub and the Winter Gear lesson. Loaded as its own file. */
+.modebtn.lessonsbtn { background: #bfe0f5; }
+/* six tiles on a small phone held upright: a little shorter, so the menu still fits without scrolling */
+@media (max-width: 700px) and (orientation: portrait) and (max-height: 820px) { .wmenu .btn.modebtn { min-height: 78px; } }
+#lessons { gap: 10px; }
+.lhub { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-wrap: wrap; justify-content: center; align-content: flex-start; gap: 16px; padding: 4px; }
+.lhub .lcard { width: min(100%, 280px); }
+.lcard { font: inherit; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px; color: var(--ink); background: #e3f3fb; border: 4px solid var(--ink); border-radius: 22px; box-shadow: 0 6px 0 var(--ink); cursor: pointer; }
+.lcard:active { transform: translateY(4px); box-shadow: 0 2px 0 var(--ink); }
+.lcard .lpic { display: block; width: 100%; padding: 6px; background: linear-gradient(#cfeaf8, #fff 75%); border: 3px solid var(--ink); border-radius: 16px; }
+.lcard .lpic svg { display: block; width: auto; max-width: 100%; height: min(42vh, 300px); margin: 0 auto; }
+.lcard b { font-family: var(--display); font-size: 30px; font-weight: 700; }
+.lplay { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(230px, 300px); gap: 12px; }
+.lplay[hidden], .lhub[hidden] { display: none; }
+.lstage { min-height: 0; display: flex; align-items: center; justify-content: center; padding: 6px; background: linear-gradient(#cfeaf8, #fff 75%); border: 3px solid var(--ink); border-radius: 18px; overflow: hidden; }
+.lstage svg { display: block; height: 100%; width: auto; max-width: 100%; }
+.lside { min-height: 0; display: flex; flex-direction: column; justify-content: center; gap: 10px; }
+.lsay { margin: 0; min-height: 3.4em; padding: 8px 12px; font-family: var(--display); font-size: 23px; font-weight: 600; line-height: 1.2; background: var(--paper); border: 3px solid var(--ink); border-radius: 14px; }
+.ldots { display: flex; justify-content: center; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.ldots li { width: 34px; height: 34px; display: grid; place-items: center; font-family: var(--display); font-weight: 700; font-size: 17px; background: #fff; border: 3px solid var(--ink); border-radius: 50%; }
+.ldots li.on { background: var(--sun); transform: scale(1.15); }
+.ldots li.done { background: #9be08a; }
+.lreplay { min-height: 56px; font-size: 22px; background: #fff; }
+.ltry { min-height: 84px; font-size: 30px; background: #9be08a; }
+.ltry.glow { animation: lglow 1.3s ease-in-out infinite; }
+@keyframes lglow { 50% { box-shadow: 0 4px 0 var(--ink), 0 0 0 7px #fff2a8; } }
+.lsoon { margin: 0; padding: 6px 10px; font-size: 15px; text-align: center; background: var(--paper); border: 2px solid var(--ink); border-radius: 10px; }
+/* the pieces of the child picture move in the picture's own units */
+.wg-pants, .wg-boots, .wg-coat, .wg-hat, .wg-scarf, .wg-mitts, .wg-wedge, .wg-pull { transform-box: view-box; }
+.wg-wedge { transform-origin: 100px 124px; }
+/* a phone or tablet held upright: the picture on top, the words and buttons below */
+@media (max-width: 700px) and (orientation: portrait) {
+  .lplay { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; gap: 8px; }
+  .lside { gap: 8px; }
+  .lsay { min-height: 2.6em; font-size: 19px; padding: 6px 10px; }
+  .ldots li { width: 28px; height: 28px; font-size: 15px; }
+  .lreplay { min-height: 48px; font-size: 19px; }
+  .ltry { min-height: 60px; font-size: 25px; }
+  .lcard b { font-size: 26px; }
+}
+/* a phone on its side: little height */
+@media (orientation: landscape) and (max-height: 560px) {
+  .lplay { grid-template-columns: minmax(0, 1fr) minmax(210px, 260px); gap: 8px; }
+  .lside { gap: 6px; }
+  .lsay { min-height: 0; font-size: 17px; padding: 4px 8px; }
+  .ldots li { width: 26px; height: 26px; font-size: 14px; }
+  .lreplay { min-height: 44px; font-size: 18px; }
+  .ltry { min-height: 54px; font-size: 22px; }
+  .lcard .lpic svg { height: 46vh; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ltry.glow { animation: none; box-shadow: 0 4px 0 var(--ink), 0 0 0 6px #fff2a8; }
+}
