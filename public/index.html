@@ -1173,8 +1173,8 @@ button:focus-visible, input:focus-visible { outline: 4px solid #1c6fd1; outline-
           <div class="grow2"><button id="gRepBtn" class="btn gadd" type="button">Progress report</button><button id="gShareBtn" class="btn gadd" type="button">Share progress file</button><button id="gClassBtn" class="btn gadd" type="button">Class view (for teachers)</button><button id="gAdd" class="btn gadd" type="button">+ Add a child</button></div>
           <p id="gFull" class="gnote" hidden>8 children is the most on one device.</p>
           <div class="grow2 gfoot"><button id="gReset" class="btn greset" type="button">Reset progress for <span id="gResetN"></span></button><a id="gSuggest" class="btn gadd gsug" href="https://forms.gle/wcdwUucaTzTa3EdS9" target="_blank" rel="noopener noreferrer">Send a suggestion or report a problem</a><button id="gPrivBtn" class="btn gadd" type="button">Privacy</button></div>
-          <div id="gStore" class="gstore"><b>Storage check</b><span>Saving works on this device: <b id="gStSave"></b></span><span>Browser has agreed to keep the data: <b id="gStKeep"></b></span><span>Running from: <b id="gStMode"></b></span><p id="gStWarn" class="gstwarn" hidden>This device is not saving progress. This usually means a Private tab or a school setting that clears website data. Ask your IT team, or add the app to the Home Screen.</p></div>
-          <p id="gVer" class="gver">App version ww-v42</p>
+          <div id="gStore" class="gstore"><b>Storage check</b><span>Saving works on this device: <b id="gStSave"></b></span><span>Browser has agreed to keep the data: <b id="gStKeep"></b></span><span>Running from: <b id="gStMode"></b></span><span>Saving since: <b id="gStSince"></b></span><p id="gStWarn" class="gstwarn" hidden>This device is not saving progress. This usually means a Private tab or a school setting that clears website data. Ask your IT team, or add the app to the Home Screen.</p></div>
+          <p id="gVer" class="gver">App version ww-v43</p>
         </div>
         <div id="gPriv" class="nscreen gscreen" hidden>
           <div class="gp gpriv">
@@ -1481,6 +1481,11 @@ button:focus-visible, input:focus-visible { outline: 4px solid #1c6fd1; outline-
     else { try { d = JSON.parse(raw); } catch (e) {} PIDX = pValid(d); if (!PIDX) pRecover(raw); }
     PID = PIDX.cur;
   })();
+  /* when this device first ran the app (shown in Grown-ups > Storage check). Written once, only when missing, never overwritten.
+     Kept on the device only: not part of a child's progress, progress files or Class view. */
+  var FIRSTSEEN = 'ww_first_seen';
+  function firstSeen() { try { if (localStorage.getItem(FIRSTSEEN) === null) localStorage.setItem(FIRSTSEEN, new Date().toISOString()); } catch (e) {} }
+  firstSeen();
   LSOK = lsCheck();
   /* ask the browser to keep this site's data rather than clear it when space runs low (or, in Safari, after days unused); no prompt in Safari or Chrome, and any failure is ignored */
   try { if (navigator.storage && navigator.storage.persisted && navigator.storage.persist) navigator.storage.persisted().then(function (y) { if (!y) return navigator.storage.persist(); }).catch(function () {}); } catch (e) {}
@@ -3001,6 +3006,9 @@ button:focus-visible, input:focus-visible { outline: 4px solid #1c6fd1; outline-
     var ok = !Object.keys(LSPEND).length && lsCheck(), st = navigator.storage, keep = $('#gStKeep');
     LSOK = ok;
     $('#gStSave').textContent = ok ? 'Yes' : 'No'; $('#gStWarn').hidden = ok;
+    firstSeen();
+    var since = new Date(lsGet(FIRSTSEEN) || NaN);
+    $('#gStSince').textContent = isNaN(since.getTime()) ? 'Unknown' : since.toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
     $('#gStMode').textContent = navigator.standalone === true || (window.matchMedia && matchMedia('(display-mode: standalone)').matches) ? 'Home Screen app' : 'Browser tab';
     if (!st || !st.persisted) { keep.textContent = 'Not supported'; return; }
     keep.textContent = '…';
