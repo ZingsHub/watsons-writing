@@ -48,3 +48,6 @@ Sections are marked with `/* ---------- name ---------- */` comments; grep for t
 - After a change: bump sw.js VERSION (and #gVer to match), `git add .`, `git commit -m "..."`, `git push`. Railway deploys in about a minute.
 - Run locally: `node server.js` then open http://localhost:3000.
 - Only commit files inside this folder. Do not add personal files.
+
+## Temporary on lessons-draft
+- The Grown-ups version line (`#gVer` in public/index.html) reads "App version ww-v44 (lessons-draft preview)" as a preview test. Remove the " (lessons-draft preview)" text before lessons-draft is ever merged into main, and remove this section too.
