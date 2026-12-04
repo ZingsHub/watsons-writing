@@ -8,6 +8,9 @@ Let's write an uppercase   (device voice: until recorded, every uppercase letter
 NEEDED: LETTER E
 None. The lowercase e is now written line first ("Start with the green line." + "Slide", then "Now the brown line." + "Hook Around"); every one of those pieces is already recorded.
 
+NEEDED: M AND N
+None. The new order uses only lines that are already recorded: M is "Start with the green line." + "Tall Down", "Now the brown line." + "Slant", "Now the red line." + "Slant", "Now the pink line." + "Tall Down"; N is "Start with the green line." + "Tall Down", "Now the brown line." + "Slant", "Now the red line." + "Tall Down".
+
 Write my name: finished:
 You wrote your name!   (device voice; after the name is spelled with her letter clips (once recorded, it moves to between the cheers))
 

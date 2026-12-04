@@ -1,12 +1,12 @@
-Watson's Writing: voice audit (2026-11-07, app version ww-v30; uppercase wording and letter e updated for ww-v40)
+Watson's Writing: voice audit (2026-11-07, app version ww-v30; uppercase wording and letter e updated for ww-v40; M and N for ww-v42)
 Every line the app can speak, from public/index.html, checked against public/audio/manifest.json.
 
 COUNTS (distinct lines)
-  recorded:     283
+  recorded:     285
   device voice: 79   (78 of them are the uppercase intros: "Let's write an uppercase" is not recorded yet)
   silent:       47
   missing file: 0
-  total:        409
+  total:        411
 
 MANIFEST: 258 entries, 0 pointing to a missing file.
 Recorded clips the code never plays: 80 (listed at the end).
@@ -179,11 +179,11 @@ RECORDED     | Now the red line.  +  Slide | 5; A; E; F; H; I; Z; z
 RECORDED     | Start with the green line.  +  Curve Down | 6
 RECORDED     | Now the brown line.  +  Loop | 6
 RECORDED     | Start with the green line.  +  Slide | 7; Z; e; z
-RECORDED     | Now the brown line.  +  Slant | 7; K; Q; V; W; Z; v; w; z
+RECORDED     | Now the brown line.  +  Slant | 7; K; M; N; Q; V; W; Z; v; w; z
 RECORDED     | Start with the green line.  +  Hook Snake | 8
 RECORDED     | Now the brown line.  +  Roll Up | 8
 RECORDED     | Start with the green line.  +  Curve Around | 9
-RECORDED     | Now the brown line.  +  Tall Down | 9; H; M; N; d
+RECORDED     | Now the brown line.  +  Tall Down | 9; H; d
 RECORDED     | Start with the green line.  +  Slant Left | A
 RECORDED     | Now the brown line.  +  Slant Right | A
 RECORDED     | Now the brown line.  +  Slide Around | B; D; P; R
@@ -192,8 +192,10 @@ RECORDED     | Start with the green line.  +  Hook Around | C; G; a; c; d; g; q
 RECORDED     | Now the brown line.  +  Hook Around | e
 RECORDED     | Now the pink line.  +  Slide | E
 RECORDED     | Start with the green line.  +  Tall Hook | J
-RECORDED     | Now the red line.  +  Slant | K; M; N; R; W; w
-RECORDED     | Now the pink line.  +  Slant | M; W; w
+RECORDED     | Now the red line.  +  Slant | K; M; R; W; w
+RECORDED     | Now the red line.  +  Tall Down | N
+RECORDED     | Now the pink line.  +  Slant | W; w
+RECORDED     | Now the pink line.  +  Tall Down | M
 RECORDED     | Start with the green line.  +  Hook Around Snake | S
 RECORDED     | Start with the green line.  +  Tall Down  +  Curve Up | U
 RECORDED     | Start with the green line.  +  Slant | V; W; X; v; w; x
