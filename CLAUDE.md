@@ -51,3 +51,4 @@ Sections are marked with `/* ---------- name ---------- */` comments; grep for t
 
 ## Temporary on lessons-draft
 - The Grown-ups version line (`#gVer` in public/index.html) reads "App version ww-v44 (lessons-draft preview)" as a preview test. Remove the " (lessons-draft preview)" text before lessons-draft is ever merged into main, and remove this section too.
+- public/lessons-style.html and public/lessons/lessons-style.* are an art preview only. Do not merge them into main. Remove them, or move only the finished art into the real lesson, before merging.
