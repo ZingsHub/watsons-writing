@@ -79,6 +79,12 @@ img, svg, canvas { -webkit-user-drag: none; -webkit-touch-callout: none; }
   color: var(--barn);
   text-shadow: 0 2px 0 var(--paper);
 }
+/* the top bar shows the child playing (face and name); a long name ends in "…" and never pushes the buttons along */
+.bar h1 { flex: 1000 1 0; min-width: 0; display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+.bar h1 .tname { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.bar h1 .tface { flex: none; display: block; width: 36px; height: 36px; }
+.bar h1 .tface .pface { width: 36px; height: 36px; border-width: 3px; box-shadow: none; }
+#app:not(.sub) .bar h1 .tface { display: none; }   /* the menu already has the face, as the Who's playing? button (#pMe) */
 .grow { flex: 1; }
 .btn {
   font-family: var(--display);
@@ -1118,7 +1124,7 @@ button:focus-visible, input:focus-visible { outline: 4px solid #1c6fd1; outline-
   <header class="bar">
     <button id="topBack" class="btn quiet topback" type="button" hidden>&#9664; Back</button>
     <button id="pMe" class="pme" type="button" aria-label="Who's playing?"></button>
-    <h1>Watson's Writing</h1>
+    <h1 id="topTitle"><span id="topFace" class="tface" hidden></span><span id="topName" class="tname">Watson's Writing</span></h1>
     <span class="grow"></span>
     <button id="mute" class="btn quiet" type="button" aria-pressed="false">Sound: on</button>
     <div id="stars" class="stars" aria-live="polite"><span class="s">&#9733;</span><span id="starN">0</span></div>
@@ -1174,7 +1180,7 @@ button:focus-visible, input:focus-visible { outline: 4px solid #1c6fd1; outline-
           <p id="gFull" class="gnote" hidden>8 children is the most on one device.</p>
           <div class="grow2 gfoot"><button id="gReset" class="btn greset" type="button">Reset progress for <span id="gResetN"></span></button><a id="gSuggest" class="btn gadd gsug" href="https://forms.gle/wcdwUucaTzTa3EdS9" target="_blank" rel="noopener noreferrer">Send a suggestion or report a problem</a><button id="gPrivBtn" class="btn gadd" type="button">Privacy</button></div>
           <div id="gStore" class="gstore"><b>Storage check</b><span>Saving works on this device: <b id="gStSave"></b></span><span>Browser has agreed to keep the data: <b id="gStKeep"></b></span><span>Running from: <b id="gStMode"></b></span><span>Saving since: <b id="gStSince"></b></span><p id="gStWarn" class="gstwarn" hidden>This device is not saving progress. This usually means a Private tab or a school setting that clears website data. Ask your IT team, or add the app to the Home Screen.</p></div>
-          <p id="gVer" class="gver">App version ww-v43</p>
+          <p id="gVer" class="gver">App version ww-v44</p>
         </div>
         <div id="gPriv" class="nscreen gscreen" hidden>
           <div class="gp gpriv">
@@ -3059,7 +3065,14 @@ button:focus-visible, input:focus-visible { outline: 4px solid #1c6fd1; outline-
   function pCur() { return pGet(PID) || PIDX.list[0]; }
   function pEsc(s) { return String(s).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); }
   function pFaceEl(i) { return '<span class="pface">' + pFaceSVG(i) + '</span>'; }
-  function pMeDraw() { var p = pCur(); $('#pMe').innerHTML = pFaceEl(p.face); $('#pMe').setAttribute('aria-label', p.name + " is playing. Tap to change who's playing"); }
+  function pMeDraw() { var p = pCur(); $('#pMe').innerHTML = pFaceEl(p.face); $('#pMe').setAttribute('aria-label', p.name + " is playing. Tap to change who's playing"); pTitle(); }
+  /* the top bar: the child playing (face, then the name as plain text), or the app's name while nobody is chosen yet
+     (first run, Who's playing?). Not a button: tapping it does nothing. */
+  function pTitle() {
+    var p = pCur(), none = PFIRST || !p || !p.name || (!$('#gate').hidden && (!$('#pPick').hidden || !$('#pFirst').hidden));
+    $('#topName').textContent = none ? "Watson's Writing" : p.name;
+    $('#topFace').innerHTML = none ? '' : pFaceEl(p.face); $('#topFace').hidden = none;
+  }
   /* another child: read their saved progress into everything that keeps it in memory */
   function pReload() {
     stars = parseInt(lsGet(pkey('ty_stars')), 10) || 0; name = lsGet(pkey('ty_name')) || '';
@@ -3102,19 +3115,19 @@ button:focus-visible, input:focus-visible { outline: 4px solid #1c6fd1; outline-
   function pPickShow(fromMenu) {
     var h = '';
     PIDX.list.forEach(function (p) { h += '<button class="pkid" type="button" data-id="' + p.id + '" aria-label="' + pEsc(p.name) + '">' + pFaceEl(p.face) + '<span class="pkn">' + pEsc(p.name) + '</span></button>'; });
-    $('#pFaces').innerHTML = h; $('#startBtn').hidden = true; $('#pPick').hidden = false; $('#gate').hidden = false;
+    $('#pFaces').innerHTML = h; $('#startBtn').hidden = true; $('#pPick').hidden = false; $('#gate').hidden = false; pTitle();
     if (fromMenu) write.stop();
   }
   $('#pFaces').addEventListener('click', function (e) {
     var b = e.target.closest ? e.target.closest('.pkid') : null; if (!b) return;
-    audio(); pUse(b.getAttribute('data-id')); $('#gate').hidden = true; write.start();
+    audio(); pUse(b.getAttribute('data-id')); $('#gate').hidden = true; pTitle(); write.start();
   });
   $('#pMe').addEventListener('click', function () { if (current !== write || $('#wMenu').hidden) return; audio(); sfx.pop(); pPickShow(true); });
 
   /* --- first run on a new device: "Who is learning today?" makes the first child (no Watson). Quiet: no spoken lines. --- */
   var pFFace = 0;
   function pFFacesDraw() { var h = ''; PFACES.forEach(function (f, i) { h += '<button class="gface' + (i === pFFace ? ' on' : '') + '" type="button" data-f="' + i + '" aria-label="' + f.k + '" aria-pressed="' + (i === pFFace) + '">' + pFaceEl(i) + '</button>'; }); $('#pFFaces').innerHTML = h; }
-  function pFirstShow() { $('#startBtn').hidden = true; $('#pPick').hidden = true; $('#pFirst').hidden = false; $('#gate').hidden = false; pFFacesDraw(); }
+  function pFirstShow() { $('#startBtn').hidden = true; $('#pPick').hidden = true; $('#pFirst').hidden = false; $('#gate').hidden = false; pFFacesDraw(); pTitle(); }
   function pFirstStart() {
     var raw = $('#pFName').value.trim(), n = pCleanName(raw), p = PIDX.list[0];
     if (!n) { $('#pFMsg').textContent = 'Please type a first name.'; $('#pFName').focus(); return; }
@@ -3122,7 +3135,7 @@ button:focus-visible, input:focus-visible { outline: 4px solid #1c6fd1; outline-
     p.name = n; p.face = pFFace;
     if (lsGet(pKey(p.id, 'ww_reward')) === null) lsSet(pKey(p.id, 'ww_reward'), PREWARD0);   /* a fresh start: nothing paid yet */
     pSaveIdx(); PFIRST = false; pMeDraw();
-    $('#pFName').blur(); $('#pFirst').hidden = true; $('#startBtn').hidden = false; $('#gate').hidden = true; $('#gate').removeAttribute('style');
+    $('#pFName').blur(); $('#pFirst').hidden = true; $('#startBtn').hidden = false; $('#gate').hidden = true; $('#gate').removeAttribute('style'); pTitle();
     audio(); sfx.good(); write.start();
   }
   $('#pFFaces').addEventListener('click', function (e) { var b = e.target.closest ? e.target.closest('.gface') : null; if (!b) return; audio(); sfx.pop(); pFFace = +b.getAttribute('data-f'); pFFacesDraw(); });
