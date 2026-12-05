@@ -1185,7 +1185,7 @@ button:focus-visible, input:focus-visible { outline: 4px solid #1c6fd1; outline-
           <p id="gFull" class="gnote" hidden>8 children is the most on one device.</p>
           <div class="grow2 gfoot"><button id="gReset" class="btn greset" type="button">Reset progress for <span id="gResetN"></span></button><a id="gSuggest" class="btn gadd gsug" href="https://forms.gle/wcdwUucaTzTa3EdS9" target="_blank" rel="noopener noreferrer">Send a suggestion or report a problem</a><button id="gPrivBtn" class="btn gadd" type="button">Privacy</button></div>
           <div id="gStore" class="gstore"><b>Storage check</b><span>Saving works on this device: <b id="gStSave"></b></span><span>Browser has agreed to keep the data: <b id="gStKeep"></b></span><span>Running from: <b id="gStMode"></b></span><span>Saving since: <b id="gStSince"></b></span><p id="gStWarn" class="gstwarn" hidden>This device is not saving progress. This usually means a Private tab or a school setting that clears website data. Ask your IT team, or add the app to the Home Screen.</p></div>
-          <p id="gVer" class="gver">App version ww-v45 (lessons-draft preview)</p>
+          <p id="gVer" class="gver">App version ww-v46 (lessons-draft preview)</p>
         </div>
         <div id="gPriv" class="nscreen gscreen" hidden>
           <div class="gp gpriv">
@@ -1391,7 +1391,7 @@ button:focus-visible, input:focus-visible { outline: 4px solid #1c6fd1; outline-
      Saved: ww_profiles { v, cur, list: [{ id, name, face }] } (up to 8), and each child's keys as ww_p_<id>_<key>, with a name tag ww_p_<id>_meta.
      The first time, everything saved before profiles is copied to ww_backup_premigrate (kept forever) and becomes Watson's; a brand-new device (nothing saved) asks for the first child instead (pFresh, pFirstShow). Nothing leaves the device. ---------- */
   var PKEY = 'ww_profiles', PBACKUP = 'ww_backup_premigrate', PMAX = 8, PNAME = 20;
-  var PDATA = ['ty_stars', 'ty_name', 'ty_write', 'ww_farm', 'ww_farm_bad', 'ww_reward', 'ww_farm_said', 'ww_names', 'ww_stats'];   /* one child's progress */
+  var PDATA = ['ty_stars', 'ty_name', 'ty_write', 'ww_farm', 'ww_farm_bad', 'ww_reward', 'ww_farm_said', 'ww_names', 'ww_stats', 'stars_winter-gear'];   /* one child's progress (Reset progress clears all of it; progress files carry only what rpData picks) */
   var PREWARD0 = JSON.stringify({ quiz: {}, names: {}, day: '', bonus: {} });   /* a new child: nothing paid yet */
   var PFACES = [
     { k: 'pig', bg: '#ffd6e4', h: '#f9b4cc', e: 'point', ec: '#f598ba', s: 'pig' },
@@ -5241,6 +5241,7 @@ button:focus-visible, input:focus-visible { outline: 4px solid #1c6fd1; outline-
     stop: function () { fLeaveArea(); clearTimeout(fZoomT); $('#fUnlock').hidden = true; vstop(); }
   };
   /* ---------- New Lessons: the lessons live in /lessons/*.js; this bridge is all the app shares with them ---------- */
+  var LSTAR = /^stars_[a-z][a-z-]{0,23}$/;
   var lessons = {
     start: function () { if (window.WWLessons) window.WWLessons.open(); },
     stop: function () { vstop(); if (window.WWLessons) window.WWLessons.close(); }
@@ -5251,7 +5252,10 @@ button:focus-visible, input:focus-visible { outline: 4px solid #1c6fd1; outline-
     say: function (lines, done) { if (current !== lessons) return; vsay(lines.map(function (t) { return Pc(String(t)); }), done); },   /* her clip if recorded, else the on-device voice; silent when sound is off */
     stop: function () { vstop(); },
     prompt: function (t) { if (current === lessons) $('#prompt').textContent = String(t); },
-    pop: function () { audio(); sfx.pop(); }
+    pop: function () { audio(); sfx.pop(); },
+    /* a lesson's stars for the child who is playing (ww_p_<id>_stars_<lesson>): only these keys, never sent, never in a progress file */
+    load: function (k) { return LSTAR.test(String(k)) && PID ? lsGet(pkey(String(k))) : null; },
+    save: function (k, v) { if (LSTAR.test(String(k)) && PID && current === lessons) lsSet(pkey(String(k)), String(v).slice(0, 200)); }
   });
   function farmOpen() { write.stop(); current = farm; $('#write').hidden = true; $('#farm').hidden = false; $('#prompt').textContent = 'My Farm'; syncBack(); farm.start(); }
   function farmClose() {

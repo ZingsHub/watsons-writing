@@ -1,6 +1,6 @@
 /* Watson's Writing service worker: works offline after the first visit.
    Bump VERSION whenever index.html changes so devices pick up the new copy. */
-const VERSION = 'ww-v45';
+const VERSION = 'ww-v46';
 const SHELL = ['/', '/manifest.webmanifest', '/fonts/fredoka-latin.woff2', '/fonts/fredoka-latin-ext.woff2', '/fonts/nunito-latin.woff2', '/fonts/nunito-latin-ext.woff2', '/icons/icon-192.png', '/icons/icon-512.png', '/icons/apple-touch-icon.png', '/audio/manifest.json', '/lessons/lessons.css', '/lessons/lessons-art.js', '/lessons/winter-gear.js'];
 
 self.addEventListener('install', (e) => {

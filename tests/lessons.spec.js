@@ -1,8 +1,10 @@
-// New Lessons: the menu tile, the hub, and the Winter Gear lesson (Teach stage). Also: offline, any page falls back to the app's own page.
+// New Lessons: the menu tile, the hub, and the Winter Gear lesson (Teach, Your Turn, You Choose, Finish and its stars). Also: offline, any page falls back to the app's own page.
 const { test, expect } = require('@playwright/test');
-const { openWith, tapStart, WATSON } = require('./helpers');
+const { openWith, tapStart, grownUps, WATSON } = require('./helpers');
 
 const ORDER = 'pants boots coat zip hat scarf mitts';
+const STAR_KEY = 'ww_p_p1_stars_winter-gear';
+const WORDS = { pants: 'Snow pants', boots: 'Boots', coat: 'Coat', hat: 'Hat', scarf: 'Scarf', mitts: 'Mittens', gloves: 'Gloves' };
 
 async function toHub(page) {
   await page.locator('#wMenu [data-m="lessons"]').click();
@@ -39,6 +41,296 @@ async function teachRuns(page) {
   expect(seen).toEqual([1, 2, 3, 4, 5, 6]);
 }
 
+// ---------- Your Turn, You Choose, Finish ----------
+const lp = (page) => page.locator('#lPlay');
+const item = (page, id) => (id === 'zip' ? page.locator('#lZip') : page.locator('#lTray [data-item="' + id + '"]'));
+async function ready(page) { await expect(lp(page)).not.toHaveAttribute('data-busy', '1', { timeout: 10000 }); }
+// muted, reduced motion (quick slides), Watson on the hub
+async function playSetup(page, saved) {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await openWith(page, saved || WATSON);
+  await tapStart(page);
+  await soundOff(page);
+  await toHub(page);
+}
+// open Winter Gear and go straight from Teach to Your Turn
+async function toTurn(page) {
+  await page.locator('#lHub [data-lesson="winter"]').click();
+  await page.locator('#lTry').click();
+  await expect(lp(page)).toHaveAttribute('data-state', 'turn');
+  await expect(page.locator('#lSay')).toHaveText('Your turn! Tap the glowing one.');
+}
+// Your Turn: tap each glowing item in order
+async function doTurn(page, picks) {
+  for (const id of picks || ['pants', 'boots', 'coat', 'zip', 'hat', 'mitts']) {
+    await expect(item(page, id)).toHaveClass(/glow/, { timeout: 10000 });
+    await item(page, id).click();
+  }
+  await expect(lp(page)).toHaveAttribute('data-state', 'choose', { timeout: 10000 });
+  await expect(page.locator('#lSay')).toHaveText('Now you choose! What goes on first?');
+}
+async function tapOk(page, id) {
+  await ready(page);
+  const before = await lp(page).getAttribute('data-done');
+  await item(page, id).click();
+  await expect(lp(page)).toHaveAttribute('data-done', (before ? before + ' ' : '') + id);
+}
+async function tapNo(page, id, line) {
+  await ready(page);
+  const before = await lp(page).getAttribute('data-done');
+  await item(page, id).click();
+  await expect(item(page, id)).toHaveClass(/wig/);
+  await expect(page.locator('#lSay')).toHaveText(line || "Oops, not yet! Let's try another.");
+  expect(await lp(page).getAttribute('data-done')).toBe(before);
+  if (id !== 'zip') expect(await page.locator('#lStage .wg-' + id).evaluate((g) => getComputedStyle(g).opacity)).toBe('0');
+}
+async function doChoose(page, order) {
+  for (const id of order || ['pants', 'boots', 'coat', 'zip', 'scarf', 'gloves']) await tapOk(page, id);
+  await expect(lp(page)).toHaveAttribute('data-state', 'finish', { timeout: 10000 });
+}
+const today = (page) => page.evaluate(() => { const t = new Date(), z = (n) => (n < 10 ? '0' : '') + n; return t.getFullYear() + '-' + z(t.getMonth() + 1) + '-' + z(t.getDate()); });
+const saved = (page) => page.evaluate((k) => JSON.parse(localStorage.getItem(k) || 'null'), STAR_KEY);
+
+test('Your Turn: tapping the glowing items in order dresses the child and moves on to You Choose', async ({ page }) => {
+  test.setTimeout(60000);
+  await playSetup(page);
+  await toTurn(page);
+  const kid0 = await page.locator('#lStage').getAttribute('data-kid');
+  // starts bare, every tray item shows its word, only the snow pants glow
+  expect(await page.locator('#lStage').evaluate((s) => ['pants', 'boots', 'coat', 'hat', 'scarf', 'mitts', 'gloves'].map((n) => getComputedStyle(s.querySelector('.wg-' + n)).opacity))).toEqual(['0', '0', '0', '0', '0', '0', '0']);
+  for (const id in WORDS) await expect(item(page, id).locator('b')).toHaveText(WORDS[id]);
+  await expect(page.locator('#lTray .glow')).toHaveCount(1);
+  await expect(item(page, 'pants')).toHaveClass(/glow/);
+  await expect(page.locator('#lZip')).toBeHidden();
+  await item(page, 'pants').click();
+  await expect(page.locator('#lSay')).toHaveText('Snow pants');
+  await expect(item(page, 'boots')).toHaveClass(/glow/);
+  await item(page, 'boots').click();
+  await expect(item(page, 'coat')).toHaveClass(/glow/);
+  await item(page, 'coat').click();
+  // the zipper pull glows once the coat is on, and it is a big target
+  await expect(page.locator('#lZip')).toHaveClass(/glow/);
+  const z = await page.locator('#lZip').boundingBox();
+  expect(z.width >= 64 && z.height >= 64).toBe(true);
+  await page.locator('#lZip').click();
+  await expect(page.locator('#lSay')).toHaveText('Nice!');
+  // hat or scarf: both glow, either one counts; then the other no longer glows but may still go on
+  await expect(item(page, 'hat')).toHaveClass(/glow/);
+  await expect(item(page, 'scarf')).toHaveClass(/glow/);
+  await item(page, 'scarf').click();
+  await expect(item(page, 'mitts')).toHaveClass(/glow/);
+  await expect(item(page, 'gloves')).toHaveClass(/glow/);
+  await expect(item(page, 'hat')).not.toHaveClass(/glow/);
+  await tapOk(page, 'hat');
+  await expect(lp(page)).toHaveAttribute('data-step', '5');
+  await expect(item(page, 'mitts')).toHaveClass(/glow/);
+  await item(page, 'gloves').click();
+  await expect(lp(page)).toHaveAttribute('data-done', 'pants boots coat zip scarf hat gloves');
+  await expect(page.locator('#lSay')).toHaveText('Good job!');
+  await expect(page.locator('#lStage')).toHaveClass(/lcheer/);
+  // then You Choose, with a new child, bare again, and nothing glowing
+  await expect(lp(page)).toHaveAttribute('data-state', 'choose', { timeout: 10000 });
+  expect(await page.locator('#lStage').getAttribute('data-kid')).not.toBe(kid0);
+  expect(await lp(page).getAttribute('data-done')).toBe('');
+  await expect(page.locator('#lTray .glow, #lTray .soft, #lTray .on')).toHaveCount(0);
+});
+
+test('Your Turn: a wrong tap puts nothing on and does not move on', async ({ page }) => {
+  await playSetup(page);
+  await toTurn(page);
+  await tapNo(page, 'coat');
+  await tapNo(page, 'mitts');
+  await expect(lp(page)).toHaveAttribute('data-step', '0');
+  await expect(item(page, 'pants')).toHaveClass(/glow/);
+  await tapOk(page, 'pants');
+  await tapNo(page, 'hat');
+  await expect(lp(page)).toHaveAttribute('data-step', '1');
+  await expect(item(page, 'boots')).toHaveClass(/glow/);
+  // tapping something already on does nothing at all
+  await ready(page);
+  await item(page, 'pants').click({ force: true });
+  await expect(item(page, 'pants')).not.toHaveClass(/wig/);
+  await expect(lp(page)).toHaveAttribute('data-done', 'pants');
+});
+
+test('Your Turn: the idle reminder every 8 seconds, three times, then just the glow', async ({ page }) => {
+  await page.clock.install();
+  await playSetup(page);
+  await toTurn(page);
+  await page.clock.runFor(7000);
+  await expect(lp(page)).toHaveAttribute('data-nudges', '0');
+  await page.clock.runFor(1200);
+  await expect(lp(page)).toHaveAttribute('data-nudges', '1');
+  await expect(page.locator('#lSay')).toHaveText('Try the snow pants!');
+  await expect(item(page, 'pants')).toHaveClass(/glow/);
+  await expect(item(page, 'pants')).toHaveClass(/strong/);
+  await page.clock.runFor(8100);
+  await expect(lp(page)).toHaveAttribute('data-nudges', '2');
+  await page.clock.runFor(8100);
+  await expect(lp(page)).toHaveAttribute('data-nudges', '3');
+  await page.evaluate(() => { document.getElementById('lSay').textContent = 'x'; });
+  await page.clock.runFor(30000);
+  await expect(lp(page)).toHaveAttribute('data-nudges', '3');
+  await expect(page.locator('#lSay')).toHaveText('x');          // no fourth reminder
+  await expect(item(page, 'pants')).toHaveClass(/glow/);       // still glowing
+  // the next step starts counting again, with its own line
+  await item(page, 'pants').click();
+  await page.clock.runFor(1000);
+  await expect(item(page, 'boots')).toHaveClass(/glow/);
+  await page.clock.runFor(8200);
+  await expect(page.locator('#lSay')).toHaveText('Try the boots!');
+  await expect(lp(page)).toHaveAttribute('data-nudges', '1');
+});
+
+test('You Choose: wrong order is refused, the zip comes before the hat, scarf, mittens and gloves', async ({ page }) => {
+  test.setTimeout(60000);
+  await playSetup(page);
+  await toTurn(page);
+  await doTurn(page);
+  await tapNo(page, 'coat');
+  await tapNo(page, 'boots');
+  await tapNo(page, 'hat');
+  await tapOk(page, 'pants');
+  await tapNo(page, 'coat');
+  await tapNo(page, 'mitts');
+  await tapOk(page, 'boots');
+  await tapNo(page, 'scarf');
+  await tapOk(page, 'coat');
+  // coat on but open: the accessories wait for the zip
+  await expect(page.locator('#lZip')).toBeVisible();
+  await expect(page.locator('#lZip')).not.toHaveClass(/glow/);
+  await tapNo(page, 'hat', "Don't forget to zip up!");
+  await tapNo(page, 'gloves', "Don't forget to zip up!");
+  await tapOk(page, 'zip');
+  // then any order; two of a pair is fine, and it finishes once one of each pair is on
+  await tapOk(page, 'mitts');
+  await tapOk(page, 'gloves');
+  await expect(lp(page)).toHaveAttribute('data-state', 'choose');
+  await tapOk(page, 'hat');
+  await expect(lp(page)).toHaveAttribute('data-state', 'finish', { timeout: 10000 });
+});
+
+test('You Choose: other valid orders are accepted, and the idle reminders (10 s, then a soft glow)', async ({ page }) => {
+  test.setTimeout(60000);
+  await page.clock.install();
+  await playSetup(page);
+  await toTurn(page);
+  await doTurn(page, ['pants', 'boots', 'coat', 'zip', 'scarf', 'gloves']);
+  await page.clock.runFor(10200);
+  await expect(page.locator('#lSay')).toHaveText('What goes on next?');
+  await expect(page.locator('#lTray .glow, #lTray .soft')).toHaveCount(0);
+  await page.clock.runFor(10200);
+  await expect(item(page, 'pants')).toHaveClass(/soft/);
+  await expect(page.locator('#lTray .soft')).toHaveCount(1);
+  // a tap resets the timer and the glow
+  await tapOk(page, 'pants');
+  await expect(page.locator('#lTray .soft')).toHaveCount(0);
+  await page.clock.runFor(1000);
+  await tapOk(page, 'boots'); await page.clock.runFor(1000);
+  await tapOk(page, 'coat'); await page.clock.runFor(1000);
+  await page.clock.runFor(10200);
+  await expect(page.locator('#lSay')).toHaveText("Don't forget to zip up!");
+  await page.clock.runFor(10200);
+  await expect(page.locator('#lZip')).toHaveClass(/soft/);
+  await tapOk(page, 'zip'); await page.clock.runFor(2000);
+  await tapOk(page, 'gloves'); await page.clock.runFor(1000);
+  await page.clock.runFor(20400);
+  await expect(item(page, 'hat')).toHaveClass(/soft/);
+  await expect(item(page, 'scarf')).toHaveClass(/soft/);
+  await expect(item(page, 'mitts')).not.toHaveClass(/soft/);
+  await tapOk(page, 'hat');
+  await page.clock.runFor(3000);
+  await expect(lp(page)).toHaveAttribute('data-state', 'finish');
+});
+
+test('Finish: a star for each run, three a day at most, a new day starts over; Play again and Back', async ({ page }) => {
+  test.setTimeout(150000);
+  await playSetup(page);
+  await toTurn(page);
+  const day = await today(page);
+  for (let n = 1; n <= 4; n++) {
+    if (n > 1) {
+      await page.locator('#lAgain').click();
+      await expect(lp(page)).toHaveAttribute('data-state', 'turn');
+    }
+    await doTurn(page);
+    await doChoose(page);
+    await expect(page.locator('#lSay')).toHaveText(n <= 3 ? "You did it! You're ready for the snow! You earned a star!" : "You did it! You're ready for the snow!");
+    await expect(lp(page)).toHaveAttribute('data-star', n <= 3 ? '1' : '0');
+    if (n <= 3) { await expect(page.locator('#lFinStar')).toBeVisible(); await expect(page.locator('#lFinMsg')).toHaveText('You earned a star!'); }
+    else { await expect(page.locator('#lFinStar')).toBeHidden(); await expect(page.locator('#lFinMsg')).toBeHidden(); }
+    await expect(page.locator('#lStage .lflake').first()).toBeAttached();
+    await expect(page.locator('#lTray')).toBeHidden();
+    await expect(page.locator('#lAgain')).toBeVisible();
+    await expect(page.locator('#lToHub')).toBeVisible();
+    expect(await saved(page)).toEqual({ day, today: Math.min(n, 3), total: Math.min(n, 3) });
+  }
+  // the hub tile: three slots for today, all filled, and the total
+  await page.locator('#lToHub').click();
+  await expect(page.locator('#lHub')).toBeVisible();
+  await expect(page.locator('#prompt')).toHaveText('New Lessons');
+  await expect(page.locator('#lHub [data-lesson="winter"] .lstars i')).toHaveCount(3);
+  await expect(page.locator('#lHub [data-lesson="winter"] .lstars i.on')).toHaveCount(3);
+  await expect(page.locator('#lHub [data-lesson="winter"] .lstars small')).toHaveText('Total 3');
+  // yesterday's count: today starts again at 0, the total stays
+  await page.evaluate((k) => localStorage.setItem(k, JSON.stringify({ day: '2020-01-01', today: 3, total: 3 })), STAR_KEY);
+  await page.locator('#topBack').click(); await toHub(page);
+  await expect(page.locator('#lHub [data-lesson="winter"] .lstars i.on')).toHaveCount(0);
+  await expect(page.locator('#lHub [data-lesson="winter"] .lstars small')).toHaveText('Total 3');
+  await toTurn(page);
+  await doTurn(page);
+  await doChoose(page);
+  await expect(lp(page)).toHaveAttribute('data-star', '1');
+  expect(await saved(page)).toEqual({ day, today: 1, total: 4 });
+  await page.locator('#topBack').click();
+  await expect(page.locator('#lHub [data-lesson="winter"] .lstars i.on')).toHaveCount(1);
+  await expect(page.locator('#lHub [data-lesson="winter"] .lstars small')).toHaveText('Total 4');
+});
+
+test('stars are per child, Reset progress clears them, and a progress file never carries them', async ({ page }, info) => {
+  const fs = require('fs');
+  const S = JSON.stringify({ day: '2026-12-01', today: 2, total: 9 });
+  const two = Object.assign({}, WATSON, {
+    ww_profiles: JSON.stringify({ v: 1, cur: 'p1', list: [{ id: 'p1', name: 'Watson', face: 0 }, { id: 'p2', name: 'Maya', face: 3 }] }),
+    ww_p_p2_meta: JSON.stringify({ name: 'Maya', face: 3 }),
+    [STAR_KEY]: S, 'ww_p_p2_stars_winter-gear': S,
+  });
+  const watson = async () => {
+    await expect(page.locator('#pPick')).toBeVisible();
+    await page.locator('#pFaces .pkid', { hasText: 'Watson' }).click();
+    await expect(page.locator('#wMenu')).toBeVisible();
+  };
+  await openWith(page, two);
+  await watson();
+  // the share file
+  await grownUps(page);
+  await page.locator('#gShareBtn').click();
+  const [dl] = await Promise.all([page.waitForEvent('download'), page.locator('#gShareKids .pkid').first().click()]);
+  const file = info.outputPath(dl.suggestedFilename());
+  await dl.saveAs(file);
+  const txt = fs.readFileSync(file, 'utf8');
+  expect(txt).not.toMatch(/winter|stars_/i);
+  expect(txt).not.toContain('"total"');
+  // reset Watson: his lesson stars go, Maya's stay
+  await page.reload();
+  await watson();
+  await grownUps(page);
+  await page.locator('#gReset').click();
+  await page.locator('#gErase').click();
+  await expect(page.locator('#gDone')).toBeVisible();
+  await expect.poll(() => page.evaluate((k) => localStorage.getItem(k), STAR_KEY)).toBe(null);
+  expect(await page.evaluate(() => localStorage.getItem('ww_p_p2_stars_winter-gear'))).toBe(S);
+});
+
+test('the lesson can only save its own star keys, for the child playing', async ({ page }) => {
+  await playSetup(page);
+  const r = await page.evaluate(() => {
+    window.WW.save('ty_stars', '999'); window.WW.save('stars_x', '1'); window.WW.save('../ww_profiles', 'x'); window.WW.save('stars_Bad!', '1');
+    return { ty: localStorage.getItem('ww_p_p1_ty_stars'), x: localStorage.getItem('ww_p_p1_stars_x'), bad: Object.keys(localStorage).filter((k) => /Bad|\.\./.test(k)), read: window.WW.load('ty_stars') };
+  });
+  expect(r).toEqual({ ty: '42', x: '1', bad: [], read: null });
+});
+
 test('the New Lessons tile opens the hub, with the top bar and Back', async ({ page }) => {
   await openWith(page, WATSON);
   await tapStart(page);
@@ -71,10 +363,22 @@ for (const vp of [{ width: 1100, height: 800 }, { width: 800, height: 1100 }, { 
       expect(b.x >= 0 && b.y >= 0 && b.x + b.width <= vp.width + 1 && b.y + b.height <= vp.height + 1, s).toBe(true);
     }
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-    // Now you try! only shows the note for grown-ups for now
+    // Now you try! glows at the end and starts Your Turn
+    await expect(page.locator('#lTry')).toHaveClass(/glow/);
     await page.locator('#lTry').click();
-    await expect(page.locator('#lSoon')).toBeVisible();
-    await expect(page.locator('#lSoon')).toContainText('Coming soon');
+    await expect(page.locator('#lPlay')).toHaveAttribute('data-state', 'turn');
+    await expect(page.locator('#lTray .ltile')).toHaveCount(7);
+    // the tray, the words and Replay fit too, and every tray item is a big target with its word
+    for (const s of ['#lStage svg', '#lSay', '#lTray', '#lReplay']) {
+      const b = await page.locator(s).boundingBox();
+      expect(b.x >= 0 && b.y >= 0 && b.x + b.width <= vp.width + 1 && b.y + b.height <= vp.height + 1, s).toBe(true);
+    }
+    for (const t of await page.locator('#lTray .ltile').all()) {
+      const b = await t.boundingBox();
+      expect(b.width >= 64 && b.height >= 64, 'tile size').toBe(true);
+      expect(b.y + b.height <= vp.height + 1, 'tile on screen').toBe(true);
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   });
 }
 
@@ -147,7 +451,7 @@ test('reduced motion: the pieces appear without sliding', async ({ page }) => {
   expect(slides.every((x) => !x)).toBe(true);
 });
 
-test('nothing is stored and nothing leaves the device', async ({ page }) => {
+test('nothing is stored before a run is finished, and nothing leaves the device', async ({ page }) => {
   const other = [];
   page.on('request', (r) => { if (!r.url().startsWith('http://localhost:3077')) other.push(r.url()); });
   await openWith(page, WATSON);

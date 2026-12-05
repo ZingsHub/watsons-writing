@@ -39,8 +39,24 @@
       line('M100,214 V236', dk(k.pants, 0.3), 2) +
       both(p.s('M73,296 H97 V310 H73 Z', k.socks, 2.5) + p.e(85, 317, 15, 9, k.socks, 2.5));
   }
+  /* --- arms: everything is built from ONE anchor, the centre of the sleeve's end (the wrist) ---
+     ARM is the left arm (the right arm is its mirror image): shoulder and wrist. Sleeves, hands, gloves and mittens are drawn in the
+     wrist's own frame (origin = wrist, +y = down the arm, +x = toward the body), so if the arm moves or turns, everything follows. */
+  var ARM = { s: [68, 134], w: [36, 214] };
+  var ARM_L = Math.hypot(ARM.w[0] - ARM.s[0], ARM.w[1] - ARM.s[1]);
+  var ARM_DEG = Math.atan2(-(ARM.w[0] - ARM.s[0]), ARM.w[1] - ARM.s[1]) * 180 / Math.PI;
+  var SLEEVE = { shirt: [24, 17], coat: [32, 26] };   /* width at the shoulder and at the wrist */
+  function atWrist(x) { return '<g transform="translate(' + ARM.w[0] + ' ' + ARM.w[1] + ') rotate(' + ARM_DEG.toFixed(2) + ')">' + x + '</g>'; }
+  /* a sleeve from the shoulder down to the wrist, in the wrist frame (the shoulder end is tucked under the body) */
+  function sleevePath(ws, ww) {
+    var L = ARM_L;
+    return 'M' + (-ww / 2) + ',0 L' + (-ws / 2) + ',' + (-L + 8) + ' Q' + (-ws / 2 + 1) + ',' + (-L - 6) + ' ' + (ws / 4) + ',' + (-L - 4) + ' L' + (ws / 2) + ',' + (-L + 4) + ' L' + (ww / 2) + ',0 Z';
+  }
+  function sleeveW(ws, ww, y) { return ww + (ws - ww) * (-y / ARM_L); }   /* the sleeve's width at y (y is negative, up the arm) */
+  function across(ws, ww, y, c, w) { var h = sleeveW(ws, ww, y) / 2 - 1; return line('M' + (-h) + ',' + y + ' Q0,' + (y + 4) + ' ' + h + ',' + y, c, w || 2.2); }
   function sleeves(p, k) {
-    return both(p.s('M72,128 Q54,134 48,166 L42,210 H61 L64,172 L74,150 Z', k.shirt) + line('M43,203 H60', dk(k.shirt, 0.3), 2));
+    var S = SLEEVE.shirt;
+    return both(atWrist(p.s(sleevePath(S[0], S[1]), k.shirt) + across(S[0], S[1], -6, dk(k.shirt, 0.3), 2)));
   }
   function neck(p, k) { return p.s('M90,104 H110 V132 H90 Z', dk(k.skin, 0.1), 2.5); }
   function shirt(p, k) {
@@ -48,7 +64,20 @@
     if (k.stripe) s += line('M62,160 Q100,166 138,160', k.stripe, 6) + line('M61,184 Q100,190 139,184', k.stripe, 6);
     return s + line('M86,124 Q100,136 114,124', INK, 2.5) + line('M64,206 H136', dk(k.shirt, 0.25), 2);
   }
-  function hands(p, k) { return both(p.e(51, 220, 10, 10.5, k.skin, 2.5)); }
+  /* a bare hand at the wrist: a rounded palm with a gentle finger edge and a short thumb on the inner side */
+  var HAND = 'M-8,-2 L-8.5,12 Q-8.5,20.5 -4.4,20.6 Q-2.2,22.6 0,20.9 Q2.2,22.6 4.4,20.6 Q8.5,20.5 8.5,12 L8,-2';
+  function hands(p, k) {
+    return both(atWrist('<path d="' + HAND + ' Z" fill="' + p.paint(k.skin) + '"/>' +
+      line(HAND.replace('M-8,-2', 'M-8,-0.5').replace(/L8,-2$/, 'L8,-0.5'), INK, 2.5) +
+      line('M-2.6,15.5 V19', dk(k.skin, 0.28), 1.6) + line('M2.6,15.5 V19', dk(k.skin, 0.28), 1.6) +
+      p.s('M7,3.5 Q14,4.5 13.6,10.5 Q13.2,15 8.4,13.2 Z', k.skin, 2.5)));
+  }
+  /* the cuff of a glove or mitten: as wide as the sleeve end, centred on it, overlapping it a little so no skin shows */
+  function handCuff(p, c, cw) {
+    var s = p.s('M' + (-cw / 2) + ',-4 H' + (cw / 2) + ' V6.5 H' + (-cw / 2) + ' Z', c.accent, 2.5), x;
+    for (x = -cw / 2 + 3.5; x < cw / 2 - 1; x += 3.5) s += line('M' + x.toFixed(1) + ',-2 V4.5', dk(c.accent, 0.18), 1.4);
+    return s;
+  }
 
   /* --- head, face and hair --- */
   function head(p, k) {
@@ -102,7 +131,7 @@
       return p.s('M124,46 Q172,38 166,100 Q162,124 146,132 Q156,98 140,64 Z', h) + line('M150,70 Q158,92 152,116', dk(h, 0.3), 2) + p.e(132, 52, 6, 5, '#e8417a', 2); }, front: function (p, h) {
       return p.s('M58,86 Q52,40 100,37 Q148,40 142,86 Q138,62 120,56 Q96,60 76,58 Q62,64 58,86 Z', h) + line('M84,44 Q100,42 116,48', dk(h, 0.3), 2); } },
     shoulder: { label: 'longer straight', back: function (p, h) {
-      return p.s('M54,92 Q46,40 100,34 Q154,40 146,92 L150,142 Q138,150 127,142 L130,100 H70 L73,142 Q62,150 50,142 Z', h) + line('M56,110 L57,138', dk(h, 0.3), 2) + line('M144,110 L143,138', dk(h, 0.3), 2); }, front: function (p, h) {
+      return p.s('M54,92 Q46,40 100,34 Q154,40 146,92 L151,160 Q138,168 126,160 L130,100 H70 L74,160 Q62,168 49,160 Z', h) + line('M56,110 L57,154', dk(h, 0.3), 2) + line('M144,110 L143,154', dk(h, 0.3), 2); }, front: function (p, h) {
       return p.s('M56,92 Q50,38 100,35 Q150,38 144,92 Q143,74 138,68 Q120,62 100,66 Q80,62 62,68 Q57,74 56,92 Z', h) + line('M84,44 Q100,40 118,46', dk(h, 0.3), 2); } },
     pixie: { label: 'short pixie', back: function () { return ''; }, front: function (p, h) {
       return p.s('M58,84 Q52,38 100,35 Q148,38 142,84 Q140,64 128,58 Q108,66 86,58 Q68,60 62,72 Z', h) + p.s('M66,70 Q74,44 112,46 Q100,56 86,58 Q74,62 68,76 Z', h, 2.5) +
@@ -135,9 +164,10 @@
     /* the coat. mode: '' zipped, 'open' (zip at the bottom), or a class prefix (animated zip: <prefix>-wedge, <prefix>-pull) */
     coat: function (p, c, k, mode) {
       var q = dk(c.main, 0.25), s = '';
-      s += both(p.s('M68,122 Q46,128 40,166 L34,212 Q47,218 60,212 L64,172 L74,150 Z', c.main) +
-        line('M40,164 Q52,170 64,166', q, 2.2) + line('M37,190 Q49,196 62,190', q, 2.2) +
-        p.s('M34,205 Q47,211 60,205 L60,216 Q47,222 34,216 Z', c.trim, 2.5));
+      var C = SLEEVE.coat;
+      s += both(atWrist(p.s(sleevePath(C[0], C[1]), c.main) +
+        across(C[0], C[1], -ARM_L * 0.58, q) + across(C[0], C[1], -ARM_L * 0.3, q) +
+        p.s('M' + (-C[1] / 2) + ',-9 H' + (C[1] / 2) + ' V0 H' + (-C[1] / 2) + ' Z', c.trim, 2.5)));
       s += p.s('M64,120 Q100,110 136,120 L148,140 Q152,190 146,244 Q100,254 54,244 Q48,190 52,140 Z', c.main);
       s += line('M53,166 Q100,176 147,166', q, 2.5) + line('M51,196 Q100,206 149,196', q, 2.5) + line('M51,224 Q100,234 149,224', q, 2.5);
       s += p.s('M54,236 Q100,246 146,236 L146,244 Q100,254 54,244 Z', c.trim, 2.5);
@@ -165,18 +195,28 @@
       s += p.e(115, 136, 9, 7, c.main, 2.5);
       return s;
     },
-    mittens: function (p, c, at) {   /* at: where the pair is mirrored (200 on a child; closer together on their own) */
-      return both(p.s('M60,216 Q70,218 68,228 Q66,236 59,231 Z', c.main, 2.5) +
-        p.s('M40,212 H62 V228 Q62,242 51,242 Q40,242 40,228 Z', c.main) +
-        p.s('M39,206 H63 V215 H39 Z', c.accent, 2.5) + '<circle cx="51" cy="228" r="3" fill="' + c.accent + '"/>', at);
-    },
-    gloves: function (p, c, at) {
-      var s = p.s('M60,216 Q69,218 67,227 Q65,234 59,230 Z', c.main, 2.5), i;
-      for (i = 0; i < 4; i++) s += p.s('M' + (41 + i * 5) + ',224 V' + (236 - Math.abs(i - 1.5) * 2) + ' Q' + (43.5 + i * 5) + ',' + (241 - Math.abs(i - 1.5) * 2) + ' ' + (46 + i * 5) + ',' + (236 - Math.abs(i - 1.5) * 2) + ' V224 Z', c.main, 2);
-      s += p.s('M41,210 H61 V228 H41 Z', c.main, 2.5) + p.s('M40,205 H62 V213 H40 Z', c.accent, 2.5);
-      return both(s, at);
-    }
+    /* mittens: one rounded body and a big thumb, on the cuff. cw: the cuff width (the sleeve end); at: where the pair is mirrored */
+    mittens: function (p, c, at, cw) { return both(atWrist(mitten(p, c, cw)), at); },
+    gloves: function (p, c, at, cw) { return both(atWrist(glove(p, c, cw)), at); }
   };
+  /* one mitten or glove in the wrist frame (origin = the wrist, +y down the arm, +x toward the body) */
+  function mitten(p, c, cw) {
+    cw = cw || SLEEVE.coat[1];
+    return (p.s('M6.5,6 Q16.5,6 16.2,14.5 Q15.8,21 9.5,18 Z', c.main, 2.5) +
+      p.s('M-9.8,4 H9.8 V17 Q9.8,28.5 0,28.5 Q-9.8,28.5 -9.8,17 Z', c.main) +
+      '<path d="M-3,15 l3,-3 l3,3 l-3,3 Z" fill="' + c.accent + '"/>' + handCuff(p, c, cw));
+  }
+  /* a glove: a palm, four short rounded fingers and a thumb (five in all), on the same cuff */
+  function glove(p, c, cw) {
+    cw = cw || SLEEVE.coat[1];
+    var s = p.s('M6.5,5 Q16.5,5 16.3,12.5 Q16,19.5 9.5,16.8 Z', c.main, 2.2), i, x0, len;
+    for (i = 0; i < 4; i++) {
+      x0 = -9.2 + i * 4.6; len = [9, 11.2, 10.6, 8.4][i];
+      s += p.s('M' + x0.toFixed(1) + ',12 V' + (12 + len) + ' Q' + (x0 + 2.3).toFixed(1) + ',' + (12 + len + 3.4) + ' ' + (x0 + 4.6).toFixed(1) + ',' + (12 + len) + ' V12 Z', c.main, 2);
+    }
+    s += p.s('M-9.2,4 H9.2 V14.5 Q0,16 -9.2,14.5 Z', c.main, 2.5);
+    return s + handCuff(p, c, cw);
+  }
 
   /* --- a whole child --- wear: { snowPants, boots, coat, coatOpen, hat, scarf, mittens, gloves } (each a colour set, or left out).
      anim: a class prefix ('dm', 'sr') that wraps each piece (<prefix>-pants, -boots, -coat, -mitts, -scarf, -hat) for the CSS animations */
@@ -193,32 +233,54 @@
     s += sleeves(p, k) + neck(p, k) + shirt(p, k);
     if (w.snowPants) s += g('pants', GEAR.snowPants(p, w.snowPants));
     if (w.coat) s += g('coat', GEAR.coat(p, w.coat, k, anim || (w.coatOpen ? 'open' : '')));
-    s += hands(p, k);
-    if (w.mittens) s += g('mitts', GEAR.mittens(p, w.mittens)); else if (w.gloves) s += g('mitts', GEAR.gloves(p, w.gloves));
+    /* layering: sleeve, then the bare hand, then the glove or mitten (its cuff as wide as whichever sleeve is outermost) */
+    var cw = w.coat ? SLEEVE.coat[1] : SLEEVE.shirt[1];
+    if (!(w.mittens || w.gloves) || anim) s += hands(p, k);   /* in a lesson the hands show until the gloves go on */
+    /* in a lesson where the child picks (both offered): gloves underneath, mittens on top, each its own piece (<prefix>-gloves, <prefix>-mitts) */
+    if (anim && w.mittens && w.gloves) s += g('gloves', GEAR.gloves(p, w.gloves, 200, cw)) + g('mitts', GEAR.mittens(p, w.mittens, 200, cw));
+    else if (w.mittens) s += g('mitts', GEAR.mittens(p, w.mittens, 200, cw)); else if (w.gloves) s += g('mitts', GEAR.gloves(p, w.gloves, 200, cw));
     if (w.scarf) s += g('scarf', GEAR.scarf(p, w.scarf));
     s += H.back(p, k.hairColor, !!w.hat) + head(p, k) + face(k) + (k.glasses ? glasses(k) : '') + H.front(p, k.hairColor, !!w.hat);
     if (w.hat) s += g('hat', '<g transform="translate(0 -5)">' + GEAR.hat(p, w.hat) + '</g>');   /* sits a little higher on a head, clear of the eyebrows and glasses */
-    return p.svg('22 -8 156 353', s, label);
+    return p.svg('8 -8 184 353', s, label);   /* wide enough for the hands, which hang a little out from the body */
   }
-  function gearSVG(kind, c, vb, label) { var p = new Pic(); return p.svg(vb, GEAR[kind](p, c, kind === 'mittens' || kind === 'gloves' ? 144 : undefined), label); }
+  function gearSVG(kind, c, vb, label) {
+    var p = new Pic(), one;
+    if (kind === 'mittens' || kind === 'gloves') {   /* a pair, upright, side by side */
+      one = kind === 'mittens' ? mitten(p, c) : glove(p, c);
+      return p.svg('0 -8 84 44', '<g transform="translate(20 0)">' + one + '</g><g transform="matrix(-1 0 0 1 64 0)">' + one + '</g>', label);
+    }
+    return p.svg(vb, GEAR[kind](p, c), label);
+  }
 
   /* --- settings the app can pick from --- */
   var SKIN = { light: '#f9dcc8', fair: '#f0c4a2', tan: '#dba476', olive: '#c48a5a', medium: '#a6683e', brown: '#865231', deep: '#6a3e25', deeper: '#52301c' };
   var HAIRCOL = { black: '#1f1a17', darkBrown: '#3a2418', brown: '#7a4a24', auburn: '#9c3f1e', red: '#c4552b', blond: '#e5be62', lightBrown: '#a4703f' };
+  /* natural hair colours for each skin tone: a random child only gets one of these */
+  var HAIR_FOR_SKIN = {
+    light: ['blond', 'lightBrown', 'brown', 'red', 'auburn', 'darkBrown'],
+    fair: ['blond', 'lightBrown', 'brown', 'auburn', 'red', 'darkBrown', 'black'],
+    tan: ['brown', 'darkBrown', 'black'],
+    olive: ['darkBrown', 'black', 'brown'],
+    medium: ['darkBrown', 'black'],
+    brown: ['black', 'darkBrown'],
+    deep: ['black', 'darkBrown'],
+    deeper: ['black', 'darkBrown']
+  };
   var SHIRTS = ['#ff8fb1', '#3fb08a', '#ffc533', '#2f74d0', '#8b5cf6', '#ff6b5a', '#4fb4e8', '#ff8a3d', '#9ccf4a', '#e8417a', '#2fb5a0'];
   var PANTS = ['#5b6bd6', '#4a4540', '#8b5cf6', '#7a4e32', '#2a6f6a', '#3b4a6b', '#e8417a', '#2f5f9e', '#6b4a8a', '#3a5a40', '#4a4540'];
   var KIDS = [
-    { skin: SKIN.fair, skinName: 'light', hair: 'ponytail', hairColor: HAIRCOL.brown, shirt: SHIRTS[0], stripe: '#fff', pants: PANTS[0], socks: '#ffffff' },
-    { skin: SKIN.deep, skinName: 'deep brown', hair: 'coily', hairColor: HAIRCOL.black, shirt: SHIRTS[1], pants: PANTS[1], socks: '#ffd640' },
-    { skin: SKIN.medium, skinName: 'medium brown', hair: 'puffs', hairColor: HAIRCOL.darkBrown, shirt: SHIRTS[2], pants: PANTS[2], socks: '#ff8fb1' },
-    { skin: SKIN.light, skinName: 'light', hair: 'short', hairColor: HAIRCOL.blond, shirt: SHIRTS[3], stripe: '#ffd640', pants: PANTS[3], socks: '#e8eef5' },
-    { skin: SKIN.deeper, skinName: 'deep brown', hair: 'braids', hairColor: HAIRCOL.black, shirt: SHIRTS[4], pants: PANTS[4], socks: '#ffffff' },
-    { skin: SKIN.tan, skinName: 'tan', hair: 'wavy', hairColor: HAIRCOL.darkBrown, shirt: SHIRTS[5], pants: PANTS[5], socks: '#4fb4e8' },
-    { skin: SKIN.light, skinName: 'light', hair: 'pigtails', hairColor: HAIRCOL.red, shirt: SHIRTS[6], stripe: '#fff', pants: PANTS[6], socks: '#ffd640' },
-    { skin: SKIN.brown, skinName: 'brown', hair: 'curly', hairColor: HAIRCOL.darkBrown, shirt: SHIRTS[7], pants: PANTS[7], socks: '#ffffff' },
-    { skin: SKIN.olive, skinName: 'olive', hair: 'shoulder', hairColor: HAIRCOL.black, shirt: SHIRTS[8], pants: PANTS[8], socks: '#ffffff' },
-    { skin: SKIN.deep, skinName: 'deep brown', hair: 'pixie', hairColor: HAIRCOL.black, shirt: SHIRTS[9], stripe: '#ffd640', pants: PANTS[9], socks: '#4fb4e8' },
-    { skin: SKIN.fair, skinName: 'light', hair: 'wavy', hairColor: HAIRCOL.auburn, glasses: '#2f5f9e', shirt: SHIRTS[10], pants: PANTS[10], socks: '#ff8fb1' }
+    { who: 'girl', skin: SKIN.fair, skinName: 'light', hair: 'ponytail', hairColor: HAIRCOL.brown, shirt: SHIRTS[0], stripe: '#fff', pants: PANTS[0], socks: '#ffffff' },
+    { who: 'boy', skin: SKIN.deep, skinName: 'deep brown', hair: 'coily', hairColor: HAIRCOL.black, shirt: SHIRTS[1], pants: PANTS[1], socks: '#ffd640' },
+    { who: 'girl', skin: SKIN.medium, skinName: 'medium brown', hair: 'puffs', hairColor: HAIRCOL.darkBrown, shirt: SHIRTS[2], pants: PANTS[2], socks: '#ff8fb1' },
+    { who: 'boy', skin: SKIN.light, skinName: 'light', hair: 'short', hairColor: HAIRCOL.blond, shirt: SHIRTS[3], stripe: '#ffd640', pants: PANTS[3], socks: '#e8eef5' },
+    { who: 'girl', skin: SKIN.deeper, skinName: 'deep brown', hair: 'braids', hairColor: HAIRCOL.black, shirt: SHIRTS[4], pants: PANTS[4], socks: '#ffffff' },
+    { who: 'boy', skin: SKIN.tan, skinName: 'tan', hair: 'wavy', hairColor: HAIRCOL.darkBrown, shirt: SHIRTS[5], pants: PANTS[5], socks: '#4fb4e8' },
+    { who: 'girl', skin: SKIN.light, skinName: 'light', hair: 'pigtails', hairColor: HAIRCOL.red, shirt: SHIRTS[6], stripe: '#fff', pants: PANTS[6], socks: '#ffd640' },
+    { who: 'boy', skin: SKIN.brown, skinName: 'brown', hair: 'curly', hairColor: HAIRCOL.darkBrown, shirt: SHIRTS[7], pants: PANTS[7], socks: '#ffffff' },
+    { who: 'boy', skin: SKIN.olive, skinName: 'olive', hair: 'shoulder', hairColor: HAIRCOL.black, shirt: SHIRTS[8], pants: PANTS[8], socks: '#ffffff' },
+    { who: 'girl', skin: SKIN.deep, skinName: 'deep brown', hair: 'pixie', hairColor: HAIRCOL.black, shirt: SHIRTS[9], stripe: '#ffd640', pants: PANTS[9], socks: '#4fb4e8' },
+    { who: 'girl', skin: SKIN.fair, skinName: 'light', hair: 'wavy', hairColor: HAIRCOL.auburn, glasses: '#2f5f9e', shirt: SHIRTS[10], pants: PANTS[10], socks: '#ff8fb1' }
   ];
   var SETS = {
     snowPants: [{ main: '#3b6fd6', accent: '#ffcf3a' }, { main: '#e0457b', accent: '#7a2dd1' }, { main: '#2f9e57', accent: '#ff8a3d' }],
@@ -235,11 +297,12 @@
     return w;
   }
   function pick(a) { return a[Math.floor(Math.random() * a.length)]; }
-  function randomKid() {
-    var sk = pick(Object.keys(SKIN));
-    return { skin: SKIN[sk], skinName: sk, hair: pick(Object.keys(HAIR)), hairColor: HAIRCOL[pick(Object.keys(HAIRCOL))], shirt: pick(SHIRTS), stripe: Math.random() < 0.3 ? '#ffffff' : '', pants: pick(PANTS), socks: pick(['#ffffff', '#ffd640', '#4fb4e8', '#ff8fb1']), glasses: Math.random() < 0.2 ? pick([true, '#2f5f9e', '#c4402f']) : false };
+  /* a random child; opts.skin picks the skin tone (a key of SKIN). The hair colour always suits the skin tone. */
+  function randomKid(opts) {
+    var sk = opts && opts.skin || pick(Object.keys(SKIN));
+    return { skin: SKIN[sk], skinName: sk, hair: pick(Object.keys(HAIR)), hairColor: HAIRCOL[pick(HAIR_FOR_SKIN[sk])], shirt: pick(SHIRTS), stripe: Math.random() < 0.3 ? '#ffffff' : '', pants: pick(PANTS), socks: pick(['#ffffff', '#ffd640', '#4fb4e8', '#ff8fb1']), glasses: Math.random() < 0.2 ? pick([true, '#2f5f9e', '#c4402f']) : false };
   }
-  function cap(k) { return HAIR[k.hair].label + ' hair, ' + k.skinName + ' skin' + (k.glasses ? ', glasses' : ''); }
+  function cap(k) { return (k.who ? k.who + ', ' : '') + HAIR[k.hair].label + ' hair, ' + k.skinName + ' skin' + (k.glasses ? ', glasses' : ''); }
 
   /* a random child (never the one given as 'not'); wear: a random full set, with mittens or gloves */
   function kidSig(k) { return [k.skin, k.hair, k.hairColor, k.shirt, k.stripe, k.pants, k.socks, k.glasses].join('|'); }
@@ -248,5 +311,5 @@
     if (Math.random() < 0.5) w.mittens = pick(SETS.mittens); else w.gloves = pick(SETS.gloves);
     return w;
   }
-  window.WWArt = { kidSVG: kidSVG, gearSVG: gearSVG, KIDS: KIDS, SETS: SETS, HAIR: HAIR, fullSet: fullSet, randomKid: randomKid, randomOutfit: randomOutfit, kidSig: kidSig, cap: cap };
+  window.WWArt = { SKIN: SKIN, HAIR_FOR_SKIN: HAIR_FOR_SKIN, HAIRCOL: HAIRCOL, kidSVG: kidSVG, gearSVG: gearSVG, KIDS: KIDS, SETS: SETS, HAIR: HAIR, fullSet: fullSet, randomKid: randomKid, randomOutfit: randomOutfit, kidSig: kidSig, cap: cap };
 })();

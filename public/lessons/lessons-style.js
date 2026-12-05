@@ -15,7 +15,7 @@
       dressed.appendChild(fig(kidSVG(k, fullSet(i), 'Child ' + (i + 1) + ' in full winter gear'), (i % 2 ? 'gloves' : 'mittens')));
     });
     [['snowPants', 'Snow pants (with straps)', '52 116 96 198'], ['boots', 'Boots (a pair, side view)', '40 242 120 96'], ['coat', 'Puffy coat with a zipper', '28 104 144 154'],
-     ['hat', 'Knit hat', '44 0 112 84'], ['scarf', 'Scarf', '64 108 72 104'], ['mittens', 'Mittens', '30 198 84 50'], ['gloves', 'Gloves', '30 198 84 50']].forEach(function (g) {
+     ['hat', 'Knit hat', '44 0 112 84'], ['scarf', 'Scarf', '64 108 72 104'], ['mittens', 'Mittens', '12 198 92 52'], ['gloves', 'Gloves', '12 198 92 52']].forEach(function (g) {
       var row = document.createElement('div'), h = document.createElement('h3'), v = document.createElement('div');
       row.className = 'gearrow'; h.textContent = g[1]; v.className = 'vars';
       SETS[g[0]].forEach(function (c, j) { var d = document.createElement('div'); d.innerHTML = gearSVG(g[0], c, g[2], g[1] + ', colours ' + (j + 1)); v.appendChild(d); });
@@ -40,6 +40,14 @@
       box.appendChild(fig(kidSVG(k, w, 'The same child, dressed for snow'), 'dressed'));
     }
     document.getElementById('rollBtn').addEventListener('click', roll);
+    /* 6. temporary hands check: 12 random children across every skin tone, with gloves, mittens or bare hands (with and without a coat) */
+    var sheet = document.getElementById('handsSheet'), skins = Object.keys(A.SKIN);
+    for (var i = 0; i < 12; i++) {
+      var hk = randomKid({ skin: skins[i % skins.length] }), kind = ['gloves', 'mittens', 'bare'][i % 3], hw = {};
+      if (kind !== 'bare' || i % 2) { hw = { snowPants: SETS.snowPants[i % 3], boots: SETS.boots[i % 3], coat: SETS.coat[i % 3] }; }
+      if (kind === 'gloves') hw.gloves = SETS.gloves[i % 3]; else if (kind === 'mittens') hw.mittens = SETS.mittens[i % 3];
+      sheet.appendChild(fig(kidSVG(hk, hw, 'Hands check ' + (i + 1)), kind + (hw.coat ? ', coat' : ', shirt') + ' · ' + cap(hk)));
+    }
     roll();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fill); else fill();
