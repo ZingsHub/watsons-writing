@@ -48,6 +48,23 @@ You did it! You're ready for the snow!   (device voice; Winter Gear, finish)
 You earned a star!   (already recorded; Winter Gear, finish, said after the line above when a star is earned (up to 3 a day))
 (Your Turn's zipper reminder reuses the Teach line "Zip it up!".)
 
+NEEDED: NEW LESSONS, RECYCLING (LEARN)
+Let's learn about recycling!   (device voice; Recycling, Learn, step 1: both bins slide in)
+Recycling gives old things a new job.   (device voice; Learn, step 2: the arrows spin round the recycling bin)
+This is the recycling bin.   (device voice; Learn, step 3)
+A milk jug   (device voice; Learn, step 3: it drops into the recycling bin, followed by "Recycle it!")
+A pop can   (device voice; Learn, step 3, followed by "Recycle it!")
+A cardboard box   (device voice; Learn, step 3, followed by "Recycle it!")
+Recycle it!   (device voice; Learn, step 3, after each name)
+This is the trash bin.   (device voice; Learn, step 4)
+A plastic bag   (device voice; Learn, step 4: it drops into the trash bin, followed by "Trash it!")
+A foam cup   (device voice; Learn, step 4, followed by "Trash it!")
+A banana peel   (device voice; Learn, step 4, followed by "Trash it!")
+Trash it!   (device voice; Learn, step 4, after each name)
+Empty and clean things go in the recycling bin.   (device voice; Learn, step 5)
+Now you try!   (already recorded; Learn, step 6: the big button glows)
+(Each name and its "Recycle it!" or "Trash it!" are said together: until both are recorded, that pair is said by the device voice.)
+
 Write my name: finished:
 You wrote your name!   (device voice; after the name is spelled with her letter clips (once recorded, it moves to between the cheers))
 

@@ -89,3 +89,11 @@ footer { margin: 32px 0 8px; font-size: 14px; text-align: center; }
   .sr-wedge { transform: scaleY(0); }
   .srlab span:nth-child(7) { opacity: 1; }
 }
+/* 7. Recycling contact sheet (temporary) */
+.rcsheet { display: grid; grid-template-columns: repeat(7, 120px); gap: 10px; align-items: end; justify-content: center; margin: 0 0 14px; padding: 14px; background: #fff; border: 3px solid var(--ink); border-radius: 16px; }
+.rcsheet.rcblue { background: linear-gradient(#cfeaf8, #fff 75%); }
+.rcsheet figure { margin: 0; text-align: center; font-size: 13px; }
+.rcsheet svg { display: block; width: 120px; height: auto; margin: 0 auto; }
+.rcsheet.rczoom { grid-template-columns: repeat(3, 240px); }
+.rcsheet.rczoom svg { width: 240px; }
+@media (max-width: 1100px) { .rcsheet { grid-template-columns: repeat(4, 120px); } }

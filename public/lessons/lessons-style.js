@@ -49,6 +49,19 @@
       sheet.appendChild(fig(kidSVG(hk, hw, 'Hands check ' + (i + 1)), kind + (hw.coat ? ', coat' : ', shirt') + ' · ' + cap(hk)));
     }
     roll();
+    /* 7. temporary Recycling contact sheet: both bins, then the six to recycle and the six for the trash */
+    var R = window.WWRecycleArt;
+    if (R) {
+      ['rcWhite', 'rcBlue'].forEach(function (id) {
+        var box = document.getElementById(id), add = function (svg, cap, cls) { var f = fig(svg, cap); f.className = cls || ''; box.appendChild(f); };
+        add(R.binSVG('recycle'), 'Recycling bin', 'bin');
+        R.ITEMS.filter(function (it) { return it.kind === 'recycle'; }).forEach(function (it) { add(R.itemSVG(it.id), it.name); });
+        add(R.binSVG('trash'), 'Trash bin', 'bin');
+        R.ITEMS.filter(function (it) { return it.kind === 'trash'; }).forEach(function (it) { add(R.itemSVG(it.id), it.name); });
+      });
+      var z = document.getElementById('rcZoom');
+      [R.itemSVG('pop-can'), R.itemSVG('foam-cup'), R.itemSVG('napkin')].forEach(function (svg) { var f = fig(svg, ''); f.className = ''; z.appendChild(f); });
+    }
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fill); else fill();
 })();

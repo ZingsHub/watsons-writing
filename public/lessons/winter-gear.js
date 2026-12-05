@@ -9,7 +9,8 @@
   var A = window.WWArt;
   if (!A) return;
 
-  /* --- the lessons on the hub: add a new lesson by adding an entry here (stars: the name in its star key, stars_<name>) --- */
+  /* --- the lessons on the hub: add a new lesson by adding an entry here (stars: the name in its star key, stars_<name>),
+     or from its own file with WWLessons.register({ id, title, pic(), start(view), stop(), back() }) (see recycling.js) --- */
   var LESSONS = [
     { id: 'winter', stars: 'winter-gear', title: 'Winter Gear', pic: function () { return A.kidSVG(A.KIDS[2], A.fullSet(0), 'A child dressed for snow'); }, open: function () { winterOpen(); } }
   ];
@@ -99,18 +100,7 @@
     root = document.getElementById('lessons');
     if (!root || root.firstChild) return;
     hub = make('div', 'lhub'); hub.id = 'lHub';
-    LESSONS.forEach(function (L) {
-      var b = make('button', 'lcard'); b.type = 'button'; b.setAttribute('data-lesson', L.id);
-      var pic = make('span', 'lpic'); pic.innerHTML = L.pic(); b.appendChild(pic); b.appendChild(make('b', '', L.title));
-      if (L.stars) {
-        var st = make('span', 'lstars'), i; st.setAttribute('role', 'img');
-        for (i = 0; i < STAR_CAP; i++) st.appendChild(make('i', '', '★'));
-        st.appendChild(make('small', '', ''));
-        b.appendChild(st);
-      }
-      b.addEventListener('click', function () { pop(); L.open(); });
-      hub.appendChild(b);
-    });
+    LESSONS.forEach(addCard);
     play = make('div', 'lplay'); play.id = 'lPlay'; play.hidden = true;
     stage = make('div', 'lstage'); stage.id = 'lStage';
     var side = make('div', 'lside');
@@ -154,6 +144,34 @@
     root.appendChild(hub); root.appendChild(play);
   }
 
+  /* one card on the hub */
+  function addCard(L) {
+    var b = make('button', 'lcard'); b.type = 'button'; b.setAttribute('data-lesson', L.id);
+    var pic = make('span', 'lpic'); pic.innerHTML = L.pic(); b.appendChild(pic); b.appendChild(make('b', '', L.title));
+    if (L.stars) {
+      var st = make('span', 'lstars'), i; st.setAttribute('role', 'img');
+      for (i = 0; i < STAR_CAP; i++) st.appendChild(make('i', '', '★'));
+      st.appendChild(make('small', '', ''));
+      b.appendChild(st);
+    }
+    b.addEventListener('click', function () { pop(); if (L.start) extOpen(L); else L.open(); });
+    hub.appendChild(b);
+  }
+  /* --- a lesson from its own file: it gets its own view inside #lessons and runs itself; Back asks it first (true: it went up a level) --- */
+  var ext = null;
+  function register(L) {
+    if (!L || typeof L.id !== 'string' || typeof L.start !== 'function' || LESSONS.some(function (x) { return x.id === L.id; })) return;
+    LESSONS.push(L);
+    if (hub) addCard(L);
+  }
+  function extStop() { if (!ext) return; try { ext.stop(); } catch (e) {} ext.view.hidden = true; ext = null; }
+  function extOpen(L) {
+    halt(); build(); extStop();
+    if (!L.view) { L.view = make('div', 'lext'); L.view.setAttribute('data-lesson-view', L.id); L.view.hidden = true; root.appendChild(L.view); }
+    hub.hidden = true; play.hidden = true; L.view.hidden = false; ext = L;
+    L.start(L.view);
+  }
+
   /* stop everything that is running: timers, slides, the voice */
   function halt() {
     run++;
@@ -163,7 +181,7 @@
   }
 
   function showHub() {
-    halt(); build();
+    halt(); build(); extStop();
     P = null;
     play.hidden = true; hub.hidden = false;
     starsDraw();
@@ -442,8 +460,13 @@
 
   window.WWLessons = Object.freeze({
     open: function () { showHub(); },
-    close: function () { halt(); P = null; if (root) { play.hidden = true; hub.hidden = false; } },
+    close: function () { halt(); extStop(); P = null; if (root) { play.hidden = true; hub.hidden = false; } },
     /* Back: the lesson goes to the hub (true); on the hub the app leaves New Lessons (false) */
-    back: function () { if (root && !play.hidden) { showHub(); return true; } halt(); return false; }
+    back: function () {
+      if (ext) { if (!ext.back()) showHub(); return true; }
+      if (root && !play.hidden) { showHub(); return true; }
+      halt(); return false;
+    },
+    register: register
   });
 })();

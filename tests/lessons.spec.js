@@ -337,7 +337,7 @@ test('the New Lessons tile opens the hub, with the top bar and Back', async ({ p
   await expect(page.locator('#wMenu [data-m="lessons"]')).toHaveText(/New Lessons/);
   await toHub(page);
   await expect(page.locator('#prompt')).toHaveText('New Lessons');
-  await expect(page.locator('#lHub .lcard')).toHaveCount(1);
+  await expect(page.locator('#lHub .lcard')).toHaveCount(2);
   await expect(page.locator('#lHub [data-lesson="winter"]')).toContainText('Winter Gear');
   await expect(page.locator('#lHub [data-lesson="winter"] svg')).toBeVisible();
   await expect(page.locator('#topBack')).toBeVisible();
@@ -467,6 +467,158 @@ test('nothing is stored before a run is finished, and nothing leaves the device'
   expect(other).toEqual([]);
 });
 
+// ---------- Recycling: the card, its hub, and Learn ----------
+const RLEARN = [
+  [1, "Let's learn about recycling!"], [2, 'Recycling gives old things a new job.'], [3, 'This is the recycling bin.'],
+  [4, 'This is the trash bin.'], [5, 'Empty and clean things go in the recycling bin.'], [6, 'Now you try!'],
+];
+const rp = (page) => page.locator('#rPlay');
+async function toRecycling(page) {
+  await page.locator('#lHub [data-lesson="recycling"]').click();
+  await expect(page.locator('#rHub')).toBeVisible();
+  await expect(page.locator('#prompt')).toHaveText('Recycling');
+}
+
+test('Recycling: the second card on the hub, with the recycling bin, opens its own hub with Learn', async ({ page }) => {
+  await openWith(page, WATSON);
+  await tapStart(page);
+  await toHub(page);
+  const card = page.locator('#lHub .lcard').nth(1);
+  await expect(card).toHaveAttribute('data-lesson', 'recycling');
+  await expect(card.locator('b')).toHaveText('Recycling');
+  await expect(card.locator('svg')).toHaveAttribute('aria-label', 'A blue recycling bin');
+  await expect(card.locator('svg text')).toHaveText('Recycle');
+  await toRecycling(page);
+  await expect(page.locator('#rHub .lcard')).toHaveCount(1);
+  await expect(page.locator('#rHub [data-activity="learn"] b')).toHaveText('Learn');
+  const b = await page.locator('#rHub [data-activity="learn"]').boundingBox();
+  expect(b.width >= 64 && b.height >= 64).toBe(true);
+  // Back: the Recycling hub -> New Lessons -> the menu
+  await page.locator('#topBack').click();
+  await expect(page.locator('#lHub')).toBeVisible();
+  await expect(page.locator('#rHub')).toBeHidden();
+  await expect(page.locator('#prompt')).toHaveText('New Lessons');
+  await page.locator('#topBack').click();
+  await expect(page.locator('#wMenu')).toBeVisible();
+});
+
+for (const vp of [{ width: 1024, height: 768 }, { width: 768, height: 1024 }, { width: 400, height: 780 }]) {
+  test('Recycling Learn plays all six steps by itself with sound off at ' + vp.width + 'x' + vp.height, async ({ page }) => {
+    test.setTimeout(90000);
+    await page.setViewportSize(vp);
+    await openWith(page, WATSON);
+    await tapStart(page);
+    await soundOff(page);
+    await toHub(page);
+    await toRecycling(page);
+    await page.locator('#rHub [data-activity="learn"]').click();
+    await expect(rp(page)).toBeVisible();
+    for (const [n, line] of RLEARN) {
+      await expect(rp(page)).toHaveAttribute('data-step', String(n), { timeout: 30000 });
+      await expect(page.locator('#rDots li.on')).toHaveText(String(n));
+      if (n === 3) {
+        await expect(page.locator('#rStage .rcol[data-bin="recycle"]')).toHaveClass(/hi/);
+        await expect(page.locator('#rStage .rcol[data-bin="trash"]')).toHaveClass(/dim/);
+        await expect(page.locator('#rStage .rdrop[data-item="milk-jug"]')).toBeVisible({ timeout: 10000 });
+        await expect(page.locator('#rSay')).toHaveText('A milk jug. Recycle it!');
+      } else if (n === 4) {
+        await expect(page.locator('#rStage .rcol[data-bin="trash"]')).toHaveClass(/hi/);
+        await expect(page.locator('#rStage .rdrop[data-item="plastic-bag"]')).toBeVisible({ timeout: 10000 });
+        await expect(page.locator('#rSay')).toHaveText('A plastic bag. Trash it!');
+      } else await expect(page.locator('#rSay')).toHaveText(line);
+      if (n === 2) expect(await page.locator('#rStage .rring').evaluate((e) => getComputedStyle(e).opacity)).not.toBe('0');
+    }
+    await expect(rp(page)).toHaveAttribute('data-state', 'done', { timeout: 20000 });
+    // only the three to recycle and the three for the trash, in order; the other six wait for the sorting games
+    await expect(rp(page)).toHaveAttribute('data-dropped', 'milk-jug pop-can cardboard-box plastic-bag foam-cup banana-peel');
+    await expect(page.locator('#rTry')).toHaveClass(/glow/);
+    await expect(page.locator('#rTry')).toHaveText('Now you try!');
+    // everything fits, nothing scrolls sideways, and the buttons are big targets
+    for (const s of ['#rStage', '#rSay', '#rReplay', '#rTry']) {
+      const b = await page.locator(s).boundingBox();
+      expect(b.x >= 0 && b.y >= 0 && b.x + b.width <= vp.width + 1 && b.y + b.height <= vp.height + 1, s).toBe(true);
+    }
+    for (const s of ['#rReplay', '#rTry']) expect((await page.locator(s).boundingBox()).height >= 44).toBe(true);
+    for (const bin of ['recycle', 'trash']) {
+      const b = await page.locator('#rStage .rcol[data-bin="' + bin + '"] .rbin').boundingBox();
+      expect(b.x >= 0 && b.x + b.width <= vp.width + 1 && b.y + b.height <= vp.height + 1, bin).toBe(true);
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await page.locator('#rTry').click();
+    await expect(page.locator('#rSoon')).toBeVisible();
+    await expect(page.locator('#rSoon')).toContainText('Coming soon');
+  });
+}
+
+test('Recycling Learn: Replay starts over, Back stops everything, and nothing is stored or sent', async ({ page }) => {
+  test.setTimeout(60000);
+  const other = [];
+  page.on('request', (r) => { if (!r.url().startsWith('http://localhost:3077')) other.push(r.url()); });
+  await openWith(page, WATSON);
+  await tapStart(page);
+  await soundOff(page);
+  const before = await page.evaluate(() => JSON.stringify(Object.keys(localStorage).sort().map((k) => [k, localStorage.getItem(k)])));
+  await toHub(page);
+  await toRecycling(page);
+  await page.locator('#rHub [data-activity="learn"]').click();
+  await expect(rp(page)).toHaveAttribute('data-step', '3', { timeout: 20000 });
+  await expect(page.locator('#rStage .rdrop')).toHaveCount(1, { timeout: 10000 });
+  await page.locator('#rReplay').click();
+  await expect(rp(page)).toHaveAttribute('data-step', '1');
+  await expect(rp(page)).toHaveAttribute('data-dropped', '');
+  await expect(page.locator('#rStage .rdrop')).toHaveCount(0);
+  await expect(page.locator('#rSay')).toHaveText("Let's learn about recycling!");
+  await expect(rp(page)).toHaveAttribute('data-step', '3', { timeout: 20000 });
+  // Back: Learn -> the Recycling hub, and it all stops there
+  await page.locator('#topBack').click();
+  await expect(page.locator('#rHub')).toBeVisible();
+  await expect(rp(page)).toBeHidden();
+  await expect(page.locator('#prompt')).toHaveText('Recycling');
+  const st = await rp(page).getAttribute('data-step'), dr = await rp(page).getAttribute('data-dropped');
+  await page.waitForTimeout(3000);
+  expect(await rp(page).getAttribute('data-step')).toBe(st);
+  expect(await rp(page).getAttribute('data-dropped')).toBe(dr);
+  expect(await page.evaluate(() => document.getAnimations().filter((a) => a.playState === 'running' && a.effect && a.effect.target && a.effect.target.closest && a.effect.target.closest('#rStage')).length)).toBe(0);
+  // then New Lessons, and Winter Gear still works after it
+  await page.locator('#topBack').click();
+  await expect(page.locator('#lHub')).toBeVisible();
+  await page.locator('#lHub [data-lesson="winter"]').click();
+  await expect(page.locator('#lPlay')).toBeVisible();
+  await expect(page.locator('#rHub')).toBeHidden();
+  await page.locator('#topBack').click();
+  await expect(page.locator('#lHub')).toBeVisible();
+  // from a running Learn straight out, with sound on: Back three times reaches the menu and the voice stops
+  await page.locator('#mute').click();
+  await toRecycling(page);
+  await page.locator('#rHub [data-activity="learn"]').click();
+  await page.waitForTimeout(1500);
+  await page.locator('#topBack').click(); await page.locator('#topBack').click(); await page.locator('#topBack').click();
+  await expect(page.locator('#wMenu')).toBeVisible();
+  await page.waitForTimeout(500);
+  expect(await page.evaluate(() => !!(window.speechSynthesis && speechSynthesis.speaking))).toBe(false);
+  const after = await page.evaluate(() => JSON.stringify(Object.keys(localStorage).sort().map((k) => [k, localStorage.getItem(k)])));
+  expect(after).toBe(before);
+  expect(other).toEqual([]);
+});
+
+test('Recycling: the shared item list has 6 to recycle and 6 for the trash, unique ids, and a picture for each', async ({ page }) => {
+  await openWith(page, WATSON);
+  const r = await page.evaluate(() => {
+    const R = window.WWRecycleArt;
+    return { items: R.ITEMS.map((it) => ({ id: it.id, name: it.name, kind: it.kind })), frozen: Object.isFrozen(R.ITEMS),
+      pics: R.ITEMS.map((it) => /^<svg [^>]*viewBox="0 0 100 100"/.test(R.itemSVG(it.id))), bins: [R.binSVG('recycle'), R.binSVG('trash')].map((s) => (/<text[^>]*>([^<]*)<\/text>/.exec(s) || [])[1]) };
+  });
+  expect(r.items.filter((it) => it.kind === 'recycle')).toHaveLength(6);
+  expect(r.items.filter((it) => it.kind === 'trash')).toHaveLength(6);
+  expect(r.items).toHaveLength(12);
+  expect(new Set(r.items.map((it) => it.id)).size).toBe(12);
+  expect(r.items.map((it) => it.name)).toEqual(['A milk jug', 'A pop can', 'A glass jar', 'A cardboard box', 'A newspaper', 'A cereal box',
+    'A plastic bag', 'A foam cup', 'A banana peel', 'A chip bag', 'A napkin', 'A plastic straw']);
+  expect(r.frozen).toBe(true);
+  expect(r.pics.every(Boolean)).toBe(true);
+  expect(r.bins).toEqual(['Recycle', 'Trash']);   // the words on the bins: never colour alone
+});
+
 test.describe('offline', () => {
   test.use({ serviceWorkers: 'allow' });
   // a throwaway copy of the app on its own port, so the test can switch the server off (truly offline: the browser's offline switch
@@ -495,7 +647,7 @@ test.describe('offline', () => {
     await page.reload();
     await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
     // the lesson files are saved for offline use
-    await expect.poll(() => page.evaluate(async () => !!(await caches.match('/lessons/winter-gear.js')) && !!(await caches.match('/lessons/lessons-art.js')) && !!(await caches.match('/lessons/lessons.css'))), { timeout: 30000 }).toBe(true);
+    await expect.poll(() => page.evaluate(async () => !!(await caches.match('/lessons/winter-gear.js')) && !!(await caches.match('/lessons/lessons-art.js')) && !!(await caches.match('/lessons/lessons.css')) && !!(await caches.match('/lessons/recycling-art.js')) && !!(await caches.match('/lessons/recycling.js'))), { timeout: 30000 }).toBe(true);
     // open another page online (the art preview): it must not become the saved app page
     await page.goto(URL0 + '/lessons-style.html');
     await expect(page.locator('.note')).toHaveText('Art preview, not part of the app.');
