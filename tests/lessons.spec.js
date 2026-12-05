@@ -544,9 +544,15 @@ for (const vp of [{ width: 1024, height: 768 }, { width: 768, height: 1024 }, { 
       expect(b.x >= 0 && b.x + b.width <= vp.width + 1 && b.y + b.height <= vp.height + 1, bin).toBe(true);
     }
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    // Now you try! starts Sort Together
     await page.locator('#rTry').click();
-    await expect(page.locator('#rSoon')).toBeVisible();
-    await expect(page.locator('#rSoon')).toContainText('Coming soon');
+    await expect(rp(page)).toHaveAttribute('data-state', 'together');
+    await expect(page.locator('#rCard')).toBeVisible({ timeout: 10000 });
+    for (const s of ['#rCard', '#rStage .rbinwrap[data-kind="recycle"]', '#rStage .rbinwrap[data-kind="trash"]', '#rReplay']) {
+      const b = await page.locator(s).boundingBox();
+      expect(b.x >= 0 && b.y >= 0 && b.x + b.width <= vp.width + 1 && b.y + b.height <= vp.height + 1, s).toBe(true);
+      expect(b.width >= 64 && b.height >= 44, s + ' size').toBe(true);
+    }
   });
 }
 
@@ -617,6 +623,318 @@ test('Recycling: the shared item list has 6 to recycle and 6 for the trash, uniq
   expect(r.frozen).toBe(true);
   expect(r.pics.every(Boolean)).toBe(true);
   expect(r.bins).toEqual(['Recycle', 'Trash']);   // the words on the bins: never colour alone
+});
+
+// ---------- Recycling: Sort Together, You Sort, Finish and stars ----------
+const TAUGHT = ['milk-jug', 'pop-can', 'cardboard-box', 'plastic-bag', 'foam-cup', 'banana-peel'];
+const RKIND = { 'milk-jug': 'recycle', 'pop-can': 'recycle', 'glass-jar': 'recycle', 'cardboard-box': 'recycle', newspaper: 'recycle', 'cereal-box': 'recycle',
+  'plastic-bag': 'trash', 'foam-cup': 'trash', 'banana-peel': 'trash', 'chip-bag': 'trash', napkin: 'trash', 'plastic-straw': 'trash' };
+const RNAME = { 'milk-jug': 'A milk jug', 'pop-can': 'A pop can', 'glass-jar': 'A glass jar', 'cardboard-box': 'A cardboard box', newspaper: 'A newspaper', 'cereal-box': 'A cereal box',
+  'plastic-bag': 'A plastic bag', 'foam-cup': 'A foam cup', 'banana-peel': 'A banana peel', 'chip-bag': 'A chip bag', napkin: 'A napkin', 'plastic-straw': 'A plastic straw' };
+const RSTAR = 'ww_p_p1_stars_recycling';
+const other = (k) => (k === 'recycle' ? 'trash' : 'recycle');
+const binEl = (page, k) => page.locator('#rStage .rbinwrap[data-kind="' + k + '"]');
+const colEl = (page, k) => page.locator('#rStage .rcol[data-bin="' + k + '"]');
+// the thing in the middle, once it can be moved: its id
+async function current(page) {
+  await expect(page.locator('#rPlay:not([data-busy]) #rCard')).toBeVisible({ timeout: 10000 });
+  return page.locator('#rCard').getAttribute('data-item');
+}
+// open Recycling and go from Learn straight to Sort Together (muted, reduced motion)
+async function toSort(page, saved) {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await openWith(page, saved || WATSON);
+  await tapStart(page);
+  await soundOff(page);
+  await toHub(page);
+  await toRecycling(page);
+  await page.locator('#rHub [data-activity="learn"]').click();
+  await page.locator('#rTry').click();
+  await expect(rp(page)).toHaveAttribute('data-state', 'together');
+}
+async function tapTap(page, bin) {
+  const id = await current(page);
+  await page.locator('#rCard').click();
+  await expect(rp(page)).toHaveAttribute('data-lifted', '');
+  await expect(page.locator('#rCard')).toHaveClass(/lift/);
+  await binEl(page, bin || RKIND[id]).click();
+  return id;
+}
+async function dragTo(page, bin) {
+  const id = await current(page);
+  const a = await page.locator('#rCard').boundingBox(), b = await binEl(page, bin || RKIND[id]).boundingBox();
+  await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(a.x + a.width / 2 + 20, a.y + a.height / 2 + 20, { steps: 3 });
+  await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 8 });
+  await page.mouse.up();
+  return id;
+}
+// sort every thing in the stage into its right bin (by tapping the bin)
+async function sortAll(page, how) {
+  const n = (await rp(page).getAttribute('data-items')).split(' ').length, seen = [];
+  for (let i = 0; i < n; i++) {
+    const id = how ? await how(page) : await (async () => { const x = await current(page); await binEl(page, RKIND[x]).click(); return x; })();
+    seen.push(id);
+    await expect(rp(page)).toHaveAttribute('data-done', String(i + 1), { timeout: 10000 });
+  }
+  return seen;
+}
+async function fullRun(page) {
+  await sortAll(page);
+  await expect(rp(page)).toHaveAttribute('data-state', 'free', { timeout: 10000 });
+  await sortAll(page);
+  await expect(rp(page)).toHaveAttribute('data-state', 'finish', { timeout: 10000 });
+}
+
+test('Sort Together: tap the thing, then the glowing bin, for each of the six from Learn; then You Sort', async ({ page }) => {
+  test.setTimeout(60000);
+  await toSort(page);
+  const items = (await rp(page).getAttribute('data-items')).split(' ');
+  expect(items.slice().sort()).toEqual(TAUGHT.slice().sort());
+  await expect(page.locator('#rProg li')).toHaveCount(6);
+  for (let i = 0; i < 6; i++) {
+    const id = await current(page);
+    expect(id).toBe(items[i]);
+    await expect(page.locator('#rCard b')).toHaveText(RNAME[id]);
+    await expect(page.locator('#rSay')).toHaveText(RNAME[id] + '. Tap the glowing bin.');
+    await expect(colEl(page, RKIND[id])).toHaveClass(/glow/);
+    await expect(colEl(page, other(RKIND[id]))).not.toHaveClass(/glow/);
+    await tapTap(page);
+    await expect(rp(page)).toHaveAttribute('data-done', String(i + 1), { timeout: 10000 });
+    await expect(page.locator('#rSay')).toHaveText(RKIND[id] === 'recycle' ? 'Recycle it!' : 'Trash it!');
+    await expect(page.locator('#rProg li.done')).toHaveCount(i + 1);
+  }
+  // You Sort: eight things, nothing glows
+  await expect(rp(page)).toHaveAttribute('data-state', 'free', { timeout: 10000 });
+  await expect(page.locator('#rSay')).toHaveText('Now you sort! Which bin?');
+  await current(page);
+  await expect(page.locator('#rProg li')).toHaveCount(8);
+  await expect(page.locator('#rStage .rcol.glow, #rStage .rcol.soft')).toHaveCount(0);
+});
+
+test('Sort Together: dragging each thing onto its bin works too; only the thing itself turns off touch scrolling', async ({ page }) => {
+  test.setTimeout(60000);
+  await toSort(page);
+  await current(page);
+  const ta = await page.evaluate(() => ({ card: getComputedStyle(document.getElementById('rCard')).touchAction, bin: getComputedStyle(document.querySelector('#rStage .rbinwrap')).touchAction, stage: getComputedStyle(document.getElementById('rStage')).touchAction }));
+  expect(ta.card).toBe('none');
+  expect(ta.bin).not.toBe('none');
+  expect(ta.stage).not.toBe('none');
+  // a drop just outside the bin still counts (the drop zone is 30 px bigger on every side)
+  const id0 = await current(page);
+  const a = await page.locator('#rCard').boundingBox(), b = await binEl(page, RKIND[id0]).boundingBox();
+  await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2); await page.mouse.down();
+  await page.mouse.move(b.x + b.width / 2, b.y - 20, { steps: 10 }); await page.mouse.up();
+  await expect(rp(page)).toHaveAttribute('data-done', '1', { timeout: 10000 });
+  for (let i = 1; i < 6; i++) { await dragTo(page); await expect(rp(page)).toHaveAttribute('data-done', String(i + 1), { timeout: 10000 }); }
+  await expect(rp(page)).toHaveAttribute('data-state', 'free', { timeout: 10000 });
+  // dropped in the open (no bin): it just floats back, nothing counted
+  const id = await current(page);
+  const c = await page.locator('#rCard').boundingBox();
+  await page.mouse.move(c.x + c.width / 2, c.y + c.height / 2); await page.mouse.down();
+  await page.mouse.move(c.x + c.width / 2 + 60, c.y + 10, { steps: 5 }); await page.mouse.up();
+  await expect(rp(page)).toHaveAttribute('data-done', '0');
+  await expect(rp(page)).toHaveAttribute('data-wrong', '0');
+  await expect.poll(() => page.locator('#rCard').evaluate((e) => e.style.transform)).toBe('');
+  expect(await rp(page).getAttribute('data-current')).toBe(id);
+});
+
+test('a wrong bin sends the thing back with a wiggle and does not move on', async ({ page }) => {
+  await toSort(page);
+  const id = await current(page);
+  await binEl(page, other(RKIND[id])).click();
+  await expect(page.locator('#rCard .rin')).toHaveClass(/wig/);
+  await expect(page.locator('#rSay')).toHaveText('Oops, not that bin. Try the other one!');
+  await expect(rp(page)).toHaveAttribute('data-wrong', '1');
+  await expect(rp(page)).toHaveAttribute('data-done', '0');
+  expect(await rp(page).getAttribute('data-current')).toBe(id);
+  // dragged onto the wrong bin: back to the middle too
+  await dragTo(page, other(RKIND[id]));
+  await expect(rp(page)).toHaveAttribute('data-wrong', '2');
+  await expect.poll(() => page.locator('#rCard').evaluate((e) => e.style.transform)).toBe('');
+  await expect(rp(page)).toHaveAttribute('data-done', '0');
+  await expect(colEl(page, RKIND[id])).toHaveClass(/glow/);   // still glowing for the right one
+  await binEl(page, RKIND[id]).click();
+  await expect(rp(page)).toHaveAttribute('data-done', '1', { timeout: 10000 });
+});
+
+test('idle reminders: Sort Together every 8 s (3 at most); You Sort "Which bin?" twice then a soft glow; 2 wrong answers light the right bin', async ({ page }) => {
+  test.setTimeout(90000);
+  await page.clock.install();
+  await toSort(page);
+  const id = await current(page);
+  await page.clock.runFor(8100);
+  await expect(rp(page)).toHaveAttribute('data-nudges', '1');
+  await expect(page.locator('#rSay')).toHaveText('Tap the glowing bin.');
+  await expect(colEl(page, RKIND[id])).toHaveClass(/strong/);
+  await page.clock.runFor(8100); await expect(rp(page)).toHaveAttribute('data-nudges', '2');
+  await page.clock.runFor(8100); await expect(rp(page)).toHaveAttribute('data-nudges', '3');
+  await page.evaluate(() => { document.getElementById('rSay').textContent = 'x'; });
+  await page.clock.runFor(30000);
+  await expect(page.locator('#rSay')).toHaveText('x');
+  await expect(colEl(page, RKIND[id])).toHaveClass(/glow/);
+  // on to You Sort
+  await sortAll(page);
+  await expect(rp(page)).toHaveAttribute('data-state', 'free', { timeout: 10000 });
+  const f = await current(page);
+  await expect(page.locator('#rStage .rcol.glow, #rStage .rcol.soft')).toHaveCount(0);
+  await page.clock.runFor(10100);
+  await expect(page.locator('#rSay')).toHaveText('Which bin?');
+  await expect(page.locator('#rStage .rcol.soft')).toHaveCount(0);
+  await page.evaluate(() => { document.getElementById('rSay').textContent = 'x'; });
+  await page.clock.runFor(10100);
+  await expect(page.locator('#rSay')).toHaveText('Which bin?');
+  await page.clock.runFor(10100);
+  await expect(colEl(page, RKIND[f])).toHaveClass(/soft/);
+  await expect(colEl(page, other(RKIND[f]))).not.toHaveClass(/soft/);
+  await binEl(page, RKIND[f]).click();
+  await expect(rp(page)).toHaveAttribute('data-done', '1', { timeout: 10000 });
+  // the next one: two wrong answers and the right bin glows softly
+  const g = await current(page);
+  await expect(page.locator('#rStage .rcol.soft')).toHaveCount(0);
+  await binEl(page, other(RKIND[g])).click();
+  await expect(rp(page)).toHaveAttribute('data-wrong', '1');
+  await expect(page.locator('#rStage .rcol.soft')).toHaveCount(0);
+  await binEl(page, other(RKIND[g])).click();
+  await expect(rp(page)).toHaveAttribute('data-wrong', '2');
+  await expect(colEl(page, RKIND[g])).toHaveClass(/soft/);
+});
+
+test('You Sort: 8 of the 12, exactly 4 and 4; "What is it?" only for a thing not named yet; a new run draws a new set', async ({ page }) => {
+  test.setTimeout(120000);
+  await toSort(page);
+  const sets = [];
+  for (let run = 0; run < 2; run++) {
+    if (run) { await page.locator('#rAgain').click(); await expect(rp(page)).toHaveAttribute('data-state', 'together'); }
+    await sortAll(page);
+    await expect(rp(page)).toHaveAttribute('data-state', 'free', { timeout: 10000 });
+    const items = (await rp(page).getAttribute('data-items')).split(' ');
+    expect(items).toHaveLength(8);
+    expect(new Set(items).size).toBe(8);
+    expect(items.every((id) => RKIND[id])).toBe(true);
+    expect(items.filter((id) => RKIND[id] === 'recycle')).toHaveLength(4);
+    expect(items.filter((id) => RKIND[id] === 'trash')).toHaveLength(4);
+    sets.push(items.slice().sort().join(' '));
+    for (let i = 0; i < 8; i++) {
+      const id = await current(page);
+      await expect(page.locator('#rCard b')).toHaveText(RNAME[id]);
+      await expect(page.locator('#rSay')).toHaveText(TAUGHT.includes(id) ? RNAME[id] + '.' : 'What is it? ' + RNAME[id] + '.');
+      await binEl(page, RKIND[id]).click();
+      await expect(rp(page)).toHaveAttribute('data-done', String(i + 1), { timeout: 10000 });
+    }
+    await expect(rp(page)).toHaveAttribute('data-state', 'finish', { timeout: 10000 });
+  }
+  expect(sets[1]).not.toBe(sets[0]);
+});
+
+test('Recycling stars: one per finished run, none on the 4th, a new day starts over; the hub shows both lessons\' stars', async ({ page }) => {
+  test.setTimeout(240000);
+  await toSort(page);
+  const day = await today(page);
+  for (let n = 1; n <= 4; n++) {
+    if (n > 1) { await page.locator('#rAgain').click(); await expect(rp(page)).toHaveAttribute('data-state', 'together'); }
+    await fullRun(page);
+    await expect(rp(page)).toHaveAttribute('data-star', n <= 3 ? '1' : '0');
+    await expect(page.locator('#rSay')).toHaveText(n <= 3 ? 'You sorted them all! You earned a star!' : 'You sorted them all!');
+    if (n <= 3) await expect(page.locator('#rFinStar')).toBeVisible(); else await expect(page.locator('#rFinStar')).toBeHidden();
+    await expect(page.locator('#rStage .rleaf').first()).toBeAttached();
+    await expect(page.locator('#rAgain')).toBeVisible();
+    await expect(page.locator('#rToHub')).toHaveText('Back to Recycling');
+    await expect(page.locator('#rReplay')).toBeHidden();
+    expect(await page.evaluate((k) => JSON.parse(localStorage.getItem(k)), RSTAR)).toEqual({ day, today: Math.min(n, 3), total: Math.min(n, 3) });
+  }
+  await page.locator('#rToHub').click();
+  await expect(page.locator('#rHub')).toBeVisible();
+  await page.locator('#topBack').click();
+  await expect(page.locator('#lHub [data-lesson="recycling"] .lstars i')).toHaveCount(3);
+  await expect(page.locator('#lHub [data-lesson="recycling"] .lstars i.on')).toHaveCount(3);
+  await expect(page.locator('#lHub [data-lesson="recycling"] .lstars small')).toHaveText('Total 3');
+  await expect(page.locator('#lHub [data-lesson="winter"] .lstars i.on')).toHaveCount(0);
+  // yesterday's count: today back to 0, the total kept
+  await page.evaluate((k) => localStorage.setItem(k, JSON.stringify({ day: '2020-01-01', today: 3, total: 3 })), RSTAR);
+  await page.locator('#topBack').click(); await toHub(page);
+  await expect(page.locator('#lHub [data-lesson="recycling"] .lstars i.on')).toHaveCount(0);
+  await toRecycling(page);
+  await page.locator('#rHub [data-activity="learn"]').click();
+  await page.locator('#rTry').click();
+  await fullRun(page);
+  await expect(rp(page)).toHaveAttribute('data-star', '1');
+  expect(await page.evaluate((k) => JSON.parse(localStorage.getItem(k)), RSTAR)).toEqual({ day, today: 1, total: 4 });
+});
+
+test('Recycling: Replay restarts the stage with the same things; Back leaves it; the lesson saves nothing but its stars', async ({ page }) => {
+  test.setTimeout(90000);
+  const sent = [];
+  page.on('request', (r) => { if (!r.url().startsWith('http://localhost:3077')) sent.push(r.url()); });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await openWith(page, WATSON);
+  await tapStart(page);
+  await soundOff(page);
+  const before = await page.evaluate(() => Object.fromEntries(Object.keys(localStorage).map((k) => [k, localStorage.getItem(k)])));
+  await toHub(page); await toRecycling(page);
+  await page.locator('#rHub [data-activity="learn"]').click();
+  await page.locator('#rTry').click();
+  const items = await rp(page).getAttribute('data-items');
+  await current(page); await binEl(page, RKIND[await current(page)]).click();
+  await expect(rp(page)).toHaveAttribute('data-done', '1', { timeout: 10000 });
+  await page.locator('#rReplay').click();
+  await expect(rp(page)).toHaveAttribute('data-done', '0');
+  await expect(rp(page)).toHaveAttribute('data-state', 'together');
+  expect(await rp(page).getAttribute('data-items')).toBe(items);
+  expect(await current(page)).toBe(items.split(' ')[0]);
+  await sortAll(page);
+  await expect(rp(page)).toHaveAttribute('data-state', 'free', { timeout: 10000 });
+  const free = await rp(page).getAttribute('data-items');
+  await binEl(page, RKIND[await current(page)]).click();
+  await page.locator('#rReplay').click();
+  await expect(rp(page)).toHaveAttribute('data-state', 'free');
+  await expect(rp(page)).toHaveAttribute('data-done', '0');
+  expect(await rp(page).getAttribute('data-items')).toBe(free);
+  // Back from a game: the Recycling hub, and it all stops
+  await page.locator('#topBack').click();
+  await expect(page.locator('#rHub')).toBeVisible();
+  await expect(page.locator('#rCard')).toHaveCount(0);
+  // a whole run, then compare what is saved: only the Recycling stars were added
+  await page.locator('#rHub [data-activity="learn"]').click();
+  await page.locator('#rTry').click();
+  await fullRun(page);
+  const after = await page.evaluate(() => Object.fromEntries(Object.keys(localStorage).map((k) => [k, localStorage.getItem(k)])));
+  const changed = Object.keys(after).filter((k) => after[k] !== before[k]).concat(Object.keys(before).filter((k) => !(k in after)));
+  expect(changed).toEqual([RSTAR]);
+  expect(sent).toEqual([]);
+});
+
+test('Reset progress clears every ww_p_<id>_stars_* key for the child playing; the share file has none of them', async ({ page }, info) => {
+  const fs = require('fs');
+  const S = JSON.stringify({ day: '2026-12-01', today: 2, total: 9 });
+  const two = Object.assign({}, WATSON, {
+    ww_profiles: JSON.stringify({ v: 1, cur: 'p1', list: [{ id: 'p1', name: 'Watson', face: 0 }, { id: 'p2', name: 'Maya', face: 3 }] }),
+    ww_p_p2_meta: JSON.stringify({ name: 'Maya', face: 3 }),
+    'ww_p_p1_stars_winter-gear': S, ww_p_p1_stars_recycling: S, 'ww_p_p1_stars_some-later-lesson': S, ww_p_p2_stars_recycling: S,
+  });
+  const watson = async () => {
+    await expect(page.locator('#pPick')).toBeVisible();
+    await page.locator('#pFaces .pkid', { hasText: 'Watson' }).click();
+    await expect(page.locator('#wMenu')).toBeVisible();
+  };
+  await openWith(page, two);
+  await watson();
+  await grownUps(page);
+  await page.locator('#gShareBtn').click();
+  const [dl] = await Promise.all([page.waitForEvent('download'), page.locator('#gShareKids .pkid').first().click()]);
+  const file = info.outputPath(dl.suggestedFilename());
+  await dl.saveAs(file);
+  const txt = fs.readFileSync(file, 'utf8');
+  expect(txt).not.toMatch(/stars_|recycling|winter-gear|later-lesson/i);
+  await page.reload();
+  await watson();
+  await grownUps(page);
+  await page.locator('#gReset').click();
+  await page.locator('#gErase').click();
+  await expect(page.locator('#gDone')).toBeVisible();
+  await expect.poll(() => page.evaluate(() => Object.keys(localStorage).filter((k) => /^ww_p_p1_stars_/.test(k)))).toEqual([]);
+  expect(await page.evaluate(() => localStorage.getItem('ww_p_p2_stars_recycling'))).toBe(S);
 });
 
 test.describe('offline', () => {

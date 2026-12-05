@@ -65,6 +65,22 @@ Empty and clean things go in the recycling bin.   (device voice; Learn, step 5)
 Now you try!   (already recorded; Learn, step 6: the big button glows)
 (Each name and its "Recycle it!" or "Trash it!" are said together: until both are recorded, that pair is said by the device voice.)
 
+NEEDED: NEW LESSONS, RECYCLING (SORT)
+Let's sort!   (device voice; Recycling, Sort Together: the start)
+Tap the glowing bin.   (device voice; Sort Together: after each thing's name, and the reminder after 8 seconds with no answer)
+Oops, not that bin. Try the other one!   (device voice; Sort Together and You Sort: the wrong bin (the thing floats back with a wiggle))
+Now you sort! Which bin?   (device voice; You Sort: the start)
+What is it?   (device voice; You Sort: said before the name of a thing not named yet in this run)
+Which bin?   (device voice; You Sort: reminder after 10 seconds with no answer, and again after 10 more)
+You sorted them all!   (device voice; Recycling, finish)
+A glass jar   (device voice; You Sort: the thing's name)
+A newspaper   (device voice; You Sort: the thing's name)
+A cereal box   (device voice; You Sort: the thing's name)
+A chip bag   (device voice; You Sort: the thing's name)
+A napkin   (device voice; You Sort: the thing's name)
+A plastic straw   (device voice; You Sort: the thing's name)
+(Reused, nothing new to record: the six names from Learn, "Recycle it!" and "Trash it!" after a right answer, and "You earned a star!" (already recorded) at the finish when a star is earned (up to 3 a day).)
+
 Write my name: finished:
 You wrote your name!   (device voice; after the name is spelled with her letter clips (once recorded, it moves to between the cheers))
 

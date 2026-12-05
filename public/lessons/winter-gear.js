@@ -10,7 +10,7 @@
   if (!A) return;
 
   /* --- the lessons on the hub: add a new lesson by adding an entry here (stars: the name in its star key, stars_<name>),
-     or from its own file with WWLessons.register({ id, title, pic(), start(view), stop(), back() }) (see recycling.js) --- */
+     or from its own file with WWLessons.register({ id, title, stars, pic(), start(view), stop(), back() }) (see recycling.js) --- */
   var LESSONS = [
     { id: 'winter', stars: 'winter-gear', title: 'Winter Gear', pic: function () { return A.kidSVG(A.KIDS[2], A.fullSet(0), 'A child dressed for snow'); }, open: function () { winterOpen(); } }
   ];
@@ -467,6 +467,8 @@
       if (root && !play.hidden) { showHub(); return true; }
       halt(); return false;
     },
-    register: register
+    register: register,
+    /* the stars helper every lesson shares: get(name) -> { day, today, total }, award(name) -> true when a star was earned (3 a day) */
+    stars: Object.freeze({ get: starsGet, award: starsAward })
   });
 })();
