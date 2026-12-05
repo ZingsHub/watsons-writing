@@ -1,0 +1,156 @@
+/* New Lessons: the menu tile, the hub and the Winter Gear lesson. Loaded as its own file. */
+.modebtn.lessonsbtn { background: #bfe0f5; }
+/* six tiles on a small phone held upright: a little shorter, so the menu still fits without scrolling */
+@media (max-width: 700px) and (orientation: portrait) and (max-height: 820px) { .wmenu .btn.modebtn { min-height: 78px; } }
+#lessons { gap: 10px; }
+.lhub { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-wrap: wrap; justify-content: center; align-content: flex-start; gap: 16px; padding: 4px; }
+.lhub .lcard { width: min(100%, 280px); }
+.lcard { font: inherit; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px; color: var(--ink); background: #e3f3fb; border: 4px solid var(--ink); border-radius: 22px; box-shadow: 0 6px 0 var(--ink); cursor: pointer; }
+.lcard:active { transform: translateY(4px); box-shadow: 0 2px 0 var(--ink); }
+.lcard .lpic { display: block; width: 100%; padding: 6px; background: linear-gradient(#cfeaf8, #fff 75%); border: 3px solid var(--ink); border-radius: 16px; }
+.lcard .lpic svg { display: block; width: auto; max-width: 100%; height: min(42vh, 300px); margin: 0 auto; }
+.lcard b { font-family: var(--display); font-size: 30px; font-weight: 700; }
+.lplay { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(230px, 300px); gap: 12px; }
+.lplay[hidden], .lhub[hidden] { display: none; }
+.lstage { min-height: 0; display: flex; align-items: center; justify-content: center; padding: 6px; background: linear-gradient(#cfeaf8, #fff 75%); border: 3px solid var(--ink); border-radius: 18px; overflow: hidden; }
+.lstage svg { display: block; height: 100%; width: auto; max-width: 100%; }
+.lside { min-height: 0; display: flex; flex-direction: column; justify-content: center; gap: 10px; }
+.lsay { margin: 0; min-height: 3.4em; padding: 8px 12px; font-family: var(--display); font-size: 23px; font-weight: 600; line-height: 1.2; background: var(--paper); border: 3px solid var(--ink); border-radius: 14px; }
+.ldots { display: flex; justify-content: center; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.ldots li { width: 34px; height: 34px; display: grid; place-items: center; font-family: var(--display); font-weight: 700; font-size: 17px; background: #fff; border: 3px solid var(--ink); border-radius: 50%; }
+.ldots li.on { background: var(--sun); transform: scale(1.15); }
+.ldots li.done { background: #9be08a; }
+.lreplay { min-height: 56px; font-size: 22px; background: #fff; }
+.ltry { min-height: 84px; font-size: 30px; background: #9be08a; }
+.ltry.glow { animation: lglow 1.3s ease-in-out infinite; }
+@keyframes lglow { 50% { box-shadow: 0 4px 0 var(--ink), 0 0 0 7px #fff2a8; } }
+/* the pieces of the child picture move in the picture's own units */
+.wg-pants, .wg-boots, .wg-coat, .wg-hat, .wg-scarf, .wg-mitts, .wg-gloves, .wg-wedge, .wg-pull { transform-box: view-box; }
+.wg-wedge { transform-origin: 100px 124px; }
+/* --- hub: today's three star slots and the total --- */
+.lcard .lstars { display: flex; align-items: center; gap: 4px; font-family: var(--display); }
+.lstars i { font-style: normal; font-size: 30px; line-height: 1; color: #fff; -webkit-text-stroke: 2px var(--ink); }
+.lstars i.on { color: var(--sun); }
+.lstars small { margin-left: 8px; font-size: 17px; font-weight: 600; }
+/* --- Your Turn and You Choose --- */
+.lplay[data-mode="turn"], .lplay[data-mode="choose"], .lplay[data-mode="finish"] { grid-template-columns: minmax(0, 1fr) minmax(300px, 400px); }
+.lplay [hidden] { display: none !important; }
+.lstage { position: relative; }
+.ltray { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 10px; }
+.ltile { font: inherit; min-width: 64px; min-height: 64px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 6px 4px; color: var(--ink); background: #fff; border: 3px solid var(--ink); border-radius: 16px; box-shadow: 0 4px 0 var(--ink); cursor: pointer; touch-action: manipulation; }
+.ltile:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--ink); }
+.ltile .ltpic { display: flex; align-items: center; justify-content: center; width: 100%; height: 62px; pointer-events: none; }
+.ltile .ltpic svg { display: block; max-width: 100%; max-height: 100%; width: auto; height: 100%; }
+.ltile b { font-family: var(--display); font-size: 19px; font-weight: 600; line-height: 1.1; pointer-events: none; }
+.ltile.on { opacity: 0.4; box-shadow: 0 1px 0 var(--ink); transform: translateY(3px); cursor: default; }
+.ltile.glow { background: #fff6c8; animation: tglow 1.4s ease-in-out infinite; }
+.ltile.glow.strong { background: #ffe680; animation-duration: 0.9s; }
+.ltile.soft { background: #fffbe6; box-shadow: 0 4px 0 var(--ink), 0 0 0 5px rgba(255, 214, 64, 0.55); }
+@keyframes tglow { 0%, 100% { box-shadow: 0 4px 0 var(--ink), 0 0 0 3px #ffd640; transform: scale(1); } 50% { box-shadow: 0 4px 0 var(--ink), 0 0 0 9px #ffd640; transform: scale(1.05); } }
+.ltile.glow.strong { animation-name: tglow2; }
+@keyframes tglow2 { 0%, 100% { box-shadow: 0 4px 0 var(--ink), 0 0 0 6px #ffc533; transform: scale(1.02); } 50% { box-shadow: 0 4px 0 var(--ink), 0 0 0 14px #ffc533; transform: scale(1.09); } }
+.ltile.wig, .lzip.wig { animation: twig 0.55s ease-in-out; }
+@keyframes twig { 20% { transform: translateX(-7px) rotate(-5deg); } 45% { transform: translateX(6px) rotate(4deg); } 70% { transform: translateX(-3px) rotate(-2deg); } }
+/* the zipper pull: an invisible target, a ring when it glows */
+.lzip { position: absolute; padding: 0; background: transparent; border: 0; border-radius: 50%; cursor: pointer; touch-action: none; }
+.lzip.glow { animation: zglow 1.3s ease-in-out infinite; }
+.lzip.glow.strong { animation-duration: 0.8s; }
+.lzip.soft { box-shadow: inset 0 0 0 5px rgba(255, 214, 64, 0.7); }
+@keyframes zglow { 0%, 100% { box-shadow: inset 0 0 0 5px #ffd640, 0 0 0 0 rgba(255, 214, 64, 0.9); } 50% { box-shadow: inset 0 0 0 7px #ffc533, 0 0 0 12px rgba(255, 214, 64, 0); } }
+/* a cheer when a part is done */
+.lstage.lcheer > svg { animation: lhop 0.9s ease-out 2; }
+@keyframes lhop { 30% { transform: translateY(-5%) scale(1.03); } 60% { transform: translateY(0) scale(1); } 80% { transform: translateY(-2%); } }
+/* --- the finish: snowflakes, a star, two buttons --- */
+.lsnow { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.lflake { position: absolute; top: -40px; width: 30px; height: 30px; transform: scale(var(--s, 1)); animation: lfall 6s linear infinite; filter: drop-shadow(0 0 2px #7fb4d8); }
+.lflake svg { display: block; width: 100%; height: 100%; }
+@keyframes lfall { from { transform: translateY(0) rotate(0) scale(var(--s, 1)); } to { transform: translateY(110vh) rotate(160deg) scale(var(--s, 1)); } }
+.lfin { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.lfstar { display: block; width: 130px; height: 130px; }
+.lfstar svg { display: block; width: 100%; height: 100%; }
+.lfstar.pop { animation: lstarpop 0.8s cubic-bezier(.2, 1.6, .4, 1) 1s both; }
+@keyframes lstarpop { from { transform: scale(0) rotate(-40deg); opacity: 0; } to { transform: scale(1) rotate(0); opacity: 1; } }
+.lfmsg { margin: 0; font-family: var(--display); font-size: 26px; font-weight: 700; text-align: center; }
+.lagain { width: 100%; min-height: 84px; font-size: 30px; background: #9be08a; }
+.ltohub { width: 100%; min-height: 64px; font-size: 22px; background: #fff; }
+/* --- a lesson from its own file (Recycling): its own view, with its own hub and stage --- */
+.lext { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 10px; }
+.lext[hidden] { display: none; }
+.lsoon { margin: 0; padding: 6px 10px; font-size: 15px; text-align: center; background: var(--paper); border: 2px solid var(--ink); border-radius: 10px; }
+.lcard .lpic.rpair { display: flex; justify-content: center; align-items: flex-end; gap: 6%; }
+.lcard .lpic.rpair svg { height: min(30vh, 220px); margin: 0; }
+/* Recycling, Learn: two bins side by side; things appear above a bin and drop in */
+.rstage { align-items: stretch; }
+.rscene { flex: 1; min-width: 0; display: flex; justify-content: space-evenly; align-items: flex-end; padding: 0 0 7%; }
+.rcol { position: relative; width: min(35%, 30vh); height: 100%; display: flex; flex-direction: column; justify-content: flex-end; }
+.rbinwrap { position: relative; width: 100%; transition: transform 0.4s ease, opacity 0.4s ease; }
+.rbin { position: relative; z-index: 1; }
+.lstage .rscene svg { display: block; width: 100%; height: auto; max-width: none; }
+.rring { position: absolute; z-index: 0; left: 50%; top: 50%; width: 150%; margin: -75% 0 0 -75%; opacity: 0; pointer-events: none; }
+.rcol.hi .rbinwrap { transform: scale(1.07); }
+.rcol.hi .rbinwrap::before { content: ''; position: absolute; inset: -8% -14%; border-radius: 40%; background: radial-gradient(closest-side, rgba(255, 214, 64, 0.9), rgba(255, 214, 64, 0)); animation: rhalo 1.4s ease-in-out infinite; }
+.rcol.dim .rbinwrap { opacity: 0.4; transform: scale(0.94); }
+.rcol.shine .rbinwrap::before { content: ''; position: absolute; inset: -6% -10%; border-radius: 40%; background: radial-gradient(closest-side, rgba(255, 255, 255, 0.95), rgba(255, 255, 255, 0)); }
+@keyframes rhalo { 50% { opacity: 0.55; } }
+.rdrop { position: absolute; z-index: 2; left: 10%; width: 80%; top: 3%; pointer-events: none; }
+/* a tablet held upright, while playing: the child on top, the tray in one row below */
+@media (orientation: portrait) and (max-width: 1100px) {
+  .lplay[data-mode="turn"], .lplay[data-mode="choose"], .lplay[data-mode="finish"], .lplay.rplay { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; }
+  .lplay[data-mode] .lsay, .lplay.rplay .lsay { min-height: 0; }
+  .ltray { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; }
+  .lfin { flex-direction: row; flex-wrap: wrap; justify-content: center; }
+  .lfin .lfstar { width: 90px; height: 90px; }
+  .lfin .lagain, .lfin .ltohub { width: auto; flex: 1 1 40%; }
+}
+/* a phone or tablet held upright: the picture on top, the words and buttons below */
+@media (max-width: 700px) and (orientation: portrait) {
+  .lplay { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; gap: 8px; }
+  .lside { gap: 8px; }
+  .lsay { min-height: 2.6em; font-size: 19px; padding: 6px 10px; }
+  .ldots li { width: 28px; height: 28px; font-size: 15px; }
+  .lreplay { min-height: 48px; font-size: 19px; }
+  .ltry { min-height: 60px; font-size: 25px; }
+  .lcard b { font-size: 26px; }
+  .lplay[data-mode="turn"], .lplay[data-mode="choose"], .lplay[data-mode="finish"] { grid-template-columns: minmax(0, 1fr); }
+  .ltray { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+  .ltile { padding: 4px 2px; }
+  .ltile .ltpic { height: 40px; }
+  .ltile b { font-size: 15px; }
+  .lfin { flex-direction: row; flex-wrap: wrap; justify-content: center; }
+  .lfstar { width: 70px; height: 70px; }
+  .lfmsg { font-size: 20px; }
+  .lagain { min-height: 64px; font-size: 24px; }
+}
+/* a phone on its side: little height */
+@media (orientation: landscape) and (max-height: 560px) {
+  .lplay { grid-template-columns: minmax(0, 1fr) minmax(210px, 260px); gap: 8px; }
+  .lside { gap: 6px; }
+  .lsay { min-height: 0; font-size: 17px; padding: 4px 8px; }
+  .ldots li { width: 26px; height: 26px; font-size: 14px; }
+  .lreplay { min-height: 44px; font-size: 18px; }
+  .ltry { min-height: 54px; font-size: 22px; }
+  .lcard .lpic svg { height: 46vh; }
+  .lplay[data-mode="turn"], .lplay[data-mode="choose"], .lplay[data-mode="finish"] { grid-template-columns: minmax(0, 1fr) minmax(280px, 340px); }
+  .ldots { display: none; }
+  .ltray { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; }
+  .ltile { padding: 2px; border-radius: 12px; }
+  .ltile .ltpic { height: 34px; }
+  .ltile b { font-size: 14px; }
+  .lfstar { width: 70px; height: 70px; }
+  .lfmsg { font-size: 19px; }
+  .lagain { min-height: 64px; font-size: 22px; }
+  .ltohub { min-height: 64px; font-size: 18px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ltry.glow { animation: none; box-shadow: 0 4px 0 var(--ink), 0 0 0 6px #fff2a8; }
+  .ltile.glow { animation: none; box-shadow: 0 4px 0 var(--ink), 0 0 0 6px #ffd640; }
+  .ltile.glow.strong { box-shadow: 0 4px 0 var(--ink), 0 0 0 11px #ffc533; }
+  .lzip.glow { animation: none; box-shadow: inset 0 0 0 6px #ffc533; }
+  .ltile.wig, .lzip.wig { animation: twigc 0.6s linear; }
+  @keyframes twigc { 30%, 70% { background: #e6e6e6; } }
+  .lstage.lcheer > svg { animation: none; }
+  .lflake { animation: none; top: auto; bottom: calc(var(--s, 1) * 40%); }
+  .lfstar.pop { animation: none; }
+  .rcol.hi .rbinwrap::before { animation: none; }
+  .rbinwrap { transition: none; }
+}

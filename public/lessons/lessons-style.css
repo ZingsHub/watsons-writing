@@ -1,0 +1,99 @@
+/* Art preview for the New Lessons area (Winter Gear). Not part of the app: nothing links here. */
+@font-face { font-family: 'Fredoka'; font-style: normal; font-weight: 500 700; font-display: swap; src: url(/fonts/fredoka-latin.woff2) format('woff2'); }
+@font-face { font-family: 'Nunito'; font-style: normal; font-weight: 600 800; font-display: swap; src: url(/fonts/nunito-latin.woff2) format('woff2'); }
+:root {
+  --sky: #bfe3f2; --ink: #2a2118; --paper: #fff8e6; --barn: #c4402f; --sun: #ffc533;
+  --display: 'Fredoka', 'Arial Rounded MT Bold', 'Trebuchet MS', system-ui, sans-serif;
+  --body: 'Nunito', 'Trebuchet MS', system-ui, sans-serif;
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; padding: 16px; background: var(--sky); color: var(--ink); font-family: var(--body); font-weight: 600; line-height: 1.4; }
+main { max-width: 1040px; margin: 0 auto; }
+.note { margin: 0 0 16px; padding: 10px 14px; background: var(--sun); border: 3px solid var(--ink); border-radius: 14px; font-family: var(--display); font-size: 20px; font-weight: 700; text-align: center; }
+h1 { margin: 0 0 4px; font-family: var(--display); font-size: 30px; color: var(--barn); }
+h2 { margin: 28px 0 4px; font-family: var(--display); font-size: 24px; }
+p.sub { margin: 0 0 12px; font-size: 16px; }
+.grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+.grid.kids { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.card { margin: 0; padding: 8px; background: #fff; border: 3px solid var(--ink); border-radius: 16px; text-align: center; }
+.card svg { display: block; width: 100%; height: auto; }
+.card figcaption { margin-top: 4px; font-size: 14px; line-height: 1.25; }
+.gear { display: grid; gap: 12px; }
+.gearrow { padding: 10px; background: #fff; border: 3px solid var(--ink); border-radius: 16px; }
+.gearrow h3 { margin: 0 0 6px; font-family: var(--display); font-size: 20px; }
+.gearrow .vars { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; align-items: center; }
+.gearrow svg { display: block; width: 100%; height: auto; max-height: 170px; }
+.demo { display: grid; grid-template-columns: minmax(0, 320px) minmax(0, 1fr); gap: 16px; align-items: center; }
+.demo .card { max-width: 320px; }
+.btn { font: inherit; font-family: var(--display); font-weight: 600; font-size: 18px; min-height: 46px; padding: 6px 16px; color: var(--ink); background: var(--sun); border: 3px solid var(--ink); border-radius: 14px; box-shadow: 0 4px 0 var(--ink); cursor: pointer; }
+.btn:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--ink); }
+.grid.steps { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
+.grid.steps .card { padding: 4px; }
+.grid.steps figcaption { font-family: var(--display); font-weight: 700; font-size: 15px; }
+.srlab { position: relative; height: 44px; width: 100%; font-family: var(--display); font-weight: 700; font-size: 26px; color: var(--barn); }
+.srlab span { position: absolute; left: 0; right: 0; top: 0; text-align: center; opacity: 0; animation: srLab 20s linear infinite; }
+.random { display: grid; grid-template-columns: repeat(2, minmax(0, 200px)); gap: 12px; margin-top: 10px; }
+footer { margin: 32px 0 8px; font-size: 14px; text-align: center; }
+@media (max-width: 700px) {
+  .grid.kids { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .grid.steps { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .demo { grid-template-columns: 1fr; justify-items: center; }
+  h1 { font-size: 26px; }
+}
+
+/* --- the dressing demo: snow pants slide up, the coat goes on, then zips from the bottom to the top (12 s loop) --- */
+.dm-pants, .dm-coat, .dm-wedge, .dm-pull { transform-box: view-box; }
+.dm-pants { animation: dmPants 12s ease-in-out infinite; }
+.dm-coat { animation: dmCoat 12s ease-in-out infinite; }
+.dm-wedge { transform-origin: 100px 124px; animation: dmWedge 12s ease-in-out infinite; }
+.dm-pull { animation: dmPull 12s ease-in-out infinite; }
+@keyframes dmPants { 0%, 10% { transform: translateY(130px); opacity: 0; } 13% { opacity: 1; } 32%, 90% { transform: translateY(0); opacity: 1; } 96%, 100% { transform: translateY(0); opacity: 0; } }
+@keyframes dmCoat { 0%, 36% { transform: translateY(-14px); opacity: 0; } 44%, 90% { transform: translateY(0); opacity: 1; } 96%, 100% { transform: translateY(0); opacity: 0; } }
+@keyframes dmWedge { 0%, 48% { transform: scaleY(1); } 78%, 100% { transform: scaleY(0); } }
+@keyframes dmPull { 0%, 48% { transform: translateY(112px); } 78%, 100% { transform: translateY(0); } }
+@media (prefers-reduced-motion: reduce) {
+  .dm-pants, .dm-coat, .dm-wedge, .dm-pull { animation: none; }
+  .dm-wedge { transform: scaleY(0); }
+}
+
+/* --- 5. the six dressing steps as one replay (20 s loop): each piece slides on in turn, the step name shows below --- */
+.sr-pants, .sr-boots, .sr-coat, .sr-wedge, .sr-pull, .sr-hat, .sr-scarf, .sr-mitts { transform-box: view-box; animation-duration: 20s; animation-timing-function: ease-out; animation-iteration-count: infinite; }
+.sr-pants { animation-name: srPants; }
+.sr-boots { animation-name: srBoots; }
+.sr-coat { animation-name: srCoat; }
+.sr-wedge { transform-origin: 100px 124px; animation-name: srWedge; }
+.sr-pull { animation-name: srPull; }
+.sr-hat { animation-name: srHat; }
+.sr-scarf { animation-name: srScarf; }
+.sr-mitts { animation-name: srMitts; }
+@keyframes srPants { 0%, 1.5% { transform: translateY(120px); opacity: 0; } 3% { opacity: 1; } 10%, 95% { transform: none; opacity: 1; } 99%, 100% { transform: none; opacity: 0; } }
+@keyframes srBoots { 0%, 15.5% { transform: translateY(70px); opacity: 0; } 17% { opacity: 1; } 24%, 95% { transform: none; opacity: 1; } 99%, 100% { transform: none; opacity: 0; } }
+@keyframes srCoat { 0%, 29.5% { transform: translateY(-40px); opacity: 0; } 31% { opacity: 1; } 38%, 95% { transform: none; opacity: 1; } 99%, 100% { transform: none; opacity: 0; } }
+@keyframes srWedge { 0%, 43.5% { transform: scaleY(1); } 52%, 100% { transform: scaleY(0); } }
+@keyframes srPull { 0%, 43.5% { transform: translateY(112px); } 52%, 100% { transform: translateY(0); } }
+@keyframes srHat { 0%, 57.5% { transform: translateY(-70px); opacity: 0; } 59% { opacity: 1; } 66%, 95% { transform: none; opacity: 1; } 99%, 100% { transform: none; opacity: 0; } }
+@keyframes srScarf { 0%, 57.5% { transform: translateX(60px); opacity: 0; } 59% { opacity: 1; } 66%, 95% { transform: none; opacity: 1; } 99%, 100% { transform: none; opacity: 0; } }
+@keyframes srMitts { 0%, 71.5% { transform: translateY(50px); opacity: 0; } 73% { opacity: 1; } 80%, 95% { transform: none; opacity: 1; } 99%, 100% { transform: none; opacity: 0; } }
+/* the step names take turns: each shows for 2.8 s (14% of 20 s), then "All dressed!" */
+@keyframes srLab { 0%, 13.9% { opacity: 1; } 14%, 100% { opacity: 0; } }
+.srlab span:nth-child(2) { animation-delay: -17.2s; }
+.srlab span:nth-child(3) { animation-delay: -14.4s; }
+.srlab span:nth-child(4) { animation-delay: -11.6s; }
+.srlab span:nth-child(5) { animation-delay: -8.8s; }
+.srlab span:nth-child(6) { animation-delay: -6s; }
+.srlab span:nth-child(7) { animation-delay: -3.2s; }
+@media (prefers-reduced-motion: reduce) {
+  .sr-pants, .sr-boots, .sr-coat, .sr-wedge, .sr-pull, .sr-hat, .sr-scarf, .sr-mitts, .srlab span { animation: none; }
+  .sr-wedge { transform: scaleY(0); }
+  .srlab span:nth-child(7) { opacity: 1; }
+}
+/* 7. Recycling contact sheet (temporary) */
+.rcsheet { display: grid; grid-template-columns: repeat(7, 120px); gap: 10px; align-items: end; justify-content: center; margin: 0 0 14px; padding: 14px; background: #fff; border: 3px solid var(--ink); border-radius: 16px; }
+.rcsheet.rcblue { background: linear-gradient(#cfeaf8, #fff 75%); }
+.rcsheet figure { margin: 0; text-align: center; font-size: 13px; }
+.rcsheet svg { display: block; width: 120px; height: auto; margin: 0 auto; }
+.rcsheet.rczoom { grid-template-columns: repeat(3, 240px); }
+.rcsheet.rczoom svg { width: 240px; }
+@media (max-width: 1100px) { .rcsheet { grid-template-columns: repeat(4, 120px); } }

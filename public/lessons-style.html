@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Lessons art preview</title>
+<link rel="icon" href="/icons/icon-192.png">
+<link rel="stylesheet" href="/lessons/lessons-style.css">
+<script src="/lessons/lessons-art.js" defer></script>
+<script src="/lessons/recycling-art.js" defer></script>
+<script src="/lessons/lessons-style.js" defer></script>
+</head>
+<body>
+<main>
+  <p class="note">Art preview, not part of the app.</p>
+  <h1>New Lessons: Winter Gear</h1>
+  <p class="sub">The look for the first lesson, for approval before any activities are built. Every picture is drawn in SVG from one shared body, so all the gear fits every child.</p>
+
+  <h2>1. The children, in indoor clothes</h2>
+  <p class="sub">Eleven children built from the same body. Skin tone, hair style, hair colour, clothes colours and glasses are settings, so the app can pick a child at random.</p>
+  <div id="kids" class="grid kids"></div>
+  <p class="sub">A random mix of the same settings:</p>
+  <button id="rollBtn" class="btn" type="button">Make a random child</button>
+  <div id="random" class="random"></div>
+
+  <h2>2. The winter gear, piece by piece</h2>
+  <p class="sub">Each piece in three colour sets.</p>
+  <div id="gear" class="gear"></div>
+
+  <h2>3. Everyone in the complete set</h2>
+  <p class="sub">Snow pants, boots, puffy coat, knit hat, scarf, and mittens or gloves (a child wears one or the other).</p>
+  <div id="dressed" class="grid kids"></div>
+
+  <h2>4. Getting dressed (animated)</h2>
+  <div class="demo">
+    <div id="demo"></div>
+    <p class="sub">Boots already on: the snow pants slide on, the coat goes on, then the zipper goes from the bottom to the top. It loops slowly. Devices set to reduce motion show the finished picture instead.</p>
+  </div>
+  <h2>5. Dressing, step by step</h2>
+  <p class="sub">The six steps from the lesson, in order. Each picture adds one step to the one before.</p>
+  <div id="steps" class="grid steps"></div>
+  <p class="sub">Replay: the same six steps, each piece sliding on one at a time. Devices set to reduce motion show the finished picture.</p>
+  <div class="demo">
+    <div id="replay"></div>
+    <div class="srlab" aria-hidden="true"><span>1 Snow pants</span><span>2 Boots</span><span>3 Coat</span><span>4 Zip up the coat</span><span>5 Hat and scarf</span><span>6 Mittens</span><span>All dressed!</span></div>
+  </div>
+  <h2>6. Hands check (temporary)</h2>
+  <p class="sub">Twelve random children across every skin tone: gloves, mittens and bare hands, with a coat and with only a shirt. Each hand, glove and mitten is placed from the end of its sleeve. Reload for a new set.</p>
+  <div id="handsSheet" class="grid kids"></div>
+  <h2>7. Recycling: bins and things to sort (temporary)</h2>
+  <p class="sub">Both bins and all twelve things, on white and on the lesson's light-blue background. Top row: recycle. Bottom row: trash. Each thing is shown about 120 px wide.</p>
+  <div id="rcWhite" class="rcsheet"></div>
+  <div id="rcBlue" class="rcsheet rcblue"></div>
+  <p class="sub">Three things at twice the size: the pop can, the foam cup and the napkin.</p>
+  <div id="rcZoom" class="rcsheet rczoom"></div>
+  <footer>Watson's Writing, art preview only. Nothing on this page is saved or sent anywhere.</footer>
+</main>
+</body>
+</html>
