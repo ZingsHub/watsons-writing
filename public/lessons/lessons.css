@@ -115,10 +115,18 @@
 .rcol.glow.strong .rbinwrap::before { inset: -14% -22%; animation-duration: 0.8s; }
 .rcol.soft .rbinwrap::before { opacity: 0.55; }
 .rleaf { filter: none; }
+/* Draw a Person: the largest white square that fits (sized by draw-person.js); only the drawing itself switches off touch scrolling */
+.dstage { padding: 10px; }
+.dcard { position: relative; flex: none; background: #fff; border: 3px solid var(--ink); border-radius: 18px; box-shadow: 0 5px 0 var(--ink); overflow: hidden; }
+.dcanvas { display: block; touch-action: none; cursor: crosshair; }
+.dbtns { display: flex; gap: 10px; }
+.lplay.dplay .dbtns .btn { flex: 1; min-height: 64px; min-width: 64px; }
+.derase { background: #ffe0ea; }
+.lplay.dplay .lfin .lagain, .lplay.dplay .lfin .ltohub { flex: 1 1 100%; width: 100%; }
 /* a tablet held upright, while playing: the child on top, the tray in one row below */
 @media (orientation: portrait) and (max-width: 1100px) {
-  .lplay[data-mode="turn"], .lplay[data-mode="choose"], .lplay[data-mode="finish"], .lplay.rplay { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; }
-  .lplay[data-mode] .lsay, .lplay.rplay .lsay { min-height: 0; }
+  .lplay[data-mode="turn"], .lplay[data-mode="choose"], .lplay[data-mode="finish"], .lplay.rplay, .lplay.dplay { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; }
+  .lplay[data-mode] .lsay, .lplay.rplay .lsay, .lplay.dplay .lsay { min-height: 0; }
   .ltray { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; }
   .lfin { flex-direction: row; flex-wrap: wrap; justify-content: center; }
   .lfin .lfstar { width: 90px; height: 90px; }
