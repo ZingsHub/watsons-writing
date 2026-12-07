@@ -123,6 +123,22 @@
 .lplay.dplay .dbtns .btn { flex: 1; min-height: 64px; min-width: 64px; }
 .derase { background: #ffe0ea; }
 .lplay.dplay .lfin .lagain, .lplay.dplay .lfin .ltohub { flex: 1 1 100%; width: 100%; }
+/* Draw a Person, Decorate: four tabs, then the open tab's choices (all at least 64 px); All done! next to Replay */
+.dtabs { display: flex; gap: 8px; }
+.lplay.dplay .dtab { flex: 1 1 0; min-width: 64px; min-height: 76px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 4px 2px; color: var(--ink); background: #fff; border: 3px solid var(--ink); border-radius: 16px; box-shadow: 0 4px 0 var(--ink); }
+.dtab .dtico { display: block; width: 40px; height: 40px; pointer-events: none; }
+.dtab .dtico svg { display: block; width: 100%; height: 100%; }
+.dtab b { font-family: var(--display); font-size: 18px; font-weight: 700; line-height: 1; pointer-events: none; }
+.lplay.dplay .dtab.on { background: var(--sun); transform: translateY(3px); box-shadow: 0 1px 0 var(--ink); }
+.dpick { display: flex; flex-direction: column; gap: 8px; }
+.dgrid { display: flex; flex-wrap: wrap; gap: 8px; }
+.lplay.dplay .dsw { flex: 1 0 64px; min-width: 64px; max-width: 92px; min-height: 64px; padding: 0; background: var(--c, #fff); border: 3px solid var(--ink); border-radius: 14px; box-shadow: 0 4px 0 var(--ink); }
+.lplay.dplay .dsw.on { box-shadow: 0 4px 0 var(--ink), 0 0 0 5px #ffd640; }
+.lplay.dplay .dtile { display: flex; align-items: center; justify-content: center; background: #fff; }
+.dtile svg { display: block; width: 56px; height: 56px; pointer-events: none; }
+.lplay.dplay .dbtns .ddone { flex: 1.6; font-size: 26px; background: #9be08a; }
+@media (orientation: landscape) { .lplay.dplay[data-mode="decorate"] { grid-template-columns: minmax(0, 1fr) minmax(330px, 420px); } }
+@media (orientation: portrait) { .lplay.dplay .dgrid { flex-wrap: nowrap; overflow-x: auto; padding: 2px 2px 8px; } .lplay.dplay .dsw { flex: 1 0 64px; } }
 /* a tablet held upright, while playing: the child on top, the tray in one row below */
 @media (orientation: portrait) and (max-width: 1100px) {
   .lplay[data-mode="turn"], .lplay[data-mode="choose"], .lplay[data-mode="finish"], .lplay.rplay, .lplay.dplay { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; }

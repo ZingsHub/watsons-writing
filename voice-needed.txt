@@ -99,6 +99,20 @@ Nice try! Let's try again.   (already recorded; a line that misses (it fades awa
 Start at the dot.   (already recorded; nothing drawn for 8 seconds: the ghost draws the part again, 3 times at most per step)
 (Each finish line and "Hooray! You did it!" are said together: until "You drew a stick person!" or "You drew a friend!" is recorded, that pair is said by the device voice. A line that passes is silent: "Nice!" and "Good job!" are not recorded yet; the sparkle shows it.)
 
+NEEDED: NEW LESSONS, DRAW A PERSON (PART 2)
+Now let's draw a person with a box body!   (device voice; Draw a Person, Stage 3: the start)
+Next, the body. Draw a box.   (device voice; Stage 3, step 2, while the ghost draws the box)
+You drew a box body person!   (device voice; Stage 3, finish (the person hops), followed by "Hooray! You did it!")
+Time to decorate!   (device voice; Stage 4, Decorate: the start, followed by "Pick a color for the shirt.")
+Pick a color for the shirt.   (device voice; Decorate: the Shirt tab opens)
+Pick a skin color.   (device voice; Decorate: the Skin tab opens)
+Pick some hair.   (device voice; Decorate: the Hair tab opens)
+Pick a hat.   (device voice; Decorate: the Hat tab opens)
+All done!   (device voice; Decorate: the All done! button is tapped)
+What a great drawing!   (device voice; the finish, followed by "You earned a star!" when a star is earned (up to 3 a day))
+You earned a star!   (already recorded; the finish, after the line above)
+(Reused in Stage 3, nothing new to record: "First, the head. Draw a circle.", "Now the arms. Draw a line for each arm.", "Last, the legs. Draw a line for each leg.", "Tap two dots for the eyes.", "Draw a smile.", "Hooray! You did it!", "Nice try! Let's try again." and "Start at the dot.". "What a great drawing!" and "You earned a star!" are said together: until the first is recorded, the pair is said by the device voice.)
+
 Write my name: finished:
 You wrote your name!   (device voice; after the name is spelled with her letter clips (once recorded, it moves to between the cheers))
 
