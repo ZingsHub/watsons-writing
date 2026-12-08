@@ -1,7 +1,11 @@
-/* New Lessons: Draw a Person (the third lesson). Its own small hub, then two stages and a finish:
-   Stage 1 the teacher's stick person in 11 steps and 3 chapters (Face: head, eyes, nose, smile, ears; Upper body: body,
-   arms, hands, fingers; Legs and feet); Stage 2 Decorate, on the stick person he drew (shirt, skin, hair, hat, glasses and
-   dress stickers, and a Draw tab for drawing anything on top); Finish with a star (1 per run, 3 a day).
+/* New Lessons: Draw a Person (the third lesson). Its own small hub with two cards, Follow along and Build your own.
+   Follow along: Stage 1 the teacher's stick person in 11 steps and 3 chapters (Face: head, eyes, nose, smile, ears; Upper
+   body: body, arms, hands, fingers; Legs and feet), with a Skip button that goes to Build your own keeping his lines;
+   Stage 2 Decorate, on the stick person he drew (shirt, skin, hair, hat, glasses and dress stickers, and a Draw tab for
+   drawing anything on top); Finish with a star (1 per run, 3 a day, whichever way he built the person).
+   Build your own: a blank page and a small template card to copy (never on the drawing); he draws freely, then "I'm done!"
+   finds which parts he drew (detect, every number in DETECT) and asks for each missing part one at a time, on a card with
+   the template and only that part highlighted: "Add it!" runs that part's guided step, "No thanks" skips it for good.
    Loaded as its own file (never inline), after draw-person-art.js: it adds its card to the New Lessons hub with
    WWLessons.register and talks to the app only through window.WW (say, stop, prompt, pop). Stars go through the hub's
    shared helper (WWLessons.stars: ww_p_<id>_stars_draw-person, on this device only). The drawing is never saved or sent.
@@ -45,7 +49,52 @@
     missFlash: 2,          /* after this many misses on one part, the dotted guide shows brighter and thicker for a moment */
     flashMs: 1200,
     sparkMs: 300,          /* the little sparkle when a line passes */
-    endMs: 900             /* the celebration at the end of a stage and at the Finish (a tap skips it) */
+    endMs: 900,            /* the celebration at the end of a stage and at the Finish (a tap skips it) */
+    clearMs: 3000          /* Build your own: Clear asks "Tap again to clear" for this long, then goes back to normal */
+  };
+
+  /* ---------- DETECT: Build your own, which parts of the stick person did he draw? Sizes and distances are fractions of the
+     drawing area's side unless they say "of the head" (or of the body). Generous on purpose: a part he plausibly drew counts as
+     there; when unsure, it counts as there (asking him to redo something he drew is much worse than missing a part) ---------- */
+  var DETECT = {
+    dot: 0.04,             /* a stroke smaller than this (its box) is a dot */
+    close: 0.25,           /* a closed loop: somewhere in its last third it comes back this near its start (of its own size) ... */
+    closeMin: 0.04,        /* ... or this near, whichever is more ... */
+    round: 1.8,            /* ... it goes round (its length at least this times its size) ... */
+    flat: 0.25,            /* ... and is not a line drawn there and back (its narrow side at least this of its wide side) */
+    join: true,            /* two lines whose ends meet make one loop (a head drawn in two halves) */
+    headMin: 0.05,         /* head: a loop at least this big, centred in the top headUpper of everything he drew; the largest one ... */
+    headUpper: 0.6,
+    onTop: 0.35,           /* ... but a loop sitting on top of it, at least this size of it, is the head instead */
+    bodyMin: 0.06,         /* body: the largest other loop below the head, at least this big ... */
+    bodyVsHead: 0.5,       /* ... at least this size of the head (so not a hand), ... */
+    bodyGap: 0.15,         /* ... its top at most this far below the head (so not a foot). A loop with nothing inside and two
+                              lines hanging from it (legs) is his body, not his head */
+    faceMax: 0.9,          /* the face: lines whose middle is inside the head, at most this size of the head */
+    mark: 0.45,            /* eyes and nose: marks (a dot, a little line or circle) at most this size of the head */
+    eyeZone: 0.7,          /* eyes: 2 marks in the top 70% of the head (the 2 nearest where eyes go). The face is looked at first */
+    noseMid: 0.35,         /* nose: another mark within this of the head's width from its middle (about level with the eyes or lower) ... */
+    noseLow: 0.8,          /* ... in the top 80% of the head */
+    mouthWide: 0.25,       /* mouth: a line near the middle at least this wide (of the head's width), centred below the top mouthZone; */
+    mouthZone: 0.4,
+    mouthLow: 0.55,        /* ... else any other line in the head below this */
+    earNear: 0.06,         /* ears: a line outside the head that comes this near its outline, ... */
+    earSize: 0.9,          /* ... at most this size of the head, ... */
+    earSide: 0.25,         /* ... beside it (its middle at least this of the head's width from the middle); one each side.
+                              An open line touching the head at both ends is an ear: never an arm or a finger */
+    limbMin: 0.05,         /* arms and legs: a line at least this long, with one end this near the body (or inside it), going away */
+    limbNear: 0.08,
+    armZone: 0.7,          /* arms start in the top 70% of the body (going out, up, or hanging down from its upper part) */
+    legZone: 0.4,          /* legs start below the top 40% of the body and go down past it ... */
+    legDown: 0.25,         /* ... the far end lower by at least this of the leg's length. One arm and one leg each side.
+                              One line through the body with both ends out (both arms in one go, or both legs) counts as two */
+    handNear: 0.1,         /* hands: a small loop (or a tap, or a scribble) this near the far end of an arm ... */
+    handMax: 0.25,         /* ... at most this big */
+    fingerLen: [0.015, 0.2],   /* fingers: short lines this long, ... */
+    fingerNear: 0.08,      /* ... one end this near the hand, ... */
+    fingerMin: 3,          /* ... at least this many on each hand */
+    footNear: 0.12,        /* feet: a small loop or short line this near the end of a leg, ... */
+    footMax: 0.3           /* ... at most this big */
   };
 
   /* ---------- the lines, exactly as recorded (each its own clip). A pass is silent ---------- */
@@ -58,7 +107,8 @@
     done1: 'You drew a stick person!', hooray: 'Hooray! You did it!', miss: "Nice try! Let's try again.", dot: 'Start at the dot.',
     deco: 'Time to decorate!', shirt: 'Pick a color for the shirt.', skin: 'Pick a skin color.', hair: 'Pick some hair.', hat: 'Pick a hat.',
     glasses: 'Pick some glasses.', dress: 'Pick a dress.', draw: 'Draw anything you like!',
-    allDone: 'All done!', great: 'What a great drawing!', star: 'You earned a star!'
+    allDone: 'All done!', great: 'What a great drawing!', star: 'You earned a star!',
+    own: 'Now draw your own stick person!', almost: "Almost done! Let's add one more thing."
   };
   var STARS = 'draw-person';
   var STAR_SVG = '<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50,6 L62,36 L94,38 L69,58 L78,90 L50,72 L22,90 L31,58 L6,38 L38,36 Z" fill="#ffc533" stroke="#2a2118" stroke-width="5" stroke-linejoin="round"/></svg>';
@@ -71,7 +121,11 @@
   var LW = 2.8;            /* his marker line, in units */
 
   /* where his own lines are, for the guides (and the stickers) that follow them */
-  function kept(id) { for (var i = 0; i < D.kept.length; i++) if (D.kept[i].part === id) return D.kept[i].pts; return null; }
+  function kept(id) {   /* all his lines for that part, joined (a head drawn in two halves is one outline) */
+    var out = null;
+    for (var i = 0; i < D.kept.length; i++) if (D.kept[i].part === id) out = out ? out.concat(D.kept[i].pts) : D.kept[i].pts;
+    return out;
+  }
   function box(pts) { var b = { x0: 1e9, y0: 1e9, x1: -1e9, y1: -1e9 }; pts.forEach(function (p) { b.x0 = Math.min(b.x0, p[0]); b.y0 = Math.min(b.y0, p[1]); b.x1 = Math.max(b.x1, p[0]); b.y1 = Math.max(b.y1, p[1]); }); b.w = b.x1 - b.x0; b.h = b.y1 - b.y0; return b; }
   function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
   function ell(e) { return guidePts({ type: 'loop', cx: e.cx, cy: e.cy, rx: e.rx, ry: e.ry }); }
@@ -148,20 +202,24 @@
   function both(f, idL, idR) { return [[idL, function () { return f(-1); }], [idR, function () { return f(1); }]]; }
   var STAGES = [
     { intro: L.intro1, end: [L.done1, L.hooray], move: 'wavehop', next: 'Decorate!', chapters: ['Face', 'Upper body', 'Legs and feet'], steps: [
-      { ch: 0, say: L.head, parts: [['head', function () { return { type: 'loop', cx: HEAD1.cx, cy: HEAD1.cy, rx: HEAD1.rx, ry: HEAD1.ry }; }]] },
-      { ch: 0, say: L.eyes, parts: both(eye, 'eyeL', 'eyeR') },
-      { ch: 0, say: L.nose, parts: [['nose', nose]] },
-      { ch: 0, say: L.smile, parts: [['smile', smile]] },
-      { ch: 0, say: L.ears, parts: both(ear, 'earL', 'earR') },
-      { ch: 1, say: L.body, parts: [['body', bodyGuide]] },
-      { ch: 1, say: L.arms, parts: both(arm, 'armL', 'armR') },
-      { ch: 1, say: L.hands, parts: [['handL', function () { return hand('armL', -1); }], ['handR', function () { return hand('armR', 1); }]] },
-      { ch: 1, say: L.fingers, parts: [['fingL', function () { return fingers('handL', 'armL', -1); }], ['fingR', function () { return fingers('handR', 'armR', 1); }]] },
-      { ch: 2, say: L.legs, parts: both(leg, 'legL', 'legR') },
-      { ch: 2, say: L.feet, parts: [['footL', function () { return foot('legL', -1); }], ['footR', function () { return foot('legR', 1); }]] }
+      { id: 'head', name: 'Head', ch: 0, say: L.head, parts: [['head', function () { return { type: 'loop', cx: HEAD1.cx, cy: HEAD1.cy, rx: HEAD1.rx, ry: HEAD1.ry }; }]] },
+      { id: 'eyes', name: 'Eyes', ch: 0, say: L.eyes, parts: both(eye, 'eyeL', 'eyeR') },
+      { id: 'nose', name: 'Nose', ch: 0, say: L.nose, parts: [['nose', nose]] },
+      { id: 'smile', name: 'Mouth', ch: 0, say: L.smile, parts: [['smile', smile]] },
+      { id: 'ears', name: 'Ears', ch: 0, say: L.ears, parts: both(ear, 'earL', 'earR') },
+      { id: 'body', name: 'Body', ch: 1, say: L.body, parts: [['body', bodyGuide]] },
+      { id: 'arms', name: 'Arms', ch: 1, say: L.arms, parts: both(arm, 'armL', 'armR') },
+      { id: 'hands', name: 'Hands', ch: 1, say: L.hands, parts: [['handL', function () { return hand('armL', -1); }], ['handR', function () { return hand('armR', 1); }]] },
+      { id: 'fingers', name: 'Fingers', ch: 1, say: L.fingers, parts: [['fingL', function () { return fingers('handL', 'armL', -1); }], ['fingR', function () { return fingers('handR', 'armR', 1); }]] },
+      { id: 'legs', name: 'Legs', ch: 2, say: L.legs, parts: both(leg, 'legL', 'legR') },
+      { id: 'feet', name: 'Feet', ch: 2, say: L.feet, parts: [['footL', function () { return foot('legL', -1); }], ['footR', function () { return foot('legR', 1); }]] }
     ] },
     { decorate: true, intro: L.deco }
   ];
+  var STEPS = STAGES[0].steps;
+  /* a part is only looked for (and asked about) once the part it sits on is there */
+  var NEEDS = { eyes: 'head', nose: 'head', smile: 'head', ears: 'head', arms: 'body', legs: 'body', hands: 'arms', fingers: 'hands', feet: 'legs' };
+  function stepOf(id) { for (var i = 0; i < STEPS.length; i++) if (STEPS[i].id === id) return i; return -1; }
   var TABS = [['shirt', 'Shirt', L.shirt], ['skin', 'Skin', L.skin], ['hair', 'Hair', L.hair], ['hat', 'Hat', L.hat],
     ['glasses', 'Glasses', L.glasses], ['dress', 'Dress', L.dress], ['draw', 'Draw', L.draw]];
 
@@ -287,8 +345,241 @@
     return g.type === 'line' ? checkLine(g, s) : g.type === 'loop' ? checkLoop(g, s) : g.type === 'smile' ? checkSmile(g, s) : g.type === 'ear' ? checkEar(g, s) : dotHit(g, s);
   }
 
+  /* ---------- Build your own: which parts did he draw? strokes: [{ pts, part }] (part: '' to look for, or a part he drew in a
+     guided step, which is trusted). Gives labels (a part id or '' for each stroke), split (a stroke that is two arms or two legs
+     in one go: { m: the point where it touches the body, a: the label of pts[0..m], b: of pts[m..] }), rev (strokes to turn round
+     so two halves make one outline), present (part ids), fingers (how many on each hand) and missing: the steps not there, in
+     the teacher's order, leaving out a step whose base part (NEEDS) is not there yet. Pure: it changes nothing ---------- */
+  function detect(strokes) {
+    var X = DETECT, lab = strokes.map(function (s) { return s.part || ''; }), split = {}, rev = {}, got = {}, fing = { fingL: 0, fingR: 0 };
+    function isLoop(p, b, size, len) {
+      if (p.length < 4 || len < X.round * size || Math.min(b.w, b.h) < X.flat * size) return false;
+      var close = Math.max(X.close * size, X.closeMin * U);
+      for (var i = Math.floor(p.length * 2 / 3); i < p.length; i++) if (dist(p[i], p[0]) <= close) return true;
+      return false;
+    }
+    function shapeOf(idx, pts) { var b = box(pts); return { idx: idx, pts: pts, b: b, size: Math.max(b.w, b.h), c: [(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2], area: Math.max(1, b.w * b.h) }; }
+    var info = strokes.map(function (s, i) {
+      var p = s.pts, sh = shapeOf([i], p); sh.i = i; sh.len = plen(p); sh.dot = sh.size < X.dot * U;
+      sh.loop = !sh.dot && isLoop(p, sh.b, sh.size, sh.len); return sh;
+    });
+    function free(i) { return !lab[i] && !split[i]; }
+    function avail(sh) { return sh.idx.every(free); }
+    function take(sh, id) { sh.idx.forEach(function (i, k) { lab[i] = id; if (sh.rev && sh.rev[k]) rev[i] = true; }); got[id] = sh; }
+    function biggest(list) { var best = null; list.forEach(function (sh) { if (!best || sh.area > best.area) best = sh; }); return best; }
+    /* the parts he drew in guided steps */
+    lab.forEach(function (l, i) {
+      if (!l) return;
+      if (l === 'fingL' || l === 'fingR') { fing[l]++; return; }
+      got[l] = got[l] ? shapeOf(got[l].idx.concat([i]), got[l].pts.concat(strokes[i].pts)) : shapeOf([i], strokes[i].pts);
+    });
+    if (!info.length) return result();
+    /* the loops: closed lines, and two lines whose ends meet */
+    var loops = info.filter(function (f) { return f.loop && free(f.i); });
+    if (X.join) {
+      var open = info.filter(function (f) { return free(f.i) && !f.dot && !f.loop && f.size >= X.headMin * U / 2; });
+      open.forEach(function (a, ia) {
+        open.forEach(function (b, ib) {
+          if (ib <= ia) return;
+          [false, true].forEach(function (r) {
+            var bp = r ? b.pts.slice().reverse() : b.pts, pts = a.pts.concat(bp), sh = shapeOf([a.i, b.i], pts);
+            var close = Math.max(X.close * sh.size, X.closeMin * U);
+            if (dist(a.pts[a.pts.length - 1], bp[0]) > close || !isLoop(pts, sh.b, sh.size, plen(pts))) return;
+            sh.rev = [false, r]; loops.push(sh);
+          });
+        });
+      });
+    }
+    var ext = box([].concat.apply([], info.map(function (f) { return [[f.b.x0, f.b.y0], [f.b.x1, f.b.y1]]; })));
+    /* the head: the largest loop high up; a loop sitting on top of it is the head instead (his body is bigger than his head) */
+    if (!got.head) {
+      var h = biggest(loops.filter(function (L) { return L.size >= X.headMin * U && L.c[1] <= ext.y0 + X.headUpper * ext.h; }));
+      for (var k = 0; h && k < 4; k++) {
+        var hh = h, up = biggest(loops.filter(function (L) {
+          return L !== hh && L.size >= Math.max(X.headMin * U, X.onTop * hh.size) && L.b.y1 <= hh.c[1] && L.b.x0 < hh.b.x1 && L.b.x1 > hh.b.x0 &&
+            !L.idx.some(function (i) { return hh.idx.indexOf(i) >= 0; });
+        }));
+        if (!up) break; h = up;
+      }
+      /* nothing drawn inside it, and two lines hanging down from its lower half: that is his body (no head yet) */
+      if (h && !got.body && !hasFace(h) && hanging(h) >= 2) take(h, 'body');
+      else if (h) take(h, 'head');
+    }
+    function hasFace(L) {
+      return info.some(function (g) { return free(g.i) && L.idx.indexOf(g.i) < 0 && g.size <= X.mark * L.size && inside(L.pts, g.c); });
+    }
+    function hanging(L) {   /* lines that touch its lower half and reach below it (one line down from it and back counts as two) */
+      var n = 0;
+      info.forEach(function (g) {
+        if (!free(g.i) || g.dot || g.loop || g.len < X.limbMin * U || L.idx.indexOf(g.i) >= 0) return;
+        var p = g.pts, a = p[0], z = p[p.length - 1], touch = p.some(function (q) { return q[1] >= L.c[1] && (inside(L.pts, q) || nearest(L.pts, q).d <= X.limbNear * U); });
+        if (touch) n += (a[1] > L.b.y1 ? 1 : 0) + (z[1] > L.b.y1 ? 1 : 0) > 1 ? 2 : (a[1] > L.b.y1 || z[1] > L.b.y1 ? 1 : 0);
+      });
+      return n;
+    }
+    var H = got.head, hp = H && H.pts;
+    /* the body: the largest other loop below the head and near it (not inside it, not as small as a hand, not a foot far below) */
+    if (!got.body) {
+      take2(biggest(loops.filter(function (L) {
+        return avail(L) && L.size >= X.bodyMin * U && (!H || (L.c[1] > H.c[1] && !inside(hp, L.c) && L.size >= X.bodyVsHead * H.size &&
+          L.b.y0 <= H.b.y1 + X.bodyGap * U && Math.abs(L.c[0] - H.c[0]) <= 0.6 * Math.max(H.b.w, L.b.w)));
+      })), 'body');
+    }
+    function take2(sh, id) { if (sh) take(sh, id); }
+    /* the face: marks and lines inside his head (looked at first, so a hand or a finger close to his face is never his mouth) */
+    if (H) {
+      var hw = H.b.w || 1, hgt = H.b.h || 1, mid = function (g) { return Math.abs(g.c[0] - H.c[0]) <= X.noseMid * hw; };
+      var face = info.filter(function (g) { return free(g.i) && g.size <= X.faceMax * H.size && (inside(hp, g.c) || (g.pts.length > 2 && inside(hp, midway(g.pts)))); });
+      var used = function (g) { return !free(g.i); };
+      if (!got.smile) {
+        var mo = null;
+        face.forEach(function (g) { if (!g.dot && mid(g) && g.b.w >= X.mouthWide * hw && g.c[1] >= H.b.y0 + X.mouthZone * hgt && (!mo || g.b.w > mo.b.w)) mo = g; });
+        take2(mo, 'smile');
+      }
+      var marks = face.filter(function (g) { return !used(g) && g.size <= X.mark * H.size; });
+      /* the eyes: the 2 marks in the top of his head nearest where eyes go */
+      if (!got.eyeL && !got.eyeR) {
+        var eL = [H.c[0] - 0.19 * hw, H.b.y0 + 0.42 * hgt], eR = [H.c[0] + 0.19 * hw, eL[1]], pair = null, ps = 1e9;
+        var ec = marks.filter(function (g) { return g.c[1] <= H.b.y0 + X.eyeZone * hgt; });
+        ec.forEach(function (a, i) {
+          ec.forEach(function (b, j) {
+            if (j <= i) return;
+            var l = a.c[0] <= b.c[0] ? a : b, r = l === a ? b : a, sc = dist(l.c, eL) + dist(r.c, eR);
+            if (sc < ps) { ps = sc; pair = [l, r]; }
+          });
+        });
+        if (pair) { take(pair[0], 'eyeL'); take(pair[1], 'eyeR'); }
+      }
+      /* the nose: a mark near the middle, lower than the eyes */
+      if (!got.nose) {
+        var top = got.eyeL && got.eyeR ? Math.min(got.eyeL.c[1], got.eyeR.c[1]) : H.b.y0 + 0.4 * hgt, nAt = [H.c[0], H.b.y0 + 0.58 * hgt], no = null;
+        marks.forEach(function (g) {
+          if (used(g) || !mid(g) || g.c[1] < top - 0.1 * hgt || g.c[1] > H.b.y0 + X.noseLow * hgt) return;
+          if (!no || dist(g.c, nAt) < dist(no.c, nAt)) no = g;
+        });
+        take2(no, 'nose');
+      }
+      if (!got.smile) {
+        var mf = null;
+        face.forEach(function (g) { if (!used(g) && !g.dot && g.c[1] >= H.b.y0 + X.mouthLow * hgt && (!mf || g.b.w > mf.b.w)) mf = g; });
+        take2(mf, 'smile');
+      }
+    }
+    var B = got.body;
+    /* arms and legs: lines from the body, going away from it */
+    if (B) {
+      var bp = B.pts, bcx = B.c[0];
+      var near = function (q) { return inside(bp, q) ? 0 : nearest(bp, q).d; };
+      var judge = function (pts) {   /* pts[0]: the end at his body */
+        var n = pts[0], f = pts[pts.length - 1], len = plen(pts);
+        if (len < X.limbMin * U || near(n) > X.limbNear * U || dist(f, B.c) <= dist(n, B.c)) return null;
+        var t = (n[1] - B.b.y0) / (B.b.h || 1), dx = Math.abs(f[0] - n[0]), dy = f[1] - n[1];
+        var out = Math.abs(f[0] - bcx) > Math.abs(n[0] - bcx), legOk = t >= X.legZone && dy >= X.legDown * len && f[1] >= B.b.y1;
+        var armOk = t < X.armZone && (t < X.legZone || out || dy < 0);
+        var kind = legOk && armOk ? (dx < dy ? 'leg' : 'arm') : legOk ? 'leg' : armOk ? 'arm' : null;
+        if (!kind) return null;
+        return { kind: kind, side: (kind === 'arm' ? f[0] : (n[0] + f[0]) / 2) < bcx ? 'L' : 'R', len: len };
+      };
+      var cands = [];
+      info.forEach(function (g) {
+        if (!free(g.i) || g.dot || g.loop || g.len < X.limbMin * U || earLike(g)) return;   /* not an ear (his face is already found) */
+        var p = g.pts, n0 = near(p[0]), n1 = near(p[p.length - 1]), fw = n0 <= n1, one = judge(fw ? p : p.slice().reverse());
+        if (one) { one.i = g.i; one.fw = fw; cands.push(one); return; }
+        /* one line through the body with both ends out: both arms (or both legs) in one go */
+        var m = 0, md = 1e9; p.forEach(function (q, j) { var d = near(q); if (d < md) { md = d; m = j; } });
+        if (md > X.limbNear * U || m === 0 || m === p.length - 1) return;
+        var a = judge(p.slice(0, m + 1).reverse()), b = judge(p.slice(m));
+        if (a && b && a.kind === b.kind && a.side !== b.side) cands.push({ i: g.i, m: m, kind: a.kind, two: [a, b], len: a.len + b.len });
+      });
+      cands.sort(function (x, y) { return y.len - x.len; });
+      cands.forEach(function (c) {
+        var p = info[c.i].pts;
+        if (c.two) {
+          var ia = c.kind + c.two[0].side, ib = c.kind + c.two[1].side;
+          if (got[ia] || got[ib] || !free(c.i)) return;
+          split[c.i] = { m: c.m, a: ia, b: ib };
+          got[ia] = shapeOf([c.i], p.slice(0, c.m + 1).reverse()); got[ib] = shapeOf([c.i], p.slice(c.m));
+          return;
+        }
+        var id = c.kind + c.side;
+        if (got[id] || !free(c.i)) return;
+        take(shapeOf([c.i], c.fw ? p : p.slice().reverse()), id);
+      });
+    }
+    /* an open line that touches his head at both ends (each end nearer his head than his body) is an ear: never an arm or a
+       finger, even with his body or a hand close to his head */
+    function earLike(g) {
+      if (!H || g.loop || g.pts.length < 2) return false;
+      var e0 = g.pts[0], e1 = g.pts[g.pts.length - 1], d = function (q, P) { return inside(P, q) ? 0 : nearest(P, q).d; };
+      var ok = function (q) { var dh = d(q, hp); return dh <= X.earNear * U && (!got.body || dh <= d(q, got.body.pts)); };
+      return ok(e0) && ok(e1) && !(inside(hp, g.c) && inside(hp, midway(g.pts)));
+    }
+    /* the far end of an arm or a leg (away from the body; the template body when he has none) */
+    function farOf(sh) { var c = B ? B.c : [50, 45], a = sh.pts[0], z = sh.pts[sh.pts.length - 1]; return dist(a, c) > dist(z, c) ? a : z; }
+    ['L', 'R'].forEach(function (s) {
+      /* a hand: a small loop, a tap or a scribble near the end of the arm */
+      var arm = got['arm' + s];
+      if (arm && !got['hand' + s]) {
+        var f = farOf(arm), best = null, bd = 1e9;
+        info.forEach(function (g) {
+          if (!free(g.i) || g.size > X.handMax * U || earLike(g) || !(g.loop || (g.dot && g.len < 1.5) || g.len >= 3 * g.size)) return;
+          if (H && inside(hp, g.c) && !g.loop) return;   /* over his face, only a loop can be a hand */
+          var d = dist(g.c, f) - g.size / 2; if (d <= X.handNear * U && d < bd) { bd = d; best = g; }
+        });
+        take2(best, 'hand' + s);
+      }
+      /* fingers: short lines from near the hand */
+      var hd = got['hand' + s];
+      if (hd) {
+        var hr = hd.size / 2;
+        info.forEach(function (g) {
+          if (!free(g.i) || g.loop || g.len < X.fingerLen[0] * U || g.len > X.fingerLen[1] * U || earLike(g)) return;
+          if (Math.min(dist(g.pts[0], hd.c), dist(g.pts[g.pts.length - 1], hd.c)) - hr <= X.fingerNear * U) { lab[g.i] = 'fing' + s; fing['fing' + s]++; }
+        });
+      }
+    });
+    ['L', 'R'].forEach(function (s) {
+      /* a foot: a small loop or a short line near the end of the leg */
+      var leg = got['leg' + s];
+      if (!leg || got['foot' + s]) return;
+      var f = farOf(leg), best = null, bd = 1e9;
+      info.forEach(function (g) {
+        if (!free(g.i) || g.size > X.footMax * U) return;
+        var d = g.pts.length > 1 ? nearest(g.pts, f).d : dist(g.pts[0], f); if (d <= X.footNear * U && d < bd) { bd = d; best = g; }
+      });
+      take2(best, 'foot' + s);
+    });
+    if (H) {
+      /* the ears: a line outside his head that touches it, beside it */
+      info.forEach(function (g) {
+        if (!free(g.i) || g.dot || g.size > X.earSize * H.size) return;
+        var m = g.pts.length > 2 ? midway(g.pts) : g.c;
+        if (inside(hp, m) && inside(hp, g.c)) return;
+        if (Math.abs(g.c[0] - H.c[0]) < X.earSide * hw || g.c[1] < H.b.y0 || g.c[1] > H.b.y1 + 0.1 * hgt) return;
+        var d = 1e9; g.pts.forEach(function (q) { d = Math.min(d, inside(hp, q) ? 0 : nearest(hp, q).d); });
+        var id = g.c[0] < H.c[0] ? 'earL' : 'earR';
+        if (d <= X.earNear * U && !got[id]) take(g, id);
+      });
+    }
+    return result();
+    function result() {
+      var present = {};
+      Object.keys(got).forEach(function (k) { present[k] = true; });
+      present.fingL = fing.fingL >= X.fingerMin; present.fingR = fing.fingR >= X.fingerMin;
+      var there = {}, missing = [], sub = {};
+      STEPS.forEach(function (st) {
+        var ids = st.parts.map(function (p) { return p[0]; }), miss = ids.filter(function (id) { return !present[id]; });
+        there[st.id] = !miss.length;
+        if (!miss.length || (NEEDS[st.id] && !there[NEEDS[st.id]])) return;
+        missing.push(st.id); sub[st.id] = miss;
+      });
+      return { labels: lab, split: split, rev: rev, present: present, there: there, fingers: fing, missing: missing, sub: sub };
+    }
+  }
+
   /* ---------- state ---------- */
   var view = null, dhub, play, stage, card, cv, ctx, sayEl, dots, row, replay, erase, doneBtn, nextBtn, tabs, pick, fin, finStar, finMsg;
+  var topEl, skipBtn, anotherBtn, addNo, bbox, refBtn, bUndo, bClear, iDoneBtn, askEl, askPic, askName, askLine;
   var run = 0, timers = [], raf = 0, cssSize = 0, dpr = 1, dotEls = [];
   function decoNew() {
     return { shirt: '', skin: '', hair: 'none', hairColor: A.HAIR_COLORS[1][1], hat: 'none', glasses: 'none', glassesColor: A.FRAME_COLORS[0][1],
@@ -297,8 +588,12 @@
   /* D: the drawing and where we are. kept: his lines that passed ({ pts, part, stage }); fades: lines that missed; sparks: little
      bursts; free: his own drawing in Decorate's Draw tab ({ pts, color, w }); deco: what he chose in Decorate; flash, pulse: the
      guide shown stronger after misses, the start dot pulsing when idle; talking: the step's line is playing */
+  /* flow: 'follow' or 'build'. Build your own: kept lines have src 'free' (his own, labelled by detect) or 'guided' (passed a
+     guided step, trusted); declined: the parts he said No thanks to; addParts: the parts the Add it! step still runs; addFrom:
+     where its lines start in kept (Erase takes only those) */
   var D = { kept: [], fades: [], sparks: [], free: [], guideFade: null, ink: null, inkFree: null, pid: null, stage: 0, step: 0, part: 0, guide: null,
-    busy: true, miss: 0, nudges: 0, idle: 0, move: null, flash: null, pulse: null, talking: false, state: '', deco: decoNew() };
+    busy: true, miss: 0, nudges: 0, idle: 0, move: null, flash: null, pulse: null, talking: false, state: '', deco: decoNew(),
+    flow: 'follow', declined: {}, asked: false, addParts: [], addFrom: 0, clearArm: 0, found: null };
 
   function later(f, ms) { var t = setTimeout(f, ms); timers.push(t); return t; }
   function reduced() { try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } }
@@ -310,13 +605,21 @@
   function build(v) {
     view = v;
     if (view.firstChild) return;
-    dhub = make('div', 'lhub'); dhub.id = 'dpHub';
-    var c = make('button', 'lcard'); c.type = 'button'; c.setAttribute('data-activity', 'draw');
-    var pic = make('span', 'lpic'); pic.innerHTML = A.personSVG('A stick person waving');
-    c.appendChild(pic); c.appendChild(make('b', '', 'Draw a Person'));
-    c.addEventListener('click', function () { pop(); D.kept = []; stageStart(0); });
-    dhub.appendChild(c);
+    /* the Draw a Person page: two cards */
+    dhub = make('div', 'lhub dphub'); dhub.id = 'dpHub';
+    [['draw', 'Follow along', followSVG(), function () { D.kept = []; stageStart(0); }], ['build', 'Build your own', buildSVG(), function () { buildStart(false); }]].forEach(function (x) {
+      var c = make('button', 'lcard'); c.type = 'button'; c.setAttribute('data-activity', x[0]);
+      var pic = make('span', 'lpic'); pic.innerHTML = x[2];
+      c.appendChild(pic); c.appendChild(make('b', '', x[1]));
+      c.addEventListener('click', function () { pop(); x[3](); });
+      dhub.appendChild(c);
+    });
     play = make('div', 'lplay dplay'); play.id = 'dpPlay'; play.hidden = true;
+    /* Skip, at the top, while he follows the guided stick person */
+    topEl = make('div', 'dtop');
+    skipBtn = btn('dskip', 'Skip', 'dpSkip'); skipBtn.setAttribute('aria-label', 'Skip: draw it your own way');
+    skipBtn.addEventListener('click', function () { if (D.flow !== 'follow' || D.stage !== 0 || D.state !== 'draw') return; pop(); buildStart(true); });
+    topEl.appendChild(skipBtn);
     stage = make('div', 'lstage dstage'); stage.id = 'dpStage';
     card = make('div', 'dcard'); card.id = 'dpCard';
     cv = make('canvas', 'dcanvas'); cv.id = 'dpCanvas'; cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', 'The drawing area');
@@ -337,21 +640,54 @@
     pick.addEventListener('click', function (e) { var b = e.target.closest('button'); if (b && pick.contains(b)) choose(b); });
     row = make('div', 'dbtns');
     replay = btn('lreplay', 'Replay', 'dpReplay'); erase = btn('lreplay derase', 'Erase', 'dpErase'); doneBtn = btn('ddone', 'All done!', 'dpDone');
+    addNo = btn('lreplay dnothanks', 'No thanks', 'dpAddNo');
     replay.addEventListener('click', function () { pop(); stageStart(D.stage); });
     erase.addEventListener('click', function () { if (D.busy || D.state !== 'draw') return; pop(); eraseStep(); });
     doneBtn.addEventListener('click', function () { if (D.state !== 'decorate') return; pop(); finish(); });
-    row.appendChild(replay); row.appendChild(erase); row.appendChild(doneBtn);
+    addNo.addEventListener('click', function () { if (D.flow !== 'build' || D.state !== 'draw') return; pop(); decline(STEPS[D.step].id); });
+    row.appendChild(replay); row.appendChild(erase); row.appendChild(addNo); row.appendChild(doneBtn);
     nextBtn = btn('ltry glow', '', 'dpNext');
     nextBtn.addEventListener('click', function () { if (!/^finish\d$/.test(D.state)) return; pop(); stageStart(D.stage + 1); });
+    anotherBtn = btn('ltry glow danother', 'Draw another!', 'dpAnother');
+    anotherBtn.addEventListener('click', function () { if (D.state !== 'finish1') return; pop(); buildStart(false); });
+    /* Build your own: the template card to copy (tap: bigger, tap again: smaller), Undo, Clear (two taps), I'm done! */
+    bbox = make('div', 'dbuild'); bbox.id = 'dpBuild';
+    refBtn = btn('dref', '', 'dpRef'); refBtn.setAttribute('aria-pressed', 'false');
+    refBtn.innerHTML = templateSVG(null, 'The stick person to copy. Tap to make it bigger or smaller');
+    refBtn.addEventListener('click', function () { pop(); refBig(!refBtn.classList.contains('big')); });
+    var bb = make('div', 'dbtns dbacts');
+    bUndo = btn('lreplay', 'Undo', 'dpBUndo'); bClear = btn('lreplay derase', 'Clear', 'dpBClear');
+    bUndo.addEventListener('click', function () { if (D.state !== 'build') return; pop(); clearReset(); D.kept.pop(); partsAttr(); });
+    bClear.addEventListener('click', function () {
+      if (D.state !== 'build') return;
+      pop();
+      if (!D.clearArm) { D.clearArm = later(clearReset, TUNE.clearMs); bClear.textContent = 'Tap again to clear'; bClear.classList.add('armed'); attr('clear', 'armed'); return; }
+      clearReset(); D.kept = []; partsAttr();
+    });
+    iDoneBtn = btn('ltry ddone2', "I'm done!", 'dpIDone');
+    iDoneBtn.addEventListener('click', function () { if (D.state !== 'build') return; pop(); iDone(); });
+    bb.appendChild(bUndo); bb.appendChild(bClear);
+    var bcol = make('div', 'dbcol'); bcol.appendChild(bb); bcol.appendChild(iDoneBtn);
+    bbox.appendChild(refBtn); bbox.appendChild(bcol);
+    /* the missing-part card, over the page */
+    askEl = make('div', 'dask'); askEl.id = 'dpAsk'; askEl.hidden = true; askEl.setAttribute('role', 'dialog'); askEl.setAttribute('aria-labelledby', 'dpAskName');
+    var ac = make('div', 'daskcard');
+    askPic = make('div', 'daskpic'); askName = make('b', 'daskname'); askName.id = 'dpAskName'; askLine = make('p', 'daskline'); askLine.id = 'dpAskLine';
+    var ab = make('div', 'daskbtns'), addIt = btn('ltry glow', 'Add it!', 'dpAddIt'), noThanks = btn('lreplay dnothanks', 'No thanks', 'dpNoThanks');
+    addIt.addEventListener('click', function () { if (D.state !== 'ask') return; pop(); addStart(play.getAttribute('data-asking')); });
+    noThanks.addEventListener('click', function () { if (D.state !== 'ask') return; pop(); decline(play.getAttribute('data-asking')); });
+    ab.appendChild(addIt); ab.appendChild(noThanks);
+    [askPic, askName, askLine, ab].forEach(function (e) { ac.appendChild(e); });
+    askEl.appendChild(ac);
     fin = make('div', 'lfin'); fin.id = 'dpFin';
     finStar = make('span', 'lfstar'); finStar.id = 'dpFinStar'; finStar.innerHTML = STAR_SVG;
     finMsg = make('p', 'lfmsg'); finMsg.id = 'dpFinMsg';
     var again = btn('lagain', 'Play again', 'dpAgain'), toHub = btn('ltohub', 'Back to Draw a Person', 'dpToHub');
-    again.addEventListener('click', function () { pop(); D.kept = []; stageStart(0); });
+    again.addEventListener('click', function () { pop(); if (D.flow === 'build') buildStart(false); else { D.kept = []; stageStart(0); } });
     toHub.addEventListener('click', function () { pop(); hubShow(); });
     fin.appendChild(finStar); fin.appendChild(finMsg); fin.appendChild(again); fin.appendChild(toHub);
-    [sayEl, dots, tabs, pick, row, nextBtn, fin].forEach(function (e) { side.appendChild(e); });
-    play.appendChild(stage); play.appendChild(side);
+    [sayEl, dots, bbox, tabs, pick, row, nextBtn, anotherBtn, fin].forEach(function (e) { side.appendChild(e); });
+    play.appendChild(topEl); play.appendChild(stage); play.appendChild(side); play.appendChild(askEl);
     view.appendChild(dhub); view.appendChild(play);
     input();
     if (window.ResizeObserver) new ResizeObserver(fit).observe(stage);
@@ -514,6 +850,12 @@
         D.inkFree = { color: D.deco.drawColor, w: A.DRAW_WIDTHS[D.deco.drawWidth][1] }; D.ink = [pos(e)];
         return;
       }
+      if (D.state === 'build') {   /* Build your own: his marker, no guides */
+        hush(); clearReset();
+        D.pid = e.pointerId; try { cv.setPointerCapture(e.pointerId); } catch (x) {}
+        D.inkFree = null; D.ink = [pos(e)];
+        return;
+      }
       clearTimeout(D.idle);
       if (D.busy || D.state !== 'draw') return;
       hush(); D.pulse = null; attr('pulse', null);
@@ -532,6 +874,11 @@
       var ink = D.ink, free = D.inkFree; D.ink = null; D.inkFree = null;
       if (!ink) return;
       if (free) { if (!cancel && D.state === 'decorate') { D.free.push({ pts: ink, color: free.color, w: free.w }); attr('free', D.free.length); } return; }
+      if (D.state === 'build') {
+        if (cancel) D.fades.push({ pts: ink, t0: performance.now() });
+        else { var ib = box(ink); D.kept.push({ pts: ink, part: '', stage: 0, src: 'free', dot: Math.max(ib.w, ib.h) < 1.5 }); partsAttr(); }
+        return;
+      }
       if (cancel) { D.fades.push({ pts: ink, t0: performance.now() }); idleArm(); return; }   /* the browser took the touch: let it go quietly */
       stroke(ink);
     }
@@ -544,12 +891,12 @@
     run++;
     timers.forEach(clearTimeout); timers = [];
     D.ink = null; D.inkFree = null; D.pid = null; D.move = null; D.guideFade = null; D.fades = []; D.sparks = []; D.flash = null; D.pulse = null; D.talking = false;
-    if (play) { attr('talk', null); attr('pulse', null); attr('flash', null); }
+    if (play) { attr('talk', null); attr('pulse', null); attr('flash', null); clearReset(); }
     if (window.WW) window.WW.stop();
   }
   function hubShow() {
     halt(); D.state = ''; D.guide = null;
-    play.hidden = true; dhub.hidden = false;
+    play.hidden = true; dhub.hidden = false; askEl.hidden = true;
     if (window.WW) window.WW.prompt('Draw a Person');
   }
   /* say lines, never waiting for them: they show as words too; data-talk is on while they play (his first touch stops them) */
@@ -566,16 +913,24 @@
     play.setAttribute('data-guide', JSON.stringify(D.guide, function (k, v) { return typeof v === 'number' ? Math.round(v * 100) / 100 : v; }));
   }
   function partsAttr() { attr('kept', D.kept.length); attr('parts', D.kept.map(function (s) { return s.part; }).join(' ')); }
-  /* which parts show: draw (dots, Replay, Erase), next (the glowing button to Decorate), decorate (tabs, choices, Replay, All done!), finish */
+  /* which parts show: draw (Skip on top, dots, Replay, Erase), next (the glowing Decorate! and Draw another!), build (the template
+     card, Undo, Clear, I'm done!), ask (the same, under the missing-part card), add (an Add it! step: Erase and No thanks),
+     decorate (tabs, choices, Replay, All done!), finish */
   function layout(mode) {
     attr('mode', mode);
+    var skip = mode === 'draw' && D.flow === 'follow';
+    topEl.hidden = !skip; attr('skip', skip ? '1' : null);
     dots.hidden = mode !== 'draw';
-    row.hidden = !(mode === 'draw' || mode === 'decorate');
-    erase.hidden = mode !== 'draw';
+    row.hidden = !(mode === 'draw' || mode === 'decorate' || mode === 'add');
+    replay.hidden = mode === 'add';
+    erase.hidden = !(mode === 'draw' || mode === 'add');
+    addNo.hidden = mode !== 'add';
     doneBtn.hidden = mode !== 'decorate';
+    bbox.hidden = !(mode === 'build' || mode === 'ask');
     tabs.hidden = pick.hidden = mode !== 'decorate';
-    nextBtn.hidden = mode !== 'next';
+    nextBtn.hidden = anotherBtn.hidden = mode !== 'next';
     fin.hidden = mode !== 'finish';
+    if (mode !== 'ask') { askEl.hidden = true; attr('asking', null); }
   }
 
   /* the step dots, one numbered dot a step, in a colored group for each chapter */
@@ -595,6 +950,7 @@
     dhub.hidden = true; play.hidden = false;
     if (window.WW) window.WW.prompt('Draw a Person');
     D.stage = si; D.kept = si === 0 ? [] : D.kept.filter(function (s) { return s.stage < si; });
+    if (si === 0) { D.flow = 'follow'; attr('flow', 'follow'); attr('missing', null); attr('declined', null); }
     D.guide = null; play.removeAttribute('data-guide');
     attr('stage', si + 1); attr('step', 0); attr('part', 0); attr('miss', 0); attr('nudges', 0); attr('star', null); attr('chapter', null); attr('fingers', null); attr('done', null);
     partsAttr();
@@ -625,7 +981,10 @@
     var p = STAGES[D.stage].steps[D.step].parts[k];
     D.part = k; D.miss = 0; attr('part', k); attr('miss', 0); attr('fingers', null);
     D.flash = null; attr('flash', null);
-    D.guide = p[1](); showGuide();
+    D.guide = p[1]();
+    /* an Add it! fingers step: the fingers he already drew on that hand count (each takes the nearest finger) */
+    if (D.flow === 'build' && D.guide.type === 'fingers') D.kept.forEach(function (s) { if (s.part === p[0]) { var i = claimFinger(D.guide, s.pts, true); if (i >= 0) D.guide.f[i].done = true; } });
+    showGuide();
     setState('draw'); setBusy(false);
     if (lines) say(lines);
     idleArm();
@@ -654,7 +1013,7 @@
     else ok = check(g, ink);
     if (ok) {
       var id = st.parts[k][0], b = box(ink);
-      D.kept.push({ pts: ink, part: id, stage: D.stage, dot: g.type === 'dot' });
+      D.kept.push({ pts: ink, part: id, stage: D.stage, dot: g.type === 'dot', src: 'guided' });
       partsAttr();
       pop();
       if (fi >= 0) {
@@ -664,7 +1023,12 @@
         if (left) { showGuide(); idleArm(); return; }   /* stay: the next finger */
       } else sparkle((b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2);
       D.guideFade = { g: g, t0: performance.now() };
-      /* straight on: the next part, or the next step */
+      /* straight on: the next part, or the next step (Add it!: the next part it runs, else the next missing part) */
+      if (D.flow === 'build') {
+        var rest = D.addParts.filter(function (j) { return j > k; });
+        if (rest.length) partStart(rest[0], r, null); else askNext(r);
+        return;
+      }
       if (k + 1 < st.parts.length) partStart(k + 1, r, null); else stepStart(D.step + 1, r);
       return;
     }
@@ -682,6 +1046,12 @@
   function eraseStep() {
     var ids = STAGES[D.stage].steps[D.step].parts.map(function (p) { return p[0]; });
     halt(); var r = run;
+    if (D.flow === 'build') {   /* an Add it! step: only the lines drawn in this step go; his own drawing stays */
+      D.kept.splice(D.addFrom); partsAttr();
+      D.nudges = 0; attr('nudges', 0);
+      partStart(D.addParts[0], r, [STEPS[D.step].say]);
+      return;
+    }
     D.kept = D.kept.filter(function (s) { return s.stage !== D.stage || ids.indexOf(s.part) < 0; });
     partsAttr();
     D.nudges = 0; attr('nudges', 0);
@@ -706,6 +1076,154 @@
     nextBtn.textContent = st.next;
     layout('next'); setState('finish' + (D.stage + 1)); setBusy(false);
     say(st.end);
+  }
+
+  /* ---------- Build your own ---------- */
+  /* a blank page (or, from Skip, the lines he drew so far), the template card small, and his marker */
+  function buildStart(carry) {
+    halt();
+    D.flow = 'build'; attr('flow', 'build');
+    dhub.hidden = true; play.hidden = false;
+    if (window.WW) window.WW.prompt('Draw a Person');
+    D.stage = 0; D.kept = carry ? D.kept.filter(function (s) { return s.stage === 0; }) : [];
+    D.kept.forEach(function (s) { if (!s.src) s.src = 'guided'; });
+    D.declined = {}; D.asked = false; D.addParts = []; D.found = null;
+    D.guide = null; play.removeAttribute('data-guide');
+    ['step', 'part', 'miss', 'nudges', 'star', 'chapter', 'fingers', 'done', 'missing', 'declined', 'asking'].forEach(function (k) { attr(k, null); });
+    attr('stage', 1); partsAttr(); refBig(false);
+    layout('build'); setState('build'); setBusy(false);
+    fit(); loopOn();
+    say([L.own]);
+  }
+  function refBig(on) {
+    refBtn.classList.toggle('big', on); refBtn.setAttribute('aria-pressed', on ? 'true' : 'false'); attr('ref', on ? 'big' : null);
+  }
+  function clearReset() {
+    if (!bClear) return;
+    clearTimeout(D.clearArm); D.clearArm = 0;
+    bClear.textContent = 'Clear'; bClear.classList.remove('armed'); attr('clear', null);
+  }
+  /* find the parts: his own lines get the part they look like (a line through his body that is both arms becomes two lines) */
+  function relabel() {
+    var res = detect(D.kept.map(function (s) { return { pts: s.pts, part: s.src === 'free' ? '' : s.part }; })), out = [];
+    D.kept.forEach(function (s, i) {
+      if (s.src !== 'free') { out.push(s); return; }
+      var sp = res.split[i];
+      if (sp) {
+        out.push({ pts: s.pts.slice(0, sp.m + 1), part: sp.a, stage: 0, src: 'free' });
+        out.push({ pts: s.pts.slice(sp.m), part: sp.b, stage: 0, src: 'free' });
+        return;
+      }
+      if (res.rev[i]) s.pts.reverse();
+      s.part = res.labels[i]; out.push(s);
+    });
+    D.kept = out; D.found = res; partsAttr();
+    attr('missing', res.missing.join(' ') || null);
+    return res;
+  }
+  /* I'm done!: everything there goes straight to Decorate; else the missing parts, one at a time */
+  function iDone() {
+    halt(); clearReset();
+    D.declined = {}; D.asked = false;
+    var res = relabel();
+    attr('found', res.missing.join(' ') || 'all');
+    askNext(run);
+  }
+  function askNext(r) {
+    if (r !== run) return;
+    var res = relabel(), next = res.missing.filter(function (id) { return !D.declined[id]; })[0];
+    if (!next) { stageStart(1); return; }
+    askShow(next);
+  }
+  /* the card: the template with only that part highlighted, its name, its line; Add it! and No thanks */
+  function askShow(id) {
+    var st = STEPS[stepOf(id)];
+    halt();
+    D.guide = null; play.removeAttribute('data-guide');
+    layout('ask'); setState('ask'); setBusy(false);
+    attr('asking', id);
+    askPic.innerHTML = templateSVG(id, 'The stick person, with the ' + st.name.toLowerCase() + ' shown');
+    askName.textContent = st.name; askLine.textContent = st.say;
+    askEl.hidden = false;
+    say(D.asked ? [st.say] : [L.almost, st.say]);
+    D.asked = true;
+  }
+  /* Add it!: that part's guided step, only the sides still missing, placed from his own head, body and arms */
+  function addStart(id) {
+    var si = stepOf(id), st = STEPS[si], miss = (D.found && D.found.sub[id]) || st.parts.map(function (p) { return p[0]; });
+    halt(); var r = run;
+    D.step = si; D.nudges = 0; attr('step', si + 1); attr('nudges', 0); attr('chapter', null);
+    D.addParts = []; st.parts.forEach(function (p, k) { if (miss.indexOf(p[0]) >= 0) D.addParts.push(k); });
+    if (!D.addParts.length) D.addParts = [0];
+    D.addFrom = D.kept.length;
+    layout('add');
+    sayEl.textContent = st.say;
+    partStart(D.addParts[0], r, null);
+  }
+  /* No thanks (on the card, or during its step): never asked again. Anything he drew stays */
+  function decline(id) {
+    halt();
+    D.declined[id] = true; attr('declined', Object.keys(D.declined).join(' '));
+    askNext(run);
+  }
+
+  /* ---------- the template: the teacher's stick person at the guides' own places (as if he had drawn nothing yet) ---------- */
+  var TPL = null;
+  function tplParts() {
+    if (TPL) return TPL;
+    var keep = D.kept; D.kept = [];
+    try { TPL = STEPS.map(function (st) { return { id: st.id, gs: st.parts.map(function (p) { return p[1](); }) }; }); } finally { D.kept = keep; }
+    return TPL;
+  }
+  function f1(v) { return (Math.round(v * 10) / 10).toString(); }
+  function gPath(g) {
+    if (g.type === 'fingers') return g.f.map(function (f) { return 'M' + f1(f.a[0]) + ' ' + f1(f.a[1]) + ' L' + f1(f.b[0]) + ' ' + f1(f.b[1]); }).join(' ');
+    var p = guidePts(g); return 'M' + p.map(function (q) { return f1(q[0]) + ' ' + f1(q[1]); }).join(' L') + (g.type === 'loop' ? ' Z' : '');
+  }
+  function gPoints(g) { return g.type === 'fingers' ? [].concat.apply([], g.f.map(function (f) { return [f.a, f.b]; })) : guidePts(g); }
+  /* how: 'all' every part in his marker; 'hi' the same with one step highlighted (a pulsing yellow outline under it, the part
+     itself darker); 'follow': the face drawn, the body as a dotted guide with its start dot and arrow, the rest not yet */
+  function personParts(how, hi, extra) {
+    var under = '', lines = '', pts = [];
+    tplParts().forEach(function (st) {
+      var on = st.id === hi, d = '', dots = '', col = on ? INK : LINE, face = ['head', 'eyes', 'nose', 'smile', 'ears'].indexOf(st.id) >= 0;
+      if (how === 'follow' && !face && st.id !== 'body') return;
+      st.gs.forEach(function (g) {
+        pts = pts.concat(gPoints(g));
+        if (g.type === 'dot') dots += '<circle cx="' + f1(g.at[0]) + '" cy="' + f1(g.at[1]) + '" r="1.9" fill="' + col + '"/>';
+        else d += gPath(g) + ' ';
+      });
+      if (how === 'follow' && st.id === 'body') {
+        var g = st.gs[0], gp = guidePts(g), s0 = gp[0], s1 = gp[Math.floor(gp.length * 0.3)], s2 = gp[Math.floor(gp.length * 0.3) + 1];
+        var ang = Math.atan2(s2[1] - s1[1], s2[0] - s1[0]) * 180 / Math.PI;
+        lines += '<path d="' + d + '" fill="none" stroke="' + GUIDE + '" stroke-width="1.7" stroke-linecap="round" stroke-dasharray="0.01 3.1"/>' +
+          '<path d="M2.75 0 L-1.65 -2.5 L-1.65 2.5 Z" transform="translate(' + f1(s1[0]) + ' ' + f1(s1[1]) + ') rotate(' + f1(ang) + ')" fill="#fff" stroke="rgba(0,0,0,.35)" stroke-width="0.55"/>' +
+          '<circle cx="' + f1(s0[0]) + '" cy="' + f1(s0[1]) + '" r="2.8" fill="' + GREEN + '" stroke="#fff" stroke-width="1"/>';
+        return;
+      }
+      if (on) under = '<g class="dhi">' + (d ? '<path d="' + d + '" fill="none" stroke="#ffc533" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>' : '') +
+        dots.replace(/r="1.9" fill="[^"]*"/g, 'r="5.2" fill="#ffd640" stroke="#e8413a" stroke-width="1.1"') + '</g>';
+      lines += '<g data-part="' + st.id + '"' + (on ? ' class="on"' : '') + '>' + (d ? '<path d="' + d + '" fill="none" stroke="' + col + '" stroke-width="' + (on ? 2.3 : 1.9) + '" stroke-linecap="round" stroke-linejoin="round"/>' : '') + dots + '</g>';
+    });
+    if (extra) pts = pts.concat(extra);
+    var b = box(pts), pad = 4;
+    return { svg: under + lines, vb: f1(b.x0 - pad) + ' ' + f1(b.y0 - pad) + ' ' + f1(b.w + 2 * pad) + ' ' + f1(b.h + 2 * pad) };
+  }
+  function templateSVG(hi, label) {
+    var p = personParts('hi', hi);
+    return '<svg viewBox="' + p.vb + '" role="img" aria-label="' + label + '">' + p.svg + '</svg>';
+  }
+  /* the two cards: Follow along (a face drawn, the body as a dotted guide) and Build your own (the whole person, and a crayon) */
+  function followSVG() {
+    var p = personParts('follow', null, [[20, 2], [80, 92]]);
+    return '<svg viewBox="' + p.vb + '" role="img" aria-label="A stick person with a dotted guide to follow">' + p.svg + '</svg>';
+  }
+  function buildSVG() {
+    var p = personParts('all', null, [[86, 96]]);
+    var crayon = '<g transform="translate(78 80) rotate(-35)"><rect x="-3.2" y="-16" width="6.4" height="16" rx="1" fill="' + LINE + '" stroke="' + INK + '" stroke-width="0.9"/>' +
+      '<rect x="-3.2" y="-11" width="6.4" height="4" fill="#fff" opacity="0.55"/><path d="M-3.2 0 L0 6 L3.2 0 Z" fill="#f2d3a8" stroke="' + INK + '" stroke-width="0.9" stroke-linejoin="round"/>' +
+      '<path d="M-1.1 4 L0 6 L1.1 4 Z" fill="' + LINE + '"/></g>';
+    return '<svg viewBox="' + p.vb + '" role="img" aria-label="A stick person drawn with a crayon">' + p.svg + crayon + '</svg>';
   }
 
   /* ---------- Decorate: tap to dress him, or draw on him in the Draw tab ---------- */
@@ -801,7 +1319,7 @@
     id: 'draw-person', title: 'Draw a Person', stars: STARS,
     pic: function () { return A.personSVG('A stick person waving'); },
     start: function (v) { build(v); hubShow(); },
-    stop: function () { halt(); if (D) { D.state = ''; D.guide = null; } },
+    stop: function () { halt(); if (D) { D.state = ''; D.guide = null; } if (askEl) askEl.hidden = true; },
     /* Back: a stage goes to the Draw a Person hub (true); from there, back to New Lessons (false) */
     back: function () { if (play && !play.hidden) { hubShow(); return true; } halt(); return false; }
   });

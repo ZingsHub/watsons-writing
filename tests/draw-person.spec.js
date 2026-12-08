@@ -108,6 +108,67 @@ async function toDecorate(page, shape) {
 }
 const lsDump = (page) => page.evaluate(() => { const o = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); o[k] = localStorage.getItem(k); } return o; });
 const SKEY = 'ww_p_p1_stars_draw-person';
+// ---------- Build your own: a whole stick person drawn freely, as strokes in drawing units ----------
+// o: head [cx, cy, rx, ry]; body [rx, ry]; armAt: where the arms leave the body (0 top .. 1 bottom); armUp: degrees above level;
+// armLen; legLen; wob: wobbly lines; inward: arms and legs drawn from the hand / foot in to the body; cw: loops the other way round;
+// oneArm / oneLeg: both arms (both legs) as one line through the body; drop: part names left out
+function person(o) {
+  o = Object.assign({ head: [50, 17, 10, 12], body: [11, 14], armAt: 0.2, armUp: 35, armLen: 17, legLen: 22, wob: false }, o || {});
+  const [hx, hy, hrx, hry] = o.head, [brx, bry] = o.body, bx = hx, by = hy + hry + 1 + bry, W = o.wob;
+  const jig = (pts) => W ? pts.map((p, i) => [p[0] + Math.sin(i * 1.7) * 0.5, p[1] + Math.cos(i * 1.3) * 0.5]) : pts;
+  const loop = (cx, cy, rx, ry, from) => { const out = []; for (let i = 0; i <= 42; i++) { const a = (from || -Math.PI / 2) + (o.cw ? 1 : -1) * 2 * Math.PI * i / 40, w = 1 + (W ? 0.07 * Math.sin(i * 0.9) : 0); out.push([cx + rx * w * Math.cos(a), cy + ry * w * Math.sin(a)]); } return jig(out); };
+  const curve = (a, c, b) => { const out = []; for (let i = 0; i <= 16; i++) out.push(quad(a, c, b, i / 16)); return jig(out); };
+  const line = (a, b, n) => jig(seg(a, b, n || 14));
+  const on = (cx, cy, rx, ry, t) => [cx + rx * Math.cos(t), cy + ry * Math.sin(t)];
+  const P = [];
+  const add = (name, pts) => { if (!(o.drop || []).includes(name)) P.push({ name, pts }); };
+  add('head', loop(hx, hy, hrx, hry));
+  add('eyes', [[hx - 0.38 * hrx, hy - 0.15 * hry]]); add('eyes', [[hx + 0.38 * hrx, hy - 0.15 * hry]]);
+  add('nose', [[hx, hy + 0.15 * hry]]);
+  add('smile', curve([hx - 0.45 * hrx, hy + 0.35 * hry], [hx, hy + 0.8 * hry], [hx + 0.45 * hrx, hy + 0.35 * hry]));
+  for (const s of [-1, 1]) {
+    const th = s < 0 ? Math.PI + 0.15 : -0.15, a = on(hx, hy, hrx, hry, th - s * 0.4), b = on(hx, hy, hrx, hry, th + s * 0.4), m = on(hx, hy, hrx, hry, th);
+    const apex = [m[0] + s * 4.5, m[1]];
+    add('ears', curve(a, [(4 * apex[0] - a[0] - b[0]) / 2, (4 * apex[1] - a[1] - b[1]) / 2], b));
+  }
+  add('body', loop(bx, by, brx, bry, o.cw ? 0.3 : undefined));
+  const armS = {}, armE = {}, legS = {}, legE = {};
+  for (const s of [-1, 1]) {
+    const phi = Math.acos(1 - 2 * o.armAt), st = [bx + s * brx * Math.sin(phi), by - bry * Math.cos(phi)], t = o.armUp * Math.PI / 180;
+    armS[s] = st; armE[s] = [st[0] + s * o.armLen * Math.cos(t), st[1] - o.armLen * Math.sin(t)];
+    const lp = Math.PI - 0.4; legS[s] = [bx + s * brx * Math.sin(lp), by - bry * Math.cos(lp)]; legE[s] = [legS[s][0] + s * 7, legS[s][1] + o.legLen];
+  }
+  if (o.oneArm) add('arms', jig(seg(armE[-1], armS[-1], 10).concat(seg(armS[-1], armS[1], 10).slice(1), seg(armS[1], armE[1], 10).slice(1))));
+  else for (const s of [-1, 1]) add('arms', o.inward ? line(armE[s], armS[s]) : line(armS[s], armE[s]));
+  if (o.oneLeg) add('legs', jig(seg(legE[-1], [bx, by + bry - 1], 12).concat(seg([bx, by + bry - 1], legE[1], 12).slice(1))));
+  else for (const s of [-1, 1]) add('legs', o.inward ? line(legE[s], legS[s]) : line(legS[s], legE[s]));
+  for (const s of [-1, 1]) {
+    const u = [armE[s][0] - armS[s][0], armE[s][1] - armS[s][1]], ul = Math.hypot(u[0], u[1]), c = [armE[s][0] + u[0] / ul * 4, armE[s][1] + u[1] / ul * 4];
+    add('hands', loop(c[0], c[1], 4.5, 4.5));
+    const base = Math.atan2(u[1], u[0]);
+    for (let i = -2; i <= 2; i++) { const t = base + i * 30 * Math.PI / 180; add('fingers', line([c[0] + Math.cos(t) * 5.5, c[1] + Math.sin(t) * 5.5], [c[0] + Math.cos(t) * 12, c[1] + Math.sin(t) * 12], 6)); }
+    add('feet', loop(legE[s][0] + s * 3.5, legE[s][1] + 2.5, 6, 3.5));
+  }
+  return P.map((p) => p.pts);
+}
+async function toBuild(page) {
+  await page.locator('#lHub [data-lesson="draw-person"]').click();
+  await page.locator('#dpHub [data-activity="build"]').click();
+  await expect(dp(page)).toHaveAttribute('data-state', 'build');
+  await expect(dp(page)).toHaveAttribute('data-flow', 'build');
+}
+async function drawAll(page, strokes) {
+  const before = await kept(page);
+  for (const s of strokes) await stroke(page, s);
+  await expect(dp(page)).toHaveAttribute('data-kept', String(before + strokes.length));
+}
+// I'm done!: gives what was missing ('all' when nothing)
+async function done(page) {
+  await page.locator('#dpIDone').click();
+  await expect(dp(page)).toHaveAttribute('data-found', /./);
+  return dp(page).getAttribute('data-found');
+}
+
 // the color at a point of the drawing (in drawing units), after the next frames are drawn
 async function rgbAt(page, x, y) {
   return page.locator('#dpCanvas').evaluate(async (cv, p) => {
@@ -139,8 +200,16 @@ test('Draw a Person: the third card on the hub opens its own page; a big square 
   await expect(card.locator('svg')).toHaveAttribute('aria-label', 'A stick person waving');
   await card.click();
   await expect(page.locator('#prompt')).toHaveText('Draw a Person');
-  await expect(page.locator('#dpHub .lcard')).toHaveCount(1);
-  await expect(page.locator('#dpHub [data-activity="draw"] b')).toHaveText('Draw a Person');
+  // the Draw a Person page: two big cards, each with a small picture
+  await expect(page.locator('#dpHub .lcard')).toHaveCount(2);
+  await expect(page.locator('#dpHub [data-activity="draw"] b')).toHaveText('Follow along');
+  await expect(page.locator('#dpHub [data-activity="build"] b')).toHaveText('Build your own');
+  await expect(page.locator('#dpHub [data-activity="draw"] svg')).toHaveAttribute('aria-label', 'A stick person with a dotted guide to follow');
+  await expect(page.locator('#dpHub [data-activity="build"] svg')).toHaveAttribute('aria-label', 'A stick person drawn with a crayon');
+  for (const a of ['draw', 'build']) {
+    const b = await page.locator('#dpHub [data-activity="' + a + '"]').boundingBox();
+    expect(b.height).toBeGreaterThanOrEqual(64); expect(b.width).toBeGreaterThanOrEqual(64);
+  }
   await page.locator('#dpHub [data-activity="draw"]').click();
   // the first guide is there at once, with both lines: no intro to wait through
   await expect(page.locator('#dpSay')).toHaveText("Let's draw a stick person! First, the head. Draw a circle.");
@@ -869,4 +938,308 @@ test('Reset progress clears the draw-person stars of the child playing; the shar
   await expect(page.locator('#gDone')).toBeVisible();
   await expect.poll(() => page.evaluate((k) => localStorage.getItem(k), SKEY)).toBe(null);
   expect(await page.evaluate(() => localStorage.getItem('ww_p_p2_stars_draw-person'))).toBe(S);
+});
+
+// ---------- part B: Skip, Draw another!, Build your own and the missing parts ----------
+test('Skip is there while he follows the guided stick person and takes his lines to Build your own; nothing else changes', async ({ page }) => {
+  test.setTimeout(120000);
+  await setup(page);
+  const before = await lsDump(page);
+  await toDraw(page);
+  await expect(page.locator('#dpSkip')).toBeVisible();
+  const sb = await page.locator('#dpSkip').boundingBox(), cb = await page.locator('#dpCanvas').boundingBox();
+  expect(sb.height).toBeGreaterThanOrEqual(64); expect(sb.width).toBeGreaterThanOrEqual(64);
+  expect(sb.y).toBeLessThan(cb.y + cb.height / 2);   // up at the top
+  await toStep(page, 6);   // the face is drawn: head, eyes, nose, smile, ears
+  await expect(dp(page)).toHaveAttribute('data-kept', '7');
+  await page.locator('#dpSkip').click();
+  await expect(dp(page)).toHaveAttribute('data-flow', 'build');
+  await expect(dp(page)).toHaveAttribute('data-state', 'build');
+  await expect(dp(page)).toHaveAttribute('data-kept', '7');
+  await expect(dp(page)).toHaveAttribute('data-parts', 'head eyeL eyeR nose smile earL earR');
+  await expect(dp(page)).not.toHaveAttribute('data-guide', /./);
+  await expect(page.locator('#dpSkip')).toBeHidden();
+  await expect(page.locator('#dpSay')).toHaveText('Now draw your own stick person!');
+  // his lines are still on the page
+  expect(await count(page, '#2f74d0', [30, 0, 70, 35])).toBeGreaterThan(100);
+  // he draws the rest his own way (the face is already there): straight on to Decorate
+  await drawAll(page, person({ drop: ['head', 'eyes', 'nose', 'smile', 'ears'], wob: true }));
+  expect(await done(page)).toBe('all');
+  await expect(dp(page)).toHaveAttribute('data-state', 'decorate');
+  await expect(dp(page)).toHaveAttribute('data-stage', '2');
+  expect(await lsDump(page)).toEqual(before);
+});
+
+test('the end of Follow along: Decorate! and Draw another!; his finished Follow along person is found complete when drawn freely', async ({ page }) => {
+  test.setTimeout(120000);
+  await setup(page);
+  await toDraw(page);
+  // record every line he draws while following along (every one passes)
+  await page.locator('#dpCanvas').evaluate((cv) => {
+    const at = (e) => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * 100, (e.clientY - r.top) / r.width * 100]; };
+    window.__dpRec = [];
+    cv.addEventListener('pointerdown', (e) => { if (e.isPrimary) window.__dpRec.push([at(e)]); });
+    cv.addEventListener('pointermove', (e) => { if (e.isPrimary) window.__dpRec[window.__dpRec.length - 1].push(at(e)); });
+  });
+  await stage1(page);
+  const rec = await page.evaluate(() => window.__dpRec);
+  expect(rec.length).toBe(26);
+  await expect(page.locator('#dpSkip')).toBeHidden();
+  await expect(page.locator('#dpNext')).toHaveText('Decorate!');
+  await expect(page.locator('#dpAnother')).toHaveText('Draw another!');
+  await expect(page.locator('#dpNext')).toHaveClass(/glow/); await expect(page.locator('#dpAnother')).toHaveClass(/glow/);
+  for (const id of ['#dpNext', '#dpAnother']) expect((await page.locator(id).boundingBox()).height).toBeGreaterThanOrEqual(64);
+  // Draw another!: Build your own on a blank page
+  await page.locator('#dpAnother').click();
+  await expect(dp(page)).toHaveAttribute('data-state', 'build');
+  await expect(dp(page)).toHaveAttribute('data-kept', '0');
+  expect(await count(page, '#2f74d0')).toBe(0);
+  // the same 26 lines, drawn freely (the taps as taps): nothing missing
+  await drawAll(page, rec);
+  expect(await done(page)).toBe('all');
+  await expect(dp(page)).toHaveAttribute('data-state', 'decorate');
+});
+
+test('Build your own: a blank page, no guides, no start dots, no prompts, no idle hints; Undo; Clear asks twice; the template card grows and shrinks beside the drawing', async ({ page }) => {
+  test.setTimeout(90000);
+  await setup(page, { clock: true });
+  const before = await lsDump(page);
+  await toBuild(page);
+  await expect(page.locator('#dpSay')).toHaveText('Now draw your own stick person!');
+  await expect(dp(page)).toHaveAttribute('data-kept', '0');
+  for (const id of ['#dpSkip', '#dpDots', '#dpReplay', '#dpErase', '#dpTabs']) await expect(page.locator(id)).toBeHidden();
+  for (const id of ['#dpRef', '#dpBUndo', '#dpBClear', '#dpIDone', '#topBack']) {
+    await expect(page.locator(id)).toBeVisible();
+    const b = await page.locator(id).boundingBox();
+    expect(b.width).toBeGreaterThanOrEqual(64); expect(b.height >= 64 || id === '#topBack').toBe(true);
+  }
+  await expect(page.locator('#dpIDone')).toHaveText("I'm done!");
+  // drawing: his marker only; the page stays blank apart from his lines
+  expect(await count(page, '#2f9a43')).toBe(0);   // no green start dot
+  const P = person();
+  await drawAll(page, P.slice(0, 3));
+  await expect(dp(page)).not.toHaveAttribute('data-guide', /./);
+  expect(await count(page, '#9a958c')).toBe(0);   // no dotted guide
+  expect(await count(page, '#2f9a43')).toBe(0);
+  // left alone for a long time: no hints, no pulse, no words
+  await page.clock.runFor(30000);
+  await expect(dp(page)).not.toHaveAttribute('data-nudges', /./);
+  await expect(dp(page)).not.toHaveAttribute('data-pulse', /./);
+  await expect(page.locator('#dpSay')).toHaveText('Now draw your own stick person!');
+  await expect(page.locator('#dpAsk')).toBeHidden();
+  // Undo: the last line goes
+  await page.locator('#dpBUndo').click();
+  await expect(dp(page)).toHaveAttribute('data-kept', '2');
+  // Clear: the first tap asks, and goes back to normal after 3 seconds
+  await page.locator('#dpBClear').click();
+  await expect(page.locator('#dpBClear')).toHaveText('Tap again to clear');
+  await expect(dp(page)).toHaveAttribute('data-kept', '2');
+  await page.clock.runFor(3100);
+  await expect(page.locator('#dpBClear')).toHaveText('Clear');
+  await expect(dp(page)).toHaveAttribute('data-kept', '2');
+  // two taps: cleared
+  await page.locator('#dpBClear').click();
+  await page.locator('#dpBClear').click();
+  await expect(dp(page)).toHaveAttribute('data-kept', '0');
+  await expect(page.locator('#dpBClear')).toHaveText('Clear');
+  expect(await count(page, '#2f74d0')).toBe(0);
+  // the template card: small, tap bigger, tap smaller; never over the drawing; the drawing stays a square
+  const overlap = (a, b) => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+  const small = await page.locator('#dpRef').boundingBox();
+  expect(overlap(small, await page.locator('#dpCanvas').boundingBox())).toBe(false);
+  await expect(page.locator('#dpRef svg')).toHaveAttribute('aria-label', /stick person to copy/);
+  await page.locator('#dpRef').click();
+  await expect(dp(page)).toHaveAttribute('data-ref', 'big');
+  await expect(page.locator('#dpRef')).toHaveAttribute('aria-pressed', 'true');
+  const big = await page.locator('#dpRef').boundingBox();
+  expect(big.height).toBeGreaterThan(small.height * 1.4);
+  await page.waitForTimeout(100);
+  expect(overlap(big, await page.locator('#dpCanvas').boundingBox())).toBe(false);
+  await page.locator('#dpRef').click();
+  await expect(dp(page)).not.toHaveAttribute('data-ref', /./);
+  // a tap on the template never draws
+  await expect(dp(page)).toHaveAttribute('data-kept', '0');
+  // upright on a tablet and on a phone, too
+  for (const vp of [{ width: 768, height: 1024 }, { width: 400, height: 780 }]) {
+    await page.setViewportSize(vp);
+    await page.waitForTimeout(150);
+    for (const on of [false, true]) {
+      if (on) await page.locator('#dpRef').click();
+      await page.waitForTimeout(150);
+      const r = await page.locator('#dpRef').boundingBox(), c = await page.locator('#dpCanvas').boundingBox();
+      expect(overlap(r, c)).toBe(false);
+      expect(r.y + r.height <= vp.height && c.y + c.height <= vp.height).toBe(true);
+      for (const id of ['#dpBUndo', '#dpBClear', '#dpIDone']) { const b = await page.locator(id).boundingBox(); expect(b.height).toBeGreaterThanOrEqual(64); expect(b.y + b.height).toBeLessThanOrEqual(vp.height); }
+    }
+    await page.locator('#dpRef').click();
+  }
+  expect(await lsDump(page)).toEqual(before);
+});
+
+test('finding the parts: a whole stick person drawn many ways is complete (round and tall heads, small and big bodies, wobbly lines, arms from different places, lines drawn either way)', async ({ page }) => {
+  test.setTimeout(150000);
+  await setup(page);
+  await toBuild(page);
+  const ways = [
+    {},
+    { head: [50, 17, 11, 11], body: [8, 10.5], wob: true },
+    { head: [50, 18, 9, 14], body: [14, 17], armAt: 0.45, armUp: 0, legLen: 18 },
+    { head: [50, 12, 6.5, 7.8], body: [15, 18], armAt: 0.06, armUp: 60, wob: true },
+    { head: [52, 16, 12, 13], body: [12, 15], inward: true, cw: true, armUp: -25 },
+    { body: [12, 15], oneArm: true, oneLeg: true, wob: true },
+    { head: [46, 16, 13, 14], body: [10, 12], armAt: 0.3, armUp: 15, armLen: 12, legLen: 16 }
+  ];
+  for (const [i, w] of ways.entries()) {
+    await drawAll(page, person(w));
+    expect(await done(page), 'way ' + i).toBe('all');
+    await expect(dp(page)).toHaveAttribute('data-state', 'decorate');
+    // Decorate uses his own lines: two eyes, a head and a body
+    for (const p of ['head', 'body', 'eyeL', 'eyeR', 'armL', 'armR', 'legL', 'legR']) expect((await dp(page).getAttribute('data-parts')).split(' ')).toContain(p);
+    await page.locator('#topBack').click();
+    await page.locator('#dpHub [data-activity="build"]').click();
+    await expect(dp(page)).toHaveAttribute('data-state', 'build');
+  }
+});
+
+test('finding the parts: missing exactly one part asks for exactly that part; a blank page asks for the head; scribbles never break it', async ({ page }) => {
+  test.setTimeout(150000);
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await setup(page);
+  await toBuild(page);
+  const again = async () => { await page.locator('#topBack').click(); await page.locator('#dpHub [data-activity="build"]').click(); await expect(dp(page)).toHaveAttribute('data-state', 'build'); };
+  for (const [drop, want] of [['nose', 'nose'], ['ears', 'ears'], ['fingers', 'fingers'], ['feet', 'feet'], ['smile', 'smile'], ['eyes', 'eyes'], ['hands', 'hands'], ['legs', 'legs'], ['arms', 'arms']]) {
+    await drawAll(page, person({ drop: [drop], wob: true }));
+    expect(await done(page), 'no ' + drop).toBe(want);
+    await expect(dp(page)).toHaveAttribute('data-state', 'ask');
+    await expect(dp(page)).toHaveAttribute('data-asking', want);
+    await again();
+  }
+  // a blank page: the head first
+  expect(await done(page)).toBe('head body');
+  await expect(dp(page)).toHaveAttribute('data-asking', 'head');
+  await again();
+  // random scribbles (a fixed seed): never an error, always a card or Decorate
+  let seed = 7; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  for (let k = 0; k < 4; k++) {
+    const S = [];
+    for (let j = 0; j < 14 + k * 6; j++) { const n = 1 + Math.floor(rnd() * 30), s = []; let x = rnd() * 100, y = rnd() * 100; for (let q = 0; q < n; q++) { x = Math.max(0, Math.min(100, x + (rnd() - 0.5) * 14)); y = Math.max(0, Math.min(100, y + (rnd() - 0.5) * 14)); s.push([x, y]); } S.push(s); }
+    await drawAll(page, S);
+    await done(page);
+    await expect(dp(page)).toHaveAttribute('data-state', /^(ask|decorate)$/);
+    await again();
+  }
+  expect(errors).toEqual([]);
+});
+
+test('the missing-part card: the template with only that part highlighted; Add it! runs its guided step and goes on; No thanks never asks again; one star', async ({ page }) => {
+  test.setTimeout(150000);
+  await setup(page);
+  const before = await lsDump(page);
+  await toBuild(page);
+  // no nose, no ears, no feet
+  await drawAll(page, person({ drop: ['nose', 'ears', 'feet'], head: [48, 18, 11, 12.5], wob: true }));
+  expect(await done(page)).toBe('nose ears feet');
+  await expect(page.locator('#dpAsk')).toBeVisible();
+  await expect(dp(page)).toHaveAttribute('data-asking', 'nose');
+  await expect(page.locator('#dpAskName')).toHaveText('Nose');
+  await expect(page.locator('#dpAskLine')).toHaveText('Now the nose. Tap one dot.');
+  await expect(page.locator('#dpSay')).toHaveText("Almost done! Let's add one more thing. Now the nose. Tap one dot.");
+  await expect(page.locator('#dpAsk svg [data-part]')).toHaveCount(11);
+  await expect(page.locator('#dpAsk svg .on')).toHaveCount(1);
+  await expect(page.locator('#dpAsk svg .on')).toHaveAttribute('data-part', 'nose');
+  await expect(page.locator('#dpAsk svg .dhi')).toHaveCount(1);
+  for (const id of ['#dpAddIt', '#dpNoThanks']) { const b = await page.locator(id).boundingBox(); expect(b.height).toBeGreaterThanOrEqual(64); expect(b.width).toBeGreaterThanOrEqual(64); }
+  // the card is over the page: the drawing can't be drawn on
+  await stroke(page, seg([10, 90], [30, 95]));
+  await expect(dp(page)).toHaveAttribute('data-state', 'ask');
+  // Add it!: the nose's guided step, on his own head
+  await page.locator('#dpAddIt').click();
+  await expect(page.locator('#dpAsk')).toBeHidden();
+  await ready(page);
+  await expect(dp(page)).toHaveAttribute('data-mode', 'add');
+  await expect(page.locator('#dpSkip')).toBeHidden();
+  let g = await guide(page);
+  expect(g.type).toBe('dot');
+  expect(Math.abs(g.at[0] - 48)).toBeLessThan(1.5); expect(Math.abs(g.at[1] - (18 + 0.15 * 12.5))).toBeLessThan(2);
+  expect(await count(page, '#2f9a43')).toBeGreaterThan(5);   // the green start dot is back for the guided step
+  await pass(page);
+  // straight on to the next missing part; no "Almost done!" this time
+  await expect(dp(page)).toHaveAttribute('data-asking', 'ears');
+  await expect(page.locator('#dpSay')).toHaveText('Now the ears. Draw a little curve on each side.');
+  await expect(page.locator('#dpAsk svg .on')).toHaveAttribute('data-part', 'ears');
+  // No thanks: skipped for good
+  await page.locator('#dpNoThanks').click();
+  await expect(dp(page)).toHaveAttribute('data-asking', 'feet');
+  await expect(dp(page)).toHaveAttribute('data-declined', 'ears');
+  // Add it! for the feet: both feet at the ends of his legs; Erase starts only this step over
+  await page.locator('#dpAddIt').click();
+  await ready(page);
+  g = await guide(page);
+  expect(g.type).toBe('loop');
+  const k0 = await kept(page);
+  await pass(page);
+  await expect(dp(page)).toHaveAttribute('data-kept', String(k0 + 1));
+  await page.locator('#dpErase').click();
+  await ready(page);
+  await expect(dp(page)).toHaveAttribute('data-kept', String(k0));
+  await pass(page); await pass(page);
+  // nothing else is missing (the ears are never asked again): Decorate, then the Finish and one star
+  await expect(dp(page)).toHaveAttribute('data-state', 'decorate');
+  await expect(page.locator('#dpSay')).toHaveText('Time to decorate! Pick a color for the shirt.');
+  await page.locator('#dpPick [data-shirt]').first().click();
+  await page.locator('#dpDone').click();
+  await expect(dp(page)).toHaveAttribute('data-state', 'finish');
+  await expect(dp(page)).toHaveAttribute('data-star', '1');
+  const after = await lsDump(page);
+  expect(JSON.parse(after[SKEY])).toEqual({ day: '2026-06-15', today: 1, total: 1 });
+  delete after[SKEY]; delete after.ty_stars;
+  const b2 = Object.assign({}, before); delete b2.ty_stars;
+  expect(after).toEqual(b2);
+  // Play again: a new blank Build your own
+  await page.locator('#dpAgain').click();
+  await expect(dp(page)).toHaveAttribute('data-state', 'build');
+  await expect(dp(page)).toHaveAttribute('data-kept', '0');
+});
+
+test('both card buttons always work: No thanks to everything on a blank page reaches Decorate; No thanks during a step too; a whole Build your own run earns a star like Follow along', async ({ page }) => {
+  test.setTimeout(150000);
+  await setup(page);
+  const before = await lsDump(page);
+  await toBuild(page);
+  // a blank page, No thanks every time: head and body, and nothing that needs them
+  await done(page);
+  const asked = [];
+  for (let i = 0; i < 12; i++) {
+    const s = await dp(page).getAttribute('data-state');
+    if (s === 'decorate') break;
+    asked.push(await dp(page).getAttribute('data-asking'));
+    await page.locator('#dpNoThanks').click();
+  }
+  expect(asked).toEqual(['head', 'body']);
+  await expect(dp(page)).toHaveAttribute('data-state', 'decorate');
+  // Back, then a person without fingers: Add it!, then No thanks during its step
+  await page.locator('#topBack').click();
+  await page.locator('#dpHub [data-activity="build"]').click();
+  await drawAll(page, person({ drop: ['fingers'] }));
+  expect(await done(page)).toBe('fingers');
+  await page.locator('#dpAddIt').click();
+  await ready(page);
+  expect((await guide(page)).type).toBe('fingers');
+  await expect(page.locator('#dpAddNo')).toBeVisible();
+  expect((await page.locator('#dpAddNo').boundingBox()).height).toBeGreaterThanOrEqual(64);
+  await page.locator('#dpAddNo').click();
+  await expect(dp(page)).toHaveAttribute('data-state', 'decorate');
+  await page.locator('#dpDone').click();
+  await expect(dp(page)).toHaveAttribute('data-star', '1');
+  // a whole run with nothing missing: one more star
+  await page.locator('#dpAgain').click();
+  await drawAll(page, person({ wob: true }));
+  expect(await done(page)).toBe('all');
+  await page.locator('#dpDone').click();
+  await expect(dp(page)).toHaveAttribute('data-star', '1');
+  expect(JSON.parse((await lsDump(page))[SKEY])).toEqual({ day: '2026-06-15', today: 2, total: 2 });
+  const after = await lsDump(page); delete after[SKEY]; delete after.ty_stars;
+  const b2 = Object.assign({}, before); delete b2.ty_stars;
+  expect(after).toEqual(b2);
 });

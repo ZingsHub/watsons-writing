@@ -18,6 +18,11 @@ Pick a dress.   (device voice; Decorate: the Dress tab opens)
 Draw anything you like!   (device voice; Decorate: the Draw tab opens)
 (Already recorded, used by Decorate and the Finish, nothing to record: "Time to decorate!", "Pick a color for the shirt.", "Pick a skin color.", "Pick some hair.", "Pick a hat.", "All done!", "What a great drawing!" and "You earned a star!". Decorate now comes straight after the stick person and dresses the stick person he drew.)
 
+NEEDED: DRAW A PERSON (BUILD YOUR OWN)
+Now draw your own stick person!   (device voice; Build your own starts, from its card, Skip or Draw another!)
+Almost done! Let's add one more thing.   (device voice; after "I'm done!", before the first missing part only)
+(Already recorded, nothing to record: each missing part uses its own step line from Follow along, for example "Now the nose. Tap one dot." and "Now the ears. Draw a little curve on each side.")
+
 NEEDED: LETTER E
 None. The lowercase e is now written line first ("Start with the green line." + "Slide", then "Now the brown line." + "Hook Around"); every one of those pieces is already recorded.
 

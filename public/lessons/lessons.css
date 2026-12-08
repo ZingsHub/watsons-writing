@@ -218,3 +218,62 @@
   .rin { transition: none; }
   .rbinwrap { transition: none; }
 }
+/* Draw a Person, part B: the page's two cards (Follow along, Build your own), a little smaller so both fit */
+#dpHub .lcard .lpic svg { height: min(32vh, 250px); }
+/* the play area in named parts: Skip on top while he follows the guided stick person (above the side panel on a wide screen,
+   above the drawing upright); the missing-part card covers the whole play area */
+.lplay.dplay { position: relative; grid-template-rows: auto minmax(0, 1fr); grid-template-areas: "stage top" "stage side"; }
+.lplay.dplay:not([data-skip]) { grid-template-rows: minmax(0, 1fr); grid-template-areas: "stage side"; }
+.lplay.dplay > .dstage { grid-area: stage; }
+.lplay.dplay > .lside { grid-area: side; }
+.lplay.dplay > .dtop { grid-area: top; display: flex; justify-content: flex-end; }
+.lplay.dplay .dskip { min-height: 64px; min-width: 132px; padding: 4px 24px; font-size: 24px; background: #fff; }
+.lplay.dplay .ltry { min-height: 64px; }
+/* Build your own: the template card to copy (tap: bigger), Undo and Clear, and the big I'm done! */
+.dbuild { display: flex; flex-direction: column; gap: 10px; min-height: 0; }
+.lplay.dplay .dref { display: block; width: 100%; height: 170px; padding: 6px; background: #fff; border: 3px solid var(--ink); border-radius: 16px; box-shadow: 0 4px 0 var(--ink); }
+.lplay.dplay .dref.big { height: 340px; }
+.dref svg { display: block; width: 100%; height: 100%; pointer-events: none; }
+.dbcol { display: flex; flex-direction: column; gap: 10px; }
+.lplay.dplay .ddone2 { width: 100%; }
+.lplay.dplay .dbacts .derase.armed { background: #ff9eb8; font-size: 18px; line-height: 1.1; }
+/* the missing-part card */
+.dask { position: absolute; inset: 0; z-index: 5; display: flex; align-items: center; justify-content: center; padding: 12px; background: rgba(42, 33, 24, 0.35); border-radius: 18px; }
+.daskcard { width: min(100%, 520px); max-height: 100%; overflow-y: auto; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 14px; background: var(--paper); border: 4px solid var(--ink); border-radius: 22px; box-shadow: 0 6px 0 var(--ink); }
+.daskpic { width: 100%; height: min(38vh, 320px); flex: none; padding: 6px; background: #fff; border: 3px solid var(--ink); border-radius: 16px; }
+.daskpic svg { display: block; width: 100%; height: 100%; }
+.daskname { font-family: var(--display); font-size: 42px; font-weight: 700; line-height: 1; }
+.daskline { margin: 0; font-family: var(--display); font-size: 22px; font-weight: 600; line-height: 1.2; text-align: center; }
+.daskbtns { display: flex; gap: 10px; width: 100%; }
+.lplay.dplay .daskbtns .btn { flex: 1; min-height: 72px; }
+.lplay.dplay .daskbtns .ltry { flex: 1.4; font-size: 28px; }
+.lplay.dplay .dnothanks { font-size: 22px; background: #fff; }
+.dhi { animation: dhipulse 1.1s ease-in-out infinite; }
+@keyframes dhipulse { 50% { opacity: 0.5; } }
+@media (orientation: portrait) and (max-width: 1100px) {
+  .lplay.dplay { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; grid-template-areas: "top" "stage" "side"; }
+  .lplay.dplay:not([data-skip]) { grid-template-rows: minmax(0, 1fr) auto; grid-template-areas: "stage" "side"; }
+  .dbuild { flex-direction: row; align-items: stretch; }
+  .lplay.dplay .dref { width: 150px; height: 160px; flex: none; }
+  .lplay.dplay .dref.big { width: 270px; height: 290px; }
+  .dbcol { flex: 1; justify-content: center; }
+}
+@media (max-width: 700px) and (orientation: portrait) {
+  #dpHub .lcard .lpic svg { height: min(24vh, 190px); }
+  .lplay.dplay .dskip { min-width: 110px; font-size: 21px; }
+  .lplay.dplay .dref { width: 104px; height: 124px; }
+  .lplay.dplay .dref.big { width: 170px; height: 210px; }
+  .daskpic { height: 30vh; }
+  .daskname { font-size: 32px; }
+  .daskline { font-size: 19px; }
+  .lplay.dplay .daskbtns .ltry { font-size: 24px; }
+  .lplay.dplay .dnothanks { font-size: 19px; }
+}
+@media (orientation: landscape) and (max-height: 560px) {
+  #dpHub .lcard .lpic svg { height: 40vh; }
+  .lplay.dplay .dref { height: 92px; }
+  .lplay.dplay .dref.big { height: 180px; }
+  .daskpic { height: 32vh; }
+  .daskname { font-size: 28px; }
+}
+@media (prefers-reduced-motion: reduce) { .dhi { animation: none; } }
