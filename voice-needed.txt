@@ -2,78 +2,13 @@ NEEDED NOW (already used in the app)
 One exact line per row, written exactly as the app looks it up (uppercase letters and punctuation matter). All are heard by the child.
 (device voice) = said by the device voice until recorded; (silent) = says nothing until recorded.
 
-NEEDED: UPPERCASE WORDING
-Let's write an uppercase   (device voice: until recorded, every uppercase letter's spoken intro is said by the device voice instead of her clips. A piece: said before her letter clip, e.g. "Let's write an uppercase" + "A", and before "Start with the green line." + the stroke name or "Your turn!". Learn to write, the "watch me" demo, Writing Quiz questions and idle reminders, Write my name level 1. Replaces the recorded "Let's write a capital", clip 069)
+None right now. Every line the app speaks has a recording (takes 29 to 32 added the last ones: "Let's write an uppercase", "You wrote your name!", the My Farm shop names, the map and area lines, "Honk honk!" and "Time to pick!").
 
 NEEDED: LETTER E
 None. The lowercase e is now written line first ("Start with the green line." + "Slide", then "Now the brown line." + "Hook Around"); every one of those pieces is already recorded.
 
 NEEDED: M AND N
 None. The new order uses only lines that are already recorded: M is "Start with the green line." + "Tall Down", "Now the brown line." + "Slant", "Now the red line." + "Slant", "Now the pink line." + "Tall Down"; N is "Start with the green line." + "Tall Down", "Now the brown line." + "Slant", "Now the red line." + "Tall Down".
-
-Write my name: finished:
-You wrote your name!   (device voice; after the name is spelled with her letter clips (once recorded, it moves to between the cheers))
-
-My Farm: shop, outfits:
-Top hat   (silent; pig)
-Glasses   (silent; pig)
-Sunglasses   (silent; pig)
-Bow tie   (silent; pig)
-Scarf   (silent; pig)
-Tutu   (silent; pig)
-Cape   (silent; pig)
-Gold   (silent; pig)
-Mint   (silent; pig)
-Spots   (silent; pig)
-Stripes   (silent; pig)
-Sparkles   (silent; pig)
-Saddle blanket   (silent; horse)
-White   (silent; horse)
-Ponytail   (silent; horse)
-Curls   (silent; horse)
-Mohawk   (silent; horse)
-Rainbow tail   (silent; chicken)
-
-My Farm: shop, Barnyard items:
-Puddle   (silent; preview, buying, tapping one he owns)
-Mud slide   (silent; preview, buying, tapping one he owns)
-Jump   (silent; preview, buying, tapping one he owns)
-Apples   (silent; preview, buying, tapping one he owns)
-Nest   (silent; preview, buying, tapping one he owns)
-Trough   (silent; preview, buying, tapping one he owns)
-Bell   (silent; preview, buying, tapping one he owns)
-Big trough   (silent; preview, buying, tapping one he owns)
-Clover meadow   (silent; preview, buying, tapping one he owns)
-Yarn   (silent; preview, buying, tapping one he owns)
-Sheep shed   (silent; preview, buying, tapping one he owns)
-Boat   (silent; preview, buying, tapping one he owns)
-Duck house   (silent; preview, buying, tapping one he owns)
-Rock hill   (silent; preview, buying, tapping one he owns)
-Tire   (silent; preview, buying, tapping one he owns)
-Seesaw   (silent; preview, buying, tapping one he owns)
-
-My Farm: shop and Tractor Shed:
-Little car   (silent; preview, buying, choosing it in the shed)
-Pickup truck   (silent; preview, buying, choosing it in the shed)
-Combine   (silent; preview, buying, choosing it in the shed)
-Tractor   (silent; choosing the tractor in the shed)
-Honk honk!   (silent; tapping the vehicle)
-
-My Farm: shop and Farmhouse:
-Flag   (silent; preview, buying, switching it on or off)
-Mailbox   (silent; preview, buying, switching it on or off)
-Porch swing   (silent; preview, buying, switching it on or off)
-
-My Farm: map and shop tabs:
-Barnyard   (silent; tapping the area on the map)
-Tractor Shed   (silent; tapping the area on the map)
-Farmhouse and Garden   (silent; tapping the area on the map)
-
-My Farm: map:
-A new place to explore!   (silent; after unlocking an area (after "You got it!"))
-
-My Farm: Farmhouse and Garden:
-Time to pick!   (silent; a vegetable is ready to pick)
 
 Grown-ups only: none (grown-up screens never speak).
 
