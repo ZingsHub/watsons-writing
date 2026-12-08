@@ -1,14 +1,15 @@
-/* New Lessons: Draw a Person (the third lesson). Its own small hub, then three stages and a finish:
+/* New Lessons: Draw a Person (the third lesson). Its own small hub, then two stages and a finish:
    Stage 1 the teacher's stick person in 11 steps and 3 chapters (Face: head, eyes, nose, smile, ears; Upper body: body,
-   arms, hands, fingers; Legs and feet); Stage 2 a box-body person on a new page; Stage 3 Decorate (shirt, skin, hair, hat:
-   tap to dress, no drawing); Finish with a star (1 per run, 3 a day).
+   arms, hands, fingers; Legs and feet); Stage 2 Decorate, on the stick person he drew (shirt, skin, hair, hat, glasses and
+   dress stickers, and a Draw tab for drawing anything on top); Finish with a star (1 per run, 3 a day).
    Loaded as its own file (never inline), after draw-person-art.js: it adds its card to the New Lessons hub with
    WWLessons.register and talks to the app only through window.WW (say, stop, prompt, pop). Stars go through the hub's
    shared helper (WWLessons.stars: ww_p_<id>_stars_draw-person, on this device only). The drawing is never saved or sent.
 
    How it works: the drawing area is a square canvas in its own units, 100 x 100 (0,0 top left), so every check works at
    every screen size. Each step shows the part to draw as a gray dotted guide with a green start dot and arrows (the look of
-   the letter guides). A "ghost" pen draws the guide once while the voice line plays; then he draws. His lines stay.
+   the letter guides), and he can draw at once: nothing makes him wait. The step's line is said, and his first touch stops it.
+   A line that passes stays, with a quick sparkle, and the next guide appears straight away.
    The checks are forgiving on purpose (letter grading is NOT used here): every number is in TUNE below. */
 (function () {
   'use strict';
@@ -20,16 +21,12 @@
     lineStart: 0.12,       /* a line must start this near the guide's start dot OR its end dot (either direction is fine) */
     lineCover: 0.60,       /* ... and cover at least this much of the guide's length */
     lineNear: 0.10,        /* ... and stay this near the guide line, on average */
-    loopOverlap: 0.60,     /* a circle, oval or box: its box overlaps the guide's box by this much (of the smaller box) */
+    loopOverlap: 0.60,     /* a circle or oval: its box overlaps the guide's box by this much (of the smaller box) */
     loopSize: [0.4, 2.6],  /* ... and is between these times the guide's size (not a dot, not the whole page) */
     circleRatio: [0.6, 1.6],   /* circle (head, hands): width / height */
-    ovalRatio: [0.4, 2.5],     /* oval (feet): width / height */
+    ovalRatio: [0.4, 2.5],     /* oval (body, feet): width / height */
     loopClose: 0.20,       /* closed: the end comes back this near the start (of the loop's own size) ... */
     loopCloseMin: 0.03,    /* ... but never less than this (of the area), so a small hand circle is not too strict */
-    boxRatio: [0.35, 1.3], /* box body: width / height */
-    boxCorners: 3,         /* ... with at least this many corners (a circle has none) */
-    boxCornerAngle: 55,    /* ... a corner: the line turns more than this many degrees */
-    boxAutoAcceptMisses: 3,    /* ... the 3rd miss on the box is taken anyway (the ghost shows the box once), so he never gets stuck */
     smileEnd: 0.12,        /* a smile starts or ends this near one of the guide's ends */
     smileSpan: 0.50,       /* ... is at least this wide (of the guide's width) */
     smileBow: 0.10,        /* ... and bows down in the middle at least this much (of its own width) */
@@ -42,15 +39,16 @@
     fingerNear: 0.08,      /* ... one end this near his hand circle ... */
     fingerAngle: 45,       /* ... pointing away from the hand within this many degrees of a finger not drawn yet (it takes the nearest) */
     fingerMissLenient: 3,  /* after this many misses on one hand, any short line from near the hand is a finger (never stuck) */
-    idleMs: 8000,          /* nothing drawn for this long: the ghost draws again and "Start at the dot." */
+    idleMs: 8000,          /* nothing drawn for this long: the start dot pulses bigger and "Start at the dot." */
     idleMax: 3,            /* ... at most this many times per step */
-    missGhost: 2,          /* after this many misses on one part, the ghost draws it again */
-    ghostMs: 1000,         /* the ghost: this long, plus ghostMsPerUnit for each unit of length (slow on purpose) */
-    ghostMsPerUnit: 30,
-    ghostMsCalm: 600       /* with reduced motion: a quick ghost */
+    pulseMs: 1600,         /* ... the pulse lasts this long */
+    missFlash: 2,          /* after this many misses on one part, the dotted guide shows brighter and thicker for a moment */
+    flashMs: 1200,
+    sparkMs: 300,          /* the little sparkle when a line passes */
+    endMs: 900             /* the celebration at the end of a stage and at the Finish (a tap skips it) */
   };
 
-  /* ---------- the lines, exactly as recorded (each its own clip). "Nice!" and "Good job!" are not recorded: a pass is silent ---------- */
+  /* ---------- the lines, exactly as recorded (each its own clip). A pass is silent ---------- */
   var L = {
     intro1: "Let's draw a stick person!", head: 'First, the head. Draw a circle.', eyes: 'Tap two dots for the eyes.',
     nose: 'Now the nose. Tap one dot.', smile: 'Draw a smile.', ears: 'Now the ears. Draw a little curve on each side.',
@@ -58,30 +56,28 @@
     hands: 'Now the hands. Draw a little circle for each hand.', fingers: 'Now the fingers. Draw five little lines on each hand.',
     legs: 'Last, the legs. Draw a line for each leg.', feet: 'Now the feet. Draw a little oval for each foot.',
     done1: 'You drew a stick person!', hooray: 'Hooray! You did it!', miss: "Nice try! Let's try again.", dot: 'Start at the dot.',
-    intro2: "Now let's draw a person with a box body!", box: 'Next, the body. Draw a box.', done2: 'You drew a box body person!',
     deco: 'Time to decorate!', shirt: 'Pick a color for the shirt.', skin: 'Pick a skin color.', hair: 'Pick some hair.', hat: 'Pick a hat.',
+    glasses: 'Pick some glasses.', dress: 'Pick a dress.', draw: 'Draw anything you like!',
     allDone: 'All done!', great: 'What a great drawing!', star: 'You earned a star!'
   };
   var STARS = 'draw-person';
   var STAR_SVG = '<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50,6 L62,36 L94,38 L69,58 L78,90 L50,72 L22,90 L31,58 L6,38 L38,36 Z" fill="#ffc533" stroke="#2a2118" stroke-width="5" stroke-linejoin="round"/></svg>';
 
   /* ---------- the person, in drawing units ---------- */
-  var HEAD1 = { cx: 50, cy: 17, rx: 10, ry: 12 };   /* Stage 1: a big oval head, a little taller than wide */
-  var HEAD3 = { cx: 50, cy: 23, r: 11 }, BOX3 = { x0: 38, y0: 36, x1: 62, y1: 66 };   /* Stage 2: lower, so a hat still fits on top */
-  var BODY = { rx: 11, ry: 14 };   /* Stage 1: the egg-shaped body under his head */
+  var HEAD1 = { cx: 50, cy: 17, rx: 10, ry: 12 };   /* a big oval head, a little taller than wide */
+  var BODY = { rx: 11, ry: 14 };   /* the egg-shaped body under his head */
   var HAND_R = 4.5, EAR_OUT = 4.5, EAR_SPAN = 0.4, ARM_LEN = 17, ARM_UP = 35, LEG_LEN = 24, FING = [1, 7.5], FING_SPREAD = 30;
-  var INK = '#2a2118', LINE = '#2f74d0', GREEN = '#2f9a43', GUIDE = '#9a958c', SPARK = '#ffc533';
+  var INK = '#2a2118', LINE = '#2f74d0', GREEN = '#2f9a43', GUIDE = '#9a958c', GUIDE_HI = '#5f5a52', SPARK = '#ffc533';
   var LW = 2.8;            /* his marker line, in units */
 
-  /* where his own lines are, for the guides that follow them */
+  /* where his own lines are, for the guides (and the stickers) that follow them */
   function kept(id) { for (var i = 0; i < D.kept.length; i++) if (D.kept[i].part === id) return D.kept[i].pts; return null; }
   function box(pts) { var b = { x0: 1e9, y0: 1e9, x1: -1e9, y1: -1e9 }; pts.forEach(function (p) { b.x0 = Math.min(b.x0, p[0]); b.y0 = Math.min(b.y0, p[1]); b.x1 = Math.max(b.x1, p[0]); b.y1 = Math.max(b.y1, p[1]); }); b.w = b.x1 - b.x0; b.h = b.y1 - b.y0; return b; }
   function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
   function ell(e) { return guidePts({ type: 'loop', cx: e.cx, cy: e.cy, rx: e.rx, ry: e.ry }); }
-  /* his head and body as an oval (the box round what he drew), and their outlines (his own line, else the guide's) */
+  /* his head and body as an oval (the box round what he drew), and their outlines (his own line, else the template's) */
   function myHead() {
-    var p = kept('head');
-    if (!p) return D.stage === 0 ? HEAD1 : { cx: HEAD3.cx, cy: HEAD3.cy, rx: HEAD3.r, ry: HEAD3.r };
+    var p = kept('head'); if (!p) return HEAD1;
     var b = box(p); return { cx: (b.x0 + b.x1) / 2, cy: (b.y0 + b.y1) / 2, rx: clamp(b.w / 2, 5, 22), ry: clamp(b.h / 2, 5, 22) };
   }
   function bodyGuide() {
@@ -103,7 +99,7 @@
     var a = p[0], b = p[p.length - 1]; return dist(a, from) > dist(b, from) ? b : a;
   }
   function unit(a, b) { var d = dist(a, b) || 1; return [(b[0] - a[0]) / d, (b[1] - a[1]) / d]; }
-  /* Stage 1: every guide follows what he drew: the ears on his head, the arms on his body, the fingers on his hands */
+  /* every guide follows what he drew: the ears on his head, the arms on his body, the fingers on his hands */
   function eye(side) { var h = myHead(); return { type: 'dot', at: [h.cx + side * 0.38 * h.rx, h.cy - 0.15 * h.ry] }; }
   function nose() { var h = myHead(); return { type: 'dot', at: [h.cx, h.cy + 0.15 * h.ry] }; }
   function smile() { var h = myHead(); return { type: 'smile', a: [h.cx - 0.45 * h.rx, h.cy + 0.35 * h.ry], c: [h.cx, h.cy + 0.8 * h.ry], b: [h.cx + 0.45 * h.rx, h.cy + 0.35 * h.ry] }; }
@@ -146,23 +142,12 @@
     var b = myBody(), e = farEnd(id, [b.cx, b.cy], leg(side).b);
     return { type: 'loop', oval: true, cx: clamp(e[0] + side * 3.5, 8, 92), cy: clamp(e[1] + 2.5, 6, 94), rx: 6, ry: 3.5 };
   }
-  /* Stage 2: the arms come from the sides of HIS box, the legs from its bottom */
-  function myBox() { var p = kept('box'), b = p && box(p); return b && b.w >= 6 && b.h >= 6 ? b : BOX3; }
-  function boxArm(side) {
-    var b = myBox(), x = side < 0 ? b.x0 : b.x1, y = b.y0 + 0.22 * (b.y1 - b.y0);
-    return { type: 'line', a: [x, y], b: [clamp(x + side * 18, 4, 96), clamp(y + 14, 4, 96)] };
-  }
-  function boxLeg(side) {
-    var b = myBox(), x = side < 0 ? b.x0 + 0.3 * (b.x1 - b.x0) : b.x1 - 0.3 * (b.x1 - b.x0);
-    return { type: 'line', a: [x, b.y1], b: [clamp(x + side * 6, 4, 96), clamp(b.y1 + 24, 4, 96)] };
-  }
 
-  /* a stage: its first line, its steps (each: the line said at its start, and its parts [id, guide, line said before that part]),
-     the finish lines and move, and the glowing button to the next stage. fresh: a new page. decorate: dress-up, no drawing.
-     chapters: the colored groups of the step dots (ch: a step's chapter); between chapters he hops, with no words and no button */
+  /* a stage: its first line, its steps (each: the line said at its start, and its parts [id, guide]), the finish lines and move,
+     and the glowing button to the next stage. decorate: dress-up on his stick person. chapters: the colored groups of the step dots */
   function both(f, idL, idR) { return [[idL, function () { return f(-1); }], [idR, function () { return f(1); }]]; }
   var STAGES = [
-    { intro: L.intro1, end: [L.done1, L.hooray], move: 'wavehop', next: 'Box body person!', chapters: ['Face', 'Upper body', 'Legs and feet'], steps: [
+    { intro: L.intro1, end: [L.done1, L.hooray], move: 'wavehop', next: 'Decorate!', chapters: ['Face', 'Upper body', 'Legs and feet'], steps: [
       { ch: 0, say: L.head, parts: [['head', function () { return { type: 'loop', cx: HEAD1.cx, cy: HEAD1.cy, rx: HEAD1.rx, ry: HEAD1.ry }; }]] },
       { ch: 0, say: L.eyes, parts: both(eye, 'eyeL', 'eyeR') },
       { ch: 0, say: L.nose, parts: [['nose', nose]] },
@@ -175,30 +160,18 @@
       { ch: 2, say: L.legs, parts: both(leg, 'legL', 'legR') },
       { ch: 2, say: L.feet, parts: [['footL', function () { return foot('legL', -1); }], ['footR', function () { return foot('legR', 1); }]] }
     ] },
-    { fresh: true, intro: L.intro2, end: [L.done2, L.hooray], move: 'hop', next: 'Decorate!', steps: [
-      { say: L.head, parts: [['head', function () { return { type: 'loop', cx: HEAD3.cx, cy: HEAD3.cy, rx: HEAD3.r, ry: HEAD3.r }; }]] },
-      { say: L.box, parts: [['box', function () { return { type: 'box', x0: BOX3.x0, y0: BOX3.y0, x1: BOX3.x1, y1: BOX3.y1 }; }]] },
-      { say: L.arms, parts: [['armL', function () { return boxArm(-1); }], ['armR', function () { return boxArm(1); }]] },
-      { say: L.legs, parts: [['legL', function () { return boxLeg(-1); }], ['legR', function () { return boxLeg(1); }]] },
-      { say: L.eyes, parts: [['eyeL', function () { return eye(-1); }], ['eyeR', function () { return eye(1); }], ['smile', smile, L.smile]] }
-    ] },
     { decorate: true, intro: L.deco }
   ];
-  var TABS = [['shirt', 'Shirt', L.shirt], ['skin', 'Skin', L.skin], ['hair', 'Hair', L.hair], ['hat', 'Hat', L.hat]];
+  var TABS = [['shirt', 'Shirt', L.shirt], ['skin', 'Skin', L.skin], ['hair', 'Hair', L.hair], ['hat', 'Hat', L.hat],
+    ['glasses', 'Glasses', L.glasses], ['dress', 'Dress', L.dress], ['draw', 'Draw', L.draw]];
 
-  /* a guide's path, as points (lines and smiles from start to end; loops start at the top and go round to the left; a box
-     starts at its top left corner and goes down the left side) */
+  /* a guide's path, as points (lines, smiles and ears from start to end; loops start at the top and go round to the left) */
   function quad(a, c, b, t) { var u = 1 - t; return [u * u * a[0] + 2 * u * t * c[0] + t * t * b[0], u * u * a[1] + 2 * u * t * c[1] + t * t * b[1]]; }
   function guidePts(g) {
     var out = [], i, n;
     if (g.type === 'line') { n = 24; for (i = 0; i <= n; i++) out.push([g.a[0] + (g.b[0] - g.a[0]) * i / n, g.a[1] + (g.b[1] - g.a[1]) * i / n]); }
     else if (g.type === 'smile' || g.type === 'ear') { n = 24; for (i = 0; i <= n; i++) out.push(quad(g.a, g.c, g.b, i / n)); }
     else if (g.type === 'loop') { n = 48; for (i = 0; i <= n; i++) { var t = -Math.PI / 2 - 2 * Math.PI * i / n; out.push([g.cx + g.rx * Math.cos(t), g.cy + g.ry * Math.sin(t)]); } }
-    else if (g.type === 'box') {
-      var C = [[g.x0, g.y0], [g.x0, g.y1], [g.x1, g.y1], [g.x1, g.y0], [g.x0, g.y0]];
-      for (i = 0; i < 4; i++) for (n = 0; n < 12; n++) out.push([C[i][0] + (C[i + 1][0] - C[i][0]) * n / 12, C[i][1] + (C[i + 1][1] - C[i][1]) * n / 12]);
-      out.push(C[4].slice());
-    }
     else out.push(g.at.slice());
     return out;
   }
@@ -265,48 +238,6 @@
     if (plen(s) < 1.8 * size) return false;   /* it goes round, not just across */
     return closed(s, size) && overlaps(b, g.cx - g.rx, g.cy - g.ry, g.cx + g.rx, g.cy + g.ry);
   }
-  /* corners: the line evened out (48 points the same distance apart, lightly smoothed), then each place it turns sharply */
-  function resample(s, n) {
-    var total = plen(s), step = total / n, out = [s[0].slice()], acc = 0, i;
-    if (!total) return out;
-    for (i = 1; i < s.length; i++) {
-      var a = s[i - 1], b = s[i], d = dist(a, b);
-      while (acc + d >= step && out.length < n + 1) { var t = (step - acc) / d; a = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]; out.push(a); d = dist(a, b); acc = 0; }
-      acc += d;
-    }
-    if (out.length < n + 1) out.push(s[s.length - 1].slice());
-    return out;
-  }
-  function corners(s, isClosed) {
-    var r = resample(s, 48), k = 2, i, n = r.length, sm = r.map(function (p, j) {
-      if (j === 0 || j === n - 1) return p;
-      return [(r[j - 1][0] + p[0] + r[j + 1][0]) / 3, (r[j - 1][1] + p[1] + r[j + 1][1]) / 3];
-    });
-    function turn(p0, p1, p2) {
-      var ax = p1[0] - p0[0], ay = p1[1] - p0[1], bx = p2[0] - p1[0], by = p2[1] - p1[1], la = Math.hypot(ax, ay), lb = Math.hypot(bx, by);
-      if (!la || !lb) return 0;
-      return Math.acos(clamp((ax * bx + ay * by) / (la * lb), -1, 1)) * 180 / Math.PI;
-    }
-    var count = 0, inCorner = false, gap = 0, first = -1, last = -1;
-    for (i = k; i < n - k; i++) {
-      if (turn(sm[i - k], sm[i], sm[i + k]) > TUNE.boxCornerAngle) { if (!inCorner) count++; inCorner = true; gap = 0; if (first < 0) first = i; last = i; }
-      else { gap++; if (gap >= 2) inCorner = false; }
-    }
-    /* a closed box started at a corner: that corner is where the ends meet */
-    if (isClosed && n > 2 * k + 1 && (first < 0 || first > k + 2) && (last < 0 || last < n - k - 3) && turn(sm[n - 1 - k], sm[0], sm[k]) > TUNE.boxCornerAngle) count++;
-    return count;
-  }
-  function checkBox(g, s) {
-    if (s.length < 4) return false;
-    var b = box(s), size = Math.max(b.w, b.h), gs = Math.max(g.x1 - g.x0, g.y1 - g.y0);
-    if (size < 2 || b.h <= 0) return false;
-    var ratio = b.w / b.h;
-    if (ratio < TUNE.boxRatio[0] || ratio > TUNE.boxRatio[1]) return false;
-    if (size < TUNE.loopSize[0] * gs || size > TUNE.loopSize[1] * gs) return false;
-    if (plen(s) < 1.8 * size) return false;
-    var shut = closed(s, size);
-    return shut && overlaps(b, g.x0, g.y0, g.x1, g.y1) && corners(s, shut) >= TUNE.boxCorners;
-  }
   function checkSmile(g, s) {
     if (s.length < 3) return false;
     var e0 = s[0], e1 = s[s.length - 1];
@@ -353,16 +284,21 @@
     return best;
   }
   function check(g, s) {
-    return g.type === 'line' ? checkLine(g, s) : g.type === 'loop' ? checkLoop(g, s) : g.type === 'box' ? checkBox(g, s) : g.type === 'smile' ? checkSmile(g, s) : g.type === 'ear' ? checkEar(g, s) : dotHit(g, s);
+    return g.type === 'line' ? checkLine(g, s) : g.type === 'loop' ? checkLoop(g, s) : g.type === 'smile' ? checkSmile(g, s) : g.type === 'ear' ? checkEar(g, s) : dotHit(g, s);
   }
 
   /* ---------- state ---------- */
   var view = null, dhub, play, stage, card, cv, ctx, sayEl, dots, row, replay, erase, doneBtn, nextBtn, tabs, pick, fin, finStar, finMsg;
   var run = 0, timers = [], raf = 0, cssSize = 0, dpr = 1, dotEls = [];
-  function decoNew() { return { shirt: '', skin: '', hair: 'none', hairColor: A.HAIR_COLORS[1][1], hat: 'none', tab: 'shirt' }; }
-  /* D: the drawing and where we are. kept: his lines that passed ({ pts, part, stage }); fades: lines that missed; sparks: little bursts;
-     deco: what he chose in Decorate */
-  var D = { kept: [], fades: [], sparks: [], guideFade: null, ink: null, pid: null, stage: 0, step: 0, part: 0, guide: null, ghost: null, busy: true, miss: 0, nudges: 0, idle: 0, move: null, state: '', deco: decoNew() };
+  function decoNew() {
+    return { shirt: '', skin: '', hair: 'none', hairColor: A.HAIR_COLORS[1][1], hat: 'none', glasses: 'none', glassesColor: A.FRAME_COLORS[0][1],
+      dress: 'none', dressColor: A.DRESS_COLORS[7][1], drawColor: A.DRAW_COLORS[0][1], drawWidth: 1, tab: 'shirt' };
+  }
+  /* D: the drawing and where we are. kept: his lines that passed ({ pts, part, stage }); fades: lines that missed; sparks: little
+     bursts; free: his own drawing in Decorate's Draw tab ({ pts, color, w }); deco: what he chose in Decorate; flash, pulse: the
+     guide shown stronger after misses, the start dot pulsing when idle; talking: the step's line is playing */
+  var D = { kept: [], fades: [], sparks: [], free: [], guideFade: null, ink: null, inkFree: null, pid: null, stage: 0, step: 0, part: 0, guide: null,
+    busy: true, miss: 0, nudges: 0, idle: 0, move: null, flash: null, pulse: null, talking: false, state: '', deco: decoNew() };
 
   function later(f, ms) { var t = setTimeout(f, ms); timers.push(t); return t; }
   function reduced() { try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } }
@@ -389,7 +325,7 @@
     var side = make('div', 'lside');
     sayEl = make('p', 'lsay'); sayEl.id = 'dpSay'; sayEl.setAttribute('aria-live', 'polite');
     dots = make('ol', 'ldots'); dots.id = 'dpDots';
-    /* Decorate: four tabs and the choices of the open tab */
+    /* Decorate: the tabs and the choices of the open tab */
     tabs = make('div', 'dtabs'); tabs.id = 'dpTabs'; tabs.setAttribute('role', 'tablist');
     TABS.forEach(function (t) {
       var b = btn('dtab'); b.setAttribute('data-tab', t[0]); b.setAttribute('role', 'tab');
@@ -402,7 +338,7 @@
     row = make('div', 'dbtns');
     replay = btn('lreplay', 'Replay', 'dpReplay'); erase = btn('lreplay derase', 'Erase', 'dpErase'); doneBtn = btn('ddone', 'All done!', 'dpDone');
     replay.addEventListener('click', function () { pop(); stageStart(D.stage); });
-    erase.addEventListener('click', function () { if (D.busy || !D.state) return; pop(); eraseStep(); });
+    erase.addEventListener('click', function () { if (D.busy || D.state !== 'draw') return; pop(); eraseStep(); });
     doneBtn.addEventListener('click', function () { if (D.state !== 'decorate') return; pop(); finish(); });
     row.appendChild(replay); row.appendChild(erase); row.appendChild(doneBtn);
     nextBtn = btn('ltry glow', '', 'dpNext');
@@ -453,46 +389,60 @@
     c.save(); c.translate(p[i][0], p[i][1]); c.rotate(ang); c.scale(0.55, 0.55); c.fillStyle = '#fff'; c.strokeStyle = 'rgba(0,0,0,.35)'; c.lineWidth = 1;
     c.beginPath(); c.moveTo(5, 0); c.lineTo(-3, -4.5); c.lineTo(-3, 4.5); c.closePath(); c.fill(); c.stroke(); c.restore();
   }
-  function guideDraw(c, g, alpha) {
-    c.save(); c.globalAlpha = alpha; c.strokeStyle = GUIDE; c.fillStyle = GUIDE; c.lineWidth = 1.7; c.setLineDash([0.01, 3.1]);
+  /* the dotted guide; strong: brighter and thicker (after misses) */
+  function guideDraw(c, g, alpha, strong) {
+    c.save(); c.globalAlpha = alpha; c.strokeStyle = strong ? GUIDE_HI : GUIDE; c.fillStyle = c.strokeStyle; c.lineWidth = strong ? 2.8 : 1.7; c.setLineDash(strong ? [0.01, 3.6] : [0.01, 3.1]);
     if (g.type === 'dot') { c.beginPath(); c.arc(g.at[0], g.at[1], 3.4, 0, 7); c.stroke(); }
-    else if (g.type === 'fingers') { c.setLineDash([0.01, 2.2]); fingersLeft(g).forEach(function (f) { c.beginPath(); c.moveTo(f.a[0], f.a[1]); c.lineTo(f.b[0], f.b[1]); c.stroke(); }); }
+    else if (g.type === 'fingers') { c.setLineDash(strong ? [0.01, 2.6] : [0.01, 2.2]); fingersLeft(g).forEach(function (f) { c.beginPath(); c.moveTo(f.a[0], f.a[1]); c.lineTo(f.b[0], f.b[1]); c.stroke(); }); }
     else { var p = guidePts(g); c.beginPath(); c.moveTo(p[0][0], p[0][1]); for (var i = 1; i < p.length; i++) c.lineTo(p[i][0], p[i][1]); c.stroke(); }
     c.restore();
   }
-  /* the moves: hop (all of him; amp and hops), wave (his right arm, hand and fingers, round where the arm meets him), or both */
+  /* the moves: a little hop (all of him) and a wave (his right arm, hand and fingers, round where the arm meets him) */
   var WAVES = { armR: 1, handR: 1, fingR: 1 };
   function moveOf(now) {
     var m = D.move; if (!m || reduced()) return null;
     var p = (now - m.t0) / m.ms; if (p >= 1) { D.move = null; return null; }
-    var o = { pivot: m.pivot };
-    if (m.kind !== 'wave') o.dy = -(m.amp || 6) * Math.abs(Math.sin((m.hops || 3) * Math.PI * p)) * (1 - 0.4 * p);
-    if (m.kind === 'wave' || m.kind === 'wavehop') o.rot = -Math.sin(Math.PI * p) * (0.6 + 0.25 * Math.sin(6 * Math.PI * p));
+    var o = { pivot: m.pivot, dy: -4 * Math.abs(Math.sin(2 * Math.PI * p)) * (1 - 0.4 * p) };
+    if (m.kind === 'wavehop') o.rot = -Math.sin(Math.PI * p) * (0.5 + 0.2 * Math.sin(4 * Math.PI * p));
     return o;
   }
-  /* his head, for the stickers: the box round the head he drew */
-  function headFrame() {
-    var p = kept('head'); if (!p) return null;
-    var b = box(p); return { cx: (b.x0 + b.x1) / 2, cy: (b.y0 + b.y1) / 2, rx: Math.max(3, b.w / 2), ry: Math.max(3, b.h / 2) };
+  /* the frames the stickers sit on: his head (hair, hats), his eyes (glasses), his body and legs (shirt, dress) */
+  function headFrame() { var h = myHead(), p = kept('head'), b = p && box(p); return b ? { cx: (b.x0 + b.x1) / 2, cy: (b.y0 + b.y1) / 2, rx: Math.max(3, b.w / 2), ry: Math.max(3, b.h / 2) } : { cx: h.cx, cy: h.cy, rx: h.rx, ry: h.ry }; }
+  function dotAt(id) { var p = kept(id); if (!p) return null; var b = box(p); return [(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2]; }
+  function glassesFrame() {
+    var h = headFrame(), l = dotAt('eyeL'), r = dotAt('eyeR'), d, rot = 0, c;
+    if (l && r && dist(l, r) > 1) {
+      c = [(l[0] + r[0]) / 2, (l[1] + r[1]) / 2]; d = dist(l, r) / 2;
+      rot = clamp(Math.atan2(r[1] - l[1], r[0] - l[0]), -0.5, 0.5); if (l[0] > r[0]) rot = 0;
+    } else { c = [h.cx, h.cy - 0.15 * h.ry]; d = 0.38 * h.rx; }
+    d = clamp(d, 0.25 * h.rx, 0.6 * h.rx);
+    return { cx: c[0], cy: c[1], rx: d, ry: d, rot: rot };
+  }
+  function legLine() {   /* how far down his legs go: [knee, ankle] */
+    var b = myBody(), bot = b.cy + b.ry, end = bot + LEG_LEN;
+    ['legL', 'legR'].forEach(function (id) { var e = farEnd(id, [b.cx, b.cy], null); if (e) end = Math.max(e[1], bot + 6); });
+    return [bot + 0.45 * (end - bot), bot + 0.85 * (end - bot)];
   }
   function draw() {
     if (!ctx || !cssSize) return;
-    var c = ctx, now = performance.now(), k = cssSize / U * dpr, t = now / 1000, dec = STAGES[D.stage] && STAGES[D.stage].decorate ? D.deco : null, f = dec && headFrame();
+    var c = ctx, now = performance.now(), k = cssSize / U * dpr, t = now / 1000, st = STAGES[D.stage];
+    var dec = st && st.decorate ? D.deco : null, f = dec && headFrame();
     c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cv.width, cv.height);
     c.setTransform(k, 0, 0, k, 0, 0);
     c.fillStyle = '#fff'; c.fillRect(0, 0, U, U);
     c.lineCap = 'round'; c.lineJoin = 'round';
-    /* the guide: dotted gray; it fades away when the part is done */
-    if (D.guide && !/^finish/.test(D.state)) guideDraw(c, D.guide, 1);
-    if (D.guideFade) { var gf = 1 - (now - D.guideFade.t0) / 500; if (gf > 0) guideDraw(c, D.guideFade.g, gf); else D.guideFade = null; }
+    /* the guide: dotted gray (stronger for a moment after misses); it fades away when the part is done */
+    var strong = !!(D.flash && now - D.flash < TUNE.flashMs);
+    if (D.guide && D.state === 'draw') guideDraw(c, D.guide, 1, strong);
+    if (D.guideFade) { var gf = 1 - (now - D.guideFade.t0) / 250; if (gf > 0) guideDraw(c, D.guideFade.g, gf); else D.guideFade = null; }
     var mv = moveOf(now); c.save(); if (mv && mv.dy) c.translate(0, mv.dy);
     /* Decorate: hair that hangs behind, then the shirt and skin fill his own loops, behind his lines */
     if (dec) {
       var hair = A.HAIR[dec.hair] || A.HAIR.none;
-      if (f) A.drawSticker(c, hair.back, dec.hairColor, f, 0.9);
-      var bp = kept('box'), hp = kept('head');
-      if (dec.shirt && bp) { c.fillStyle = dec.shirt; trace(c, bp, true); c.fill(); }
-      if (dec.skin && hp) { c.fillStyle = dec.skin; trace(c, hp, true); c.fill(); }
+      A.drawSticker(c, hair.back, dec.hairColor, f, 0.9);
+      var bp = kept('body') || ell(myBody()), hp = kept('head') || ell(myHead());
+      if (dec.shirt) { c.fillStyle = dec.shirt; trace(c, bp, true); c.fill(); }
+      if (dec.skin) { c.fillStyle = dec.skin; trace(c, hp, true); c.fill(); }
     }
     /* his lines */
     D.kept.forEach(function (s) {
@@ -501,52 +451,38 @@
       c.strokeStyle = LINE; c.fillStyle = LINE; c.lineWidth = s.dot ? 3.6 : LW; poly(c, s.pts);
       c.restore();
     });
-    /* Decorate: the hair on top of his head, then the hat */
-    if (dec && f) {
+    /* Decorate: the dress over his body and the top of his legs, the hair on top of his head, the hat, the glasses, then his own drawing */
+    if (dec) {
+      var kn = legLine();
+      A.drawSticker(c, A.dressLayers(dec.dress, myBody(), kn[0], kn[1]), { dress: dec.dressColor }, { cx: 0, cy: 0, rx: 1, ry: 1 }, 0.9);
       A.drawSticker(c, (A.HAIR[dec.hair] || A.HAIR.none).front, dec.hairColor, f, 0.9);
       A.drawSticker(c, A.HATS[dec.hat] || [], dec.hairColor, f, 0.9);
+      var gfr = glassesFrame(); A.drawSticker(c, A.GLASSES[dec.glasses] || [], { frame: dec.glassesColor }, gfr, clamp(0.13 * gfr.rx, 0.28, 0.5));
+      D.free.forEach(function (s) { c.strokeStyle = s.color; c.fillStyle = s.color; c.lineWidth = s.w; poly(c, s.pts); });
     }
     c.restore();
     /* a line that missed fades softly */
     D.fades = D.fades.filter(function (fd) {
-      var a = 1 - (now - fd.t0) / 700; if (a <= 0) return false;
+      var a = 1 - (now - fd.t0) / 500; if (a <= 0) return false;
       c.save(); c.globalAlpha = a * 0.8; c.strokeStyle = LINE; c.fillStyle = LINE; c.lineWidth = LW; poly(c, fd.pts); c.restore(); return true;
     });
-    /* the ghost: a green pen draws the guide */
-    if (D.ghost) {
-      var gh = D.ghost, pr = clamp((now - gh.t0) / gh.ms, 0, 1), tipAt = null;
-      c.save(); c.strokeStyle = GREEN; c.fillStyle = GREEN; c.globalAlpha = 0.5; c.lineWidth = LW;
-      if (gh.g.type === 'dot') { c.beginPath(); c.arc(gh.g.at[0], gh.g.at[1], 1.8 + 4 * (1 - pr), 0, 7); c.fill(); }
-      else if (gh.g.type === 'fingers') {   /* the fingers still to draw, one after another */
-        var fl = fingersLeft(gh.g), x = pr * fl.length;
-        fl.forEach(function (fg, i) {
-          var q = clamp(x - i, 0, 1); if (q <= 0) return;
-          var e = [fg.a[0] + (fg.b[0] - fg.a[0]) * q, fg.a[1] + (fg.b[1] - fg.a[1]) * q]; poly(c, [fg.a, e]);
-          if (q < 1 || i === fl.length - 1) tipAt = e;
-        });
-      } else {
-        var gp = guidePts(gh.g), n = Math.max(2, Math.ceil(gp.length * pr)), part = gp.slice(0, n); poly(c, part); tipAt = part[part.length - 1];
-      }
-      if (tipAt) { c.globalAlpha = 1; c.fillStyle = '#fff'; c.lineWidth = 1.2; c.beginPath(); c.arc(tipAt[0], tipAt[1], 2.4, 0, 7); c.fill(); c.stroke(); }
-      c.restore();
-    }
-    /* the start dot and arrows, while he can draw (the letter guides' look: a pulsing green dot with a white ring);
-       fingers: a small green dot where each finger still to draw starts */
-    if (D.guide && !D.ghost && D.state === 'draw') {
-      var g = D.guide, pu = reduced() ? 1 : 1 + 0.18 * Math.sin(t * 6);
+    /* the start dot and arrows, while he can draw (the letter guides' look: a green dot with a white ring); bigger and pulsing when
+       he has not started for a while. Fingers: a small green dot where each finger still to draw starts */
+    if (D.guide && D.state === 'draw') {
+      var g = D.guide, pulsing = D.pulse && now - D.pulse < TUNE.pulseMs, pu = pulsing ? (reduced() ? 1.7 : 1.55 + 0.35 * Math.sin((now - D.pulse) / 1000 * 9)) : 1;
       c.fillStyle = GREEN; c.strokeStyle = '#fff'; c.lineWidth = 0.8;
       if (g.type === 'fingers') fingersLeft(g).forEach(function (fg) { c.beginPath(); c.arc(fg.a[0], fg.a[1], 1.35 * pu, 0, 7); c.fill(); c.stroke(); });
       else {
         var p0 = g.type === 'dot' ? g.at : guidePts(g)[0];
         c.lineWidth = 1; c.beginPath(); c.arc(p0[0], p0[1], (g.type === 'ear' ? 2.2 : 2.8) * pu, 0, 7); c.fill(); c.stroke();
-        if (g.type !== 'dot') { var gp2 = guidePts(g); arrow(c, gp2, g.type === 'box' ? 0.12 : 0.3); arrow(c, gp2, g.type === 'box' ? 0.62 : 0.65); }
+        if (g.type !== 'dot') { var gp2 = guidePts(g); arrow(c, gp2, 0.3); arrow(c, gp2, 0.65); }
       }
     }
     /* what he is drawing right now */
-    if (D.ink) { c.strokeStyle = LINE; c.fillStyle = LINE; c.lineWidth = LW; poly(c, D.ink); }
+    if (D.ink) { var fi = D.inkFree; c.strokeStyle = fi ? fi.color : LINE; c.fillStyle = c.strokeStyle; c.lineWidth = fi ? fi.w : LW; poly(c, D.ink); }
     /* sparkles */
     D.sparks = D.sparks.filter(function (s) {
-      var p = (now - s.t0) / 800; if (p >= 1) return false;
+      var p = (now - s.t0) / s.ms; if (p >= 1) return false;
       c.save(); c.translate(s.x, s.y); c.globalAlpha = 1 - p; c.fillStyle = SPARK; c.strokeStyle = INK; c.lineWidth = 0.35;
       for (var i = 0; i < 5; i++) {
         var a = i * 2 * Math.PI / 5 + s.r, d = 2 + 7 * p, sz = 1.6 * (1 - p * 0.5);
@@ -556,21 +492,33 @@
       }
       c.restore(); return true;
     });
+    void t;
   }
   function loop() { raf = 0; if (!play || play.hidden || view.hidden) return; draw(); raf = requestAnimationFrame(loop); }
   function loopOn() { if (!raf) raf = requestAnimationFrame(loop); }
-  function sparkle(x, y) { D.sparks.push({ x: x, y: y, t0: performance.now(), r: Math.random() * 2 }); }
+  function sparkle(x, y, ms) { D.sparks.push({ x: x, y: y, t0: performance.now(), ms: ms || TUNE.sparkMs, r: Math.random() * 2 }); }
 
   /* ---------- his finger: one pointer at a time; a second finger or a palm while drawing is ignored ---------- */
   function pos(e) { var r = cv.getBoundingClientRect(), w = r.width || 1; return [clamp((e.clientX - r.left) / w * U, 0, U), clamp((e.clientY - r.top) / w * U, 0, U)]; }
+  function hush() { if (!D.talking) return; D.talking = false; attr('talk', null); if (window.WW) window.WW.stop(); }   /* his first touch stops the line */
   function input() {
+    /* a tap on the celebration skips it */
+    card.addEventListener('pointerdown', function () { if (/^finish/.test(D.state) && (D.move || D.sparks.length)) { D.move = null; D.sparks = []; } });
     cv.addEventListener('pointerdown', function (e) {
       e.preventDefault();
       if (D.pid !== null) return;   /* already drawing: ignore any other finger */
+      if (D.state === 'decorate') {   /* Decorate: only the Draw tab draws; any other tab, a touch does nothing */
+        if (D.deco.tab !== 'draw') return;
+        hush();
+        D.pid = e.pointerId; try { cv.setPointerCapture(e.pointerId); } catch (x) {}
+        D.inkFree = { color: D.deco.drawColor, w: A.DRAW_WIDTHS[D.deco.drawWidth][1] }; D.ink = [pos(e)];
+        return;
+      }
       clearTimeout(D.idle);
       if (D.busy || D.state !== 'draw') return;
+      hush(); D.pulse = null; attr('pulse', null);
       D.pid = e.pointerId; try { cv.setPointerCapture(e.pointerId); } catch (x) {}
-      D.ink = [pos(e)];
+      D.inkFree = null; D.ink = [pos(e)];
     });
     cv.addEventListener('pointermove', function (e) {
       if (D.pid === null || e.pointerId !== D.pid || !D.ink) return;
@@ -581,8 +529,9 @@
     function end(e, cancel) {
       if (D.pid === null || e.pointerId !== D.pid) return;
       D.pid = null;
-      var ink = D.ink; D.ink = null;
+      var ink = D.ink, free = D.inkFree; D.ink = null; D.inkFree = null;
       if (!ink) return;
+      if (free) { if (!cancel && D.state === 'decorate') { D.free.push({ pts: ink, color: free.color, w: free.w }); attr('free', D.free.length); } return; }
       if (cancel) { D.fades.push({ pts: ink, t0: performance.now() }); idleArm(); return; }   /* the browser took the touch: let it go quietly */
       stroke(ink);
     }
@@ -594,8 +543,8 @@
   function halt() {
     run++;
     timers.forEach(clearTimeout); timers = [];
-    D.ghost = null; D.ink = null; D.pid = null; D.move = null; D.guideFade = null; D.fades = []; D.sparks = [];
-    if (card && card.getAnimations) card.getAnimations().forEach(function (a) { a.cancel(); });
+    D.ink = null; D.inkFree = null; D.pid = null; D.move = null; D.guideFade = null; D.fades = []; D.sparks = []; D.flash = null; D.pulse = null; D.talking = false;
+    if (play) { attr('talk', null); attr('pulse', null); attr('flash', null); }
     if (window.WW) window.WW.stop();
   }
   function hubShow() {
@@ -603,24 +552,21 @@
     play.hidden = true; dhub.hidden = false;
     if (window.WW) window.WW.prompt('Draw a Person');
   }
-  /* say the lines; done when the voice ends (or a fallback time) and at least minMs has passed. With sound off the pictures set the pace */
-  function sayFor(lines, minMs, r, done) {
-    var left = 2, once = false, text = lines.join(' ');
-    sayEl.textContent = text;
-    function part() { if (r !== run) return; if (--left === 0 && done) done(); }
-    function said() { if (once) return; once = true; part(); }
-    if (window.WW) window.WW.say(lines, said); else later(said, 300);
-    later(said, Math.max(4000, text.length * 110 + 2500));
-    later(part, minMs);
+  /* say lines, never waiting for them: they show as words too; data-talk is on while they play (his first touch stops them) */
+  function say(lines) {
+    var r = run;
+    sayEl.textContent = lines.join(' ');
+    D.talking = true; attr('talk', '1');
+    var end = function () { if (r !== run) return; D.talking = false; attr('talk', null); };
+    if (window.WW) window.WW.say(lines, end); else later(end, 300);
   }
-  function say(lines) { sayFor(lines, 0, run, null); }
   function setState(s) { D.state = s; attr('state', s); }
   function setBusy(b) { D.busy = b; attr('busy', b ? '1' : null); }
   function showGuide() {
     play.setAttribute('data-guide', JSON.stringify(D.guide, function (k, v) { return typeof v === 'number' ? Math.round(v * 100) / 100 : v; }));
   }
   function partsAttr() { attr('kept', D.kept.length); attr('parts', D.kept.map(function (s) { return s.part; }).join(' ')); }
-  /* which parts show: draw (dots, Replay, Erase), next (the glowing button to the next stage), decorate (tabs, choices, Replay, All done!), finish */
+  /* which parts show: draw (dots, Replay, Erase), next (the glowing button to Decorate), decorate (tabs, choices, Replay, All done!), finish */
   function layout(mode) {
     attr('mode', mode);
     dots.hidden = mode !== 'draw';
@@ -632,7 +578,7 @@
     fin.hidden = mode !== 'finish';
   }
 
-  /* the step dots, one numbered dot a step, in a colored group for each chapter (one plain group when the stage has none) */
+  /* the step dots, one numbered dot a step, in a colored group for each chapter */
   function dotsBuild(st) {
     dots.textContent = ''; dotEls = [];
     var groups = (st.chapters || ['']).map(function (name, ci) {
@@ -642,73 +588,50 @@
     (st.steps || []).forEach(function (x, i) { var d = make('i', '', String(i + 1)); (groups[x.ch || 0] || groups[0]).appendChild(d); dotEls.push(d); });
   }
   function dotsShow(i) { dotEls.forEach(function (d, j) { d.className = j < i ? 'done' : j === i ? 'on' : ''; }); }
-  /* a stage from its start. Stage 1 and Stage 2 start on a blank page; Decorate keeps the box-body person and starts with nothing on him */
+  /* a stage from its start: the stick person on a blank page; Decorate keeps his stick person and starts with nothing on him */
   function stageStart(si) {
     halt();
     var st = STAGES[si];
     dhub.hidden = true; play.hidden = false;
     if (window.WW) window.WW.prompt('Draw a Person');
-    D.stage = si; D.kept = si === 0 || st.fresh ? [] : D.kept.filter(function (s) { return s.stage < si; });
+    D.stage = si; D.kept = si === 0 ? [] : D.kept.filter(function (s) { return s.stage < si; });
     D.guide = null; play.removeAttribute('data-guide');
-    attr('stage', si + 1); attr('step', 0); attr('part', 0); attr('miss', 0); attr('nudges', 0); attr('auto', null); attr('star', null); attr('chapter', null); attr('fingers', null);
+    attr('stage', si + 1); attr('step', 0); attr('part', 0); attr('miss', 0); attr('nudges', 0); attr('star', null); attr('chapter', null); attr('fingers', null); attr('done', null);
     partsAttr();
     dotsBuild(st);
     fit(); loopOn();
-    var r = run;
     if (st.decorate) {
-      D.deco = decoNew(); decoAttrs();
+      D.deco = decoNew(); D.free = []; decoAttrs();
       layout('decorate'); setState('decorate'); setBusy(false);
       tabOpen('shirt', false);
       say([st.intro, L.shirt]);
       return;
     }
-    layout('draw'); setState('intro'); setBusy(true);
-    sayFor([st.intro], 1300, r, function () { stepStart(0, r); });
+    layout('draw');
+    stepStart(0, run, [st.intro]);
   }
-  function stepStart(i, r) {
+  function stepStart(i, r, pre) {
     if (r !== run) return;
     var st = STAGES[D.stage];
     if (i >= st.steps.length) { stageEnd(r); return; }
     D.step = i; D.nudges = 0; attr('step', i + 1); attr('nudges', 0);
     attr('chapter', st.chapters ? st.steps[i].ch + 1 : null);
     dotsShow(i);
-    partStart(0, r, st.steps[i].say);
+    partStart(0, r, (pre || []).concat([st.steps[i].say]));
   }
-  /* the next step; at the end of a chapter he does a small hop with a sparkle first (no words, no button) */
-  function nextStep(r) {
-    if (r !== run) return;
-    var st = STAGES[D.stage], i = D.step + 1, a = st.steps[D.step], b = st.steps[i];
-    if (!b || !st.chapters || a.ch === b.ch) { stepStart(i, r); return; }
-    setState('chapter'); setBusy(true);
-    dotsShow(i);
-    D.move = { kind: 'hop', t0: performance.now(), ms: 700, amp: 4, hops: 1 };
-    var pb = kept('body') || kept('head'), bb = pb ? box(pb) : { x0: 40, x1: 60, y0: 10, y1: 30 };
-    sparkle(bb.x0 - 6, bb.y0 + 2); later(function () { if (r === run) sparkle(bb.x1 + 6, bb.y0 + 2); }, 150);
-    later(function () { stepStart(i, r); }, 1000);
-  }
-  /* a part: its guide appears and the ghost draws it (with a line: the step's, or the part's own); then he draws */
-  function partStart(k, r, line) {
+  /* a part: its guide appears and he can draw at once; the step's line plays (his first touch stops it) */
+  function partStart(k, r, lines) {
     if (r !== run) return;
     var p = STAGES[D.stage].steps[D.step].parts[k];
-    line = line || p[2];
-    D.part = k; D.miss = 0; attr('part', k); attr('miss', 0);
+    D.part = k; D.miss = 0; attr('part', k); attr('miss', 0); attr('fingers', null);
+    D.flash = null; attr('flash', null);
     D.guide = p[1](); showGuide();
-    var left = line ? 2 : 1;
-    function one() { if (r !== run) return; if (--left === 0) ready(r); }
-    if (line) sayFor([line], 0, r, one);
-    ghost(r, one);
+    setState('draw'); setBusy(false);
+    if (lines) say(lines);
+    idleArm();
   }
-  function ghost(r, done, g) {
-    setBusy(true); setState('ghost');
-    g = g || D.guide;
-    var len = g.type === 'dot' ? 0 : g.type === 'fingers' ? fingersLeft(g).reduce(function (s, f) { return s + dist(f.a, f.b); }, 0) : plen(guidePts(g));
-    var ms = reduced() ? TUNE.ghostMsCalm : TUNE.ghostMs + len * TUNE.ghostMsPerUnit;
-    D.ghost = { g: g, t0: performance.now(), ms: ms };
-    later(function () { if (r !== run) return; D.ghost = null; done(); }, ms + 150);
-  }
-  function ready(r) { if (r !== run) return; setState('draw'); setBusy(false); idleArm(); }
 
-  /* nothing drawn for a while: the ghost draws it again and "Start at the dot." (TUNE.idleMax times per step) */
+  /* nothing drawn for a while: the start dot pulses bigger and "Start at the dot." (TUNE.idleMax times per step) */
   function idleArm() {
     clearTimeout(D.idle);
     if (D.nudges >= TUNE.idleMax || D.state !== 'draw') return;
@@ -716,42 +639,44 @@
     D.idle = later(function () {
       if (r !== run || D.busy || D.state !== 'draw' || D.pid !== null) return;
       D.nudges++; attr('nudges', D.nudges);
+      D.pulse = performance.now(); attr('pulse', '1');
+      later(function () { if (r === run) attr('pulse', null); }, TUNE.pulseMs);
       say([L.dot]);
-      ghost(r, function () { ready(r); });
+      idleArm();
     }, TUNE.idleMs);
   }
 
   function stroke(ink) {
-    var r = run, g = D.guide, st = STAGES[D.stage].steps[D.step], k = D.part, auto = false, fi = -1, ok;
+    var r = run, g = D.guide, st = STAGES[D.stage].steps[D.step], k = D.part, fi = -1, ok;
+    if (!g) return;
     /* fingers: each line takes one finger; the hand is done when all five are drawn */
     if (g.type === 'fingers') { fi = claimFinger(g, ink, D.miss >= TUNE.fingerMissLenient); ok = fi >= 0; }
     else ok = check(g, ink);
-    /* the box: the 3rd miss is taken anyway, and the ghost shows the box once over his drawing */
-    if (!ok && g.type === 'box' && D.miss + 1 >= TUNE.boxAutoAcceptMisses) { ok = true; auto = true; }
     if (ok) {
       var id = st.parts[k][0], b = box(ink);
       D.kept.push({ pts: ink, part: id, stage: D.stage, dot: g.type === 'dot' });
       partsAttr();
+      pop();
       if (fi >= 0) {
         g.f[fi].done = true;
         var left = fingersLeft(g).length; attr('fingers', g.f.length - left);
-        if (left) { pop(); showGuide(); if (!reduced()) sparkle(g.f[fi].b[0], g.f[fi].b[1]); idleArm(); return; }   /* stay: the next finger */
-      }
-      D.guideFade = { g: g, t0: performance.now() }; D.guide = null; play.removeAttribute('data-guide');
-      sparkle((b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2);
-      pop(); setBusy(true); setState('pass');
-      var next = function () { if (k + 1 < st.parts.length) partStart(k + 1, r, null); else nextStep(r); };
-      if (auto) { attr('auto', '1'); later(function () { if (r === run) ghost(r, next, g); }, 300); }
-      else if (k + 1 < st.parts.length) later(next, 600);
-      else later(next, 800);
+        sparkle(g.f[fi].b[0], g.f[fi].b[1]);
+        if (left) { showGuide(); idleArm(); return; }   /* stay: the next finger */
+      } else sparkle((b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2);
+      D.guideFade = { g: g, t0: performance.now() };
+      /* straight on: the next part, or the next step */
+      if (k + 1 < st.parts.length) partStart(k + 1, r, null); else stepStart(D.step + 1, r);
       return;
     }
-    /* a miss: it fades softly, never a red X */
+    /* a miss: it fades softly, never a red X; after missFlash misses the guide shows stronger for a moment */
     D.fades.push({ pts: ink, t0: performance.now() });
     D.miss++; attr('miss', D.miss);
     say([L.miss]);
-    if (D.miss % TUNE.missGhost === 0) { setBusy(true); later(function () { if (r !== run) return; ghost(r, function () { ready(r); }); }, 700); }
-    else idleArm();
+    if (D.miss % TUNE.missFlash === 0) {
+      D.flash = performance.now(); attr('flash', '1');
+      later(function () { if (r === run) attr('flash', null); }, TUNE.flashMs);
+    }
+    idleArm();
   }
   /* Erase: this step's lines go, and the step starts over */
   function eraseStep() {
@@ -759,40 +684,43 @@
     halt(); var r = run;
     D.kept = D.kept.filter(function (s) { return s.stage !== D.stage || ids.indexOf(s.part) < 0; });
     partsAttr();
-    D.nudges = 0; attr('nudges', 0); attr('fingers', null);
-    partStart(0, r, STAGES[D.stage].steps[D.step].say);
+    D.nudges = 0; attr('nudges', 0);
+    partStart(0, r, [STAGES[D.stage].steps[D.step].say]);
   }
 
-  function celebrate(r, kind, ms) {
+  /* a short celebration (under a second): a hop (and a wave), a few sparkles round him; a tap skips it */
+  function celebrate(r, kind) {
     var b = myBody();
-    D.move = { kind: kind, t0: performance.now(), ms: ms, pivot: nearEnd('armR', [b.cx, b.cy], [b.cx + 0.8 * b.rx, b.cy - 0.6 * b.ry]) };
-    [[22, 14], [78, 18], [14, 60], [86, 62], [50, 96], [30, 88], [72, 86]].forEach(function (p, i) { later(function () { if (r === run) sparkle(p[0], p[1]); }, i * 180); });
+    D.move = { kind: kind, t0: performance.now(), ms: TUNE.endMs, pivot: nearEnd('armR', [b.cx, b.cy], [b.cx + 0.8 * b.rx, b.cy - 0.6 * b.ry]) };
+    [[22, 14], [78, 18], [14, 60], [86, 62], [50, 96]].forEach(function (p, i) { later(function () { if (r === run) sparkle(p[0], p[1], 450); }, i * 90); });
   }
+  /* the end of the stick person: the celebration, and the glowing Decorate! button right away */
   function stageEnd(r) {
     if (r !== run) return;
     var st = STAGES[D.stage];
     D.guide = null; play.removeAttribute('data-guide');
     dotsShow(dotEls.length);
-    setState('finishing'); setBusy(true);
-    celebrate(r, st.move, st.move === 'hop' ? 2000 : 3200);
+    clearTimeout(D.idle);
+    celebrate(r, st.move);
     attr('done', D.stage + 1);
-    sayFor(st.end, 1800, r, function () {
-      nextBtn.textContent = st.next;
-      layout('next'); setState('finish' + (D.stage + 1)); setBusy(false);
-    });
+    nextBtn.textContent = st.next;
+    layout('next'); setState('finish' + (D.stage + 1)); setBusy(false);
+    say(st.end);
   }
 
-  /* ---------- Decorate: tap to dress him; no drawing ---------- */
+  /* ---------- Decorate: tap to dress him, or draw on him in the Draw tab ---------- */
   function decoAttrs() {
     var d = D.deco;
-    attr('shirt', d.shirt || null); attr('skin', d.skin || null); attr('hair', d.hair); attr('hair-color', d.hairColor); attr('hat', d.hat); attr('tab', d.tab);
+    attr('shirt', d.shirt || null); attr('skin', d.skin || null); attr('hair', d.hair); attr('hair-color', d.hairColor); attr('hat', d.hat);
+    attr('glasses', d.glasses); attr('glasses-color', d.glassesColor); attr('dress', d.dress); attr('dress-color', d.dressColor);
+    attr('draw-color', d.drawColor); attr('draw-width', d.drawWidth); attr('tab', d.tab); attr('free', D.free.length);
   }
   function swatch(kind, c, on) {
     var b = btn('dsw' + (on ? ' on' : '')); b.setAttribute('data-' + kind, c[1]); b.setAttribute('aria-label', c[0]); b.setAttribute('aria-pressed', on ? 'true' : 'false');
     b.style.setProperty('--c', c[1]); return b;
   }
-  function tile(kind, id, svg, on) {
-    var b = btn('dsw dtile' + (on ? ' on' : '')); b.setAttribute('data-' + kind, id); b.setAttribute('aria-label', A.NAMES[id]); b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  function tile(kind, id, svg, on, name) {
+    var b = btn('dsw dtile' + (on ? ' on' : '')); b.setAttribute('data-' + kind, id); b.setAttribute('aria-label', name || A.NAMES[id]); b.setAttribute('aria-pressed', on ? 'true' : 'false');
     b.innerHTML = svg; return b;
   }
   function group(cls) { var g = make('div', 'dgrid ' + cls); pick.appendChild(g); return g; }
@@ -806,9 +734,31 @@
       A.HAIR_IDS.forEach(function (id) { g.appendChild(tile('hair', id, A.headSVG({ skin: d.skin, hair: id, hairColor: d.hairColor }), d.hair === id)); });
       g = group('dcolors');
       A.HAIR_COLORS.forEach(function (c) { g.appendChild(swatch('hair-color', c, d.hairColor === c[1])); });
-    } else {
+    } else if (t === 'hat') {
       g = group('dstyles');
       A.HAT_IDS.forEach(function (id) { g.appendChild(tile('hat', id, A.headSVG({ skin: d.skin, hair: d.hair, hairColor: d.hairColor, hat: id }), d.hat === id)); });
+    } else if (t === 'glasses') {
+      g = group('dstyles');
+      A.GLASSES_IDS.forEach(function (id) { g.appendChild(tile('glasses', id, A.headSVG({ skin: d.skin, glasses: id, glassesColor: d.glassesColor }), d.glasses === id)); });
+      g = group('dcolors');
+      A.FRAME_COLORS.forEach(function (c) { g.appendChild(swatch('glasses-color', c, d.glassesColor === c[1])); });
+    } else if (t === 'dress') {
+      g = group('dstyles');
+      A.DRESS_IDS.forEach(function (id) { g.appendChild(tile('dress', id, A.dressSVG(id, d.dressColor), d.dress === id, id === 'long' ? A.NAMES.longdress : A.NAMES[id])); });
+      g = group('dcolors');
+      A.DRESS_COLORS.forEach(function (c) { g.appendChild(swatch('dress-color', c, d.dressColor === c[1])); });
+    } else {   /* draw: colors, line widths, Undo and Clear drawing */
+      g = group('dcolors ddraw');
+      A.DRAW_COLORS.forEach(function (c) { g.appendChild(swatch('draw-color', c, d.drawColor === c[1])); });
+      g = group('dwidths');
+      A.DRAW_WIDTHS.forEach(function (w, i) {
+        var b = tile('draw-width', String(i), '<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M8 26 Q20 8 32 22" fill="none" stroke="' + d.drawColor + '" stroke-width="' + (w[1] * 1.6).toFixed(1) + '" stroke-linecap="round"/></svg>', d.drawWidth === i, w[0] + ' line');
+        g.appendChild(b);
+      });
+      g = group('dacts');
+      var u = btn('lreplay dact', 'Undo'); u.setAttribute('data-act', 'undo'); u.id = 'dpUndo';
+      var cl = btn('lreplay dact', 'Clear drawing'); cl.setAttribute('data-act', 'clear'); cl.id = 'dpClear';
+      g.appendChild(u); g.appendChild(cl);
     }
     Array.prototype.forEach.call(tabs.children, function (b) { var on = b.getAttribute('data-tab') === t; b.classList.toggle('on', on); b.setAttribute('aria-selected', on ? 'true' : 'false'); });
   }
@@ -818,16 +768,20 @@
   }
   function choose(b) {
     if (D.state !== 'decorate') return;
-    var d = D.deco;
-    ['shirt', 'skin', 'hair', 'hair-color', 'hat'].forEach(function (k) {
+    var d = D.deco, act = b.getAttribute('data-act');
+    if (act === 'undo') { pop(); D.free.pop(); decoAttrs(); return; }
+    if (act === 'clear') { pop(); D.free = []; decoAttrs(); return; }
+    var map = { shirt: 'shirt', skin: 'skin', hair: 'hair', 'hair-color': 'hairColor', hat: 'hat', glasses: 'glasses', 'glasses-color': 'glassesColor',
+      dress: 'dress', 'dress-color': 'dressColor', 'draw-color': 'drawColor', 'draw-width': 'drawWidth' };
+    Object.keys(map).forEach(function (k) {
       var v = b.getAttribute('data-' + k); if (v == null) return;
-      if (k === 'hair-color') d.hairColor = v; else d[k] = v;
+      d[map[k]] = k === 'draw-width' ? +v : v;
     });
     pop(); decoAttrs(); pickDraw();
-    var hf = headFrame(), bp = kept('box'), bb = bp && box(bp);
-    if (reduced()) return;   /* a little burst where it changed; with reduced motion the change itself is enough */
-    if (b.hasAttribute('data-shirt') && bb) sparkle((bb.x0 + bb.x1) / 2, (bb.y0 + bb.y1) / 2);
-    else if (hf) sparkle(hf.cx, hf.cy - hf.ry);
+    if (reduced() || d.tab === 'draw') return;   /* a little burst where it changed; with reduced motion the change itself is enough */
+    var hf = headFrame(), bb = myBody();
+    if (b.hasAttribute('data-shirt') || b.hasAttribute('data-dress') || b.hasAttribute('data-dress-color')) sparkle(bb.cx, bb.cy, 500);
+    else sparkle(hf.cx, hf.cy - hf.ry, 500);
   }
 
   /* ---------- Finish: the decorated person, sparkles, the star (1 per run, 3 a day) ---------- */
@@ -836,12 +790,11 @@
     var r = run, star = !!(HOST.stars && HOST.stars.award(STARS));
     layout('finish'); setState('finish'); setBusy(false);
     attr('star', star ? '1' : '0');
-    celebrate(r, 'hop', 2000);
-    later(function () { if (r === run) celebrate(r, 'hop', 2000); }, 2400);
+    celebrate(r, 'hop');
     finStar.hidden = !star; finMsg.hidden = !star;
     finMsg.textContent = star ? L.star : '';
     finStar.classList.remove('pop'); void finStar.offsetWidth; if (star) finStar.classList.add('pop');
-    sayFor([L.allDone], 0, r, function () { say(star ? [L.great, L.star] : [L.great]); });
+    say(star ? [L.allDone, L.great, L.star] : [L.allDone, L.great]);
   }
 
   HOST.register({

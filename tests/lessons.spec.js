@@ -245,9 +245,11 @@ test('You Choose: other valid orders are accepted, and the idle reminders (10 s,
 
 test('Finish: a star for each run, three a day at most, a new day starts over; Play again and Back', async ({ page }) => {
   test.setTimeout(150000);
+  await page.clock.setFixedTime(new Date('2026-06-15T10:00:00'));   // a fixed day, so the stars can't change day near midnight
   await playSetup(page);
   await toTurn(page);
   const day = await today(page);
+  expect(day).toBe('2026-06-15');
   for (let n = 1; n <= 4; n++) {
     if (n > 1) {
       await page.locator('#lAgain').click();
@@ -830,8 +832,10 @@ test('You Sort: 8 of the 12, exactly 4 and 4; "What is it?" only for a thing not
 
 test('Recycling stars: one per finished run, none on the 4th, a new day starts over; the hub shows both lessons\' stars', async ({ page }) => {
   test.setTimeout(240000);
+  await page.clock.setFixedTime(new Date('2026-06-15T10:00:00'));   // a fixed day, so the stars can't change day near midnight
   await toSort(page);
   const day = await today(page);
+  expect(day).toBe('2026-06-15');
   for (let n = 1; n <= 4; n++) {
     if (n > 1) { await page.locator('#rAgain').click(); await expect(rp(page)).toHaveAttribute('data-state', 'together'); }
     await fullRun(page);
