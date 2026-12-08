@@ -2,7 +2,15 @@ NEEDED NOW (already used in the app)
 One exact line per row, written exactly as the app looks it up (uppercase letters and punctuation matter). All are heard by the child.
 (device voice) = said by the device voice until recorded; (silent) = says nothing until recorded.
 
-None right now. Every line the app speaks has a recording. Takes 29 to 32 (clips 263 to 311) added "Let's write an uppercase", "You wrote your name!", the My Farm shop names, the map and area lines, "Honk honk!" and "Time to pick!". Takes 33 to 39 (clips 312 to 387) added every New Lessons line: Winter Gear, Recycling and Draw a Person.
+Only the four new Draw a Person lines below. Everything else the app speaks has a recording. Takes 29 to 32 (clips 263 to 311) added "Let's write an uppercase", "You wrote your name!", the My Farm shop names, the map and area lines, "Honk honk!" and "Time to pick!". Takes 33 to 39 (clips 312 to 387) added every New Lessons line: Winter Gear, Recycling and Draw a Person.
+
+NEEDED: DRAW A PERSON (STICK PERSON UPDATE)
+Now the nose. Tap one dot.   (device voice; Draw a Person, Stage 1, step 3: the nose)
+Now the ears. Draw a little curve on each side.   (device voice; Stage 1, step 5, once at the start of the step)
+Next, the body. Draw a big oval.   (device voice; Stage 1, step 6: the egg-shaped body)
+Now the fingers. Draw five little lines on each hand.   (device voice; Stage 1, step 9, once at the start of the step)
+(Already recorded, used by the same stage, nothing to record: "Let's draw a stick person!", "First, the head. Draw a circle.", "Tap two dots for the eyes.", "Draw a smile.", "Now the arms. Draw a line for each arm.", "Now the hands. Draw a little circle for each hand.", "Last, the legs. Draw a line for each leg.", "Now the feet. Draw a little oval for each foot.", "You drew a stick person!", "Hooray! You did it!", "Nice try! Let's try again." and "Start at the dot.". The end of each chapter (Face, Upper body) is a small hop with no words.)
+(No longer used in Draw a Person, clips kept in the manifest: "Now let's add a face!", "Next, the body. Draw a line down." and "You drew a friend!" (the old Stage 2 and the old line body).)
 
 NEEDED: LETTER E
 None. The lowercase e is now written line first ("Start with the green line." + "Slide", then "Now the brown line." + "Hook Around"); every one of those pieces is already recorded.

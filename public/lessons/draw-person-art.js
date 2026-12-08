@@ -1,6 +1,6 @@
 /* New Lessons: Draw a Person, the pictures. Loaded as its own file (never inline), before draw-person.js.
    window.WWDrawArt:
-     personSVG(label): the hub card, a friendly stick person with a smiling face, waving.
+     personSVG(label): the hub card, the teacher's stick person (oval head with ears and a nose, egg-shaped body, arms up with five fingers on each hand).
      SHIRTS, SKINS, HAIR_COLORS: [name, color] lists for Decorate (8 each).
      HAIR, HATS: the stickers, as SVG path data in "head units": the head is a circle of radius 1 at 0,0 (y down), so the
        same shapes fit any head he drew (stretched to his head's box) and also draw the buttons. Each sticker is a list of
@@ -22,24 +22,36 @@
       return '<path d="' + d + '" fill="none" stroke="' + INK + '" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>' +
         '<path d="' + d + '" fill="none" stroke="' + LINE + '" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>';
     }
+    /* the teacher's stick person: arms up, a small hand at the end of each with five fingers spread away from the arm */
+    function hand(cx, cy, dx, dy) {
+      var base = Math.atan2(dy, dx), d = '', s = '';
+      for (var i = -2; i <= 2; i++) {
+        var t = base + i * 0.56, c = Math.cos(t), n = Math.sin(t);
+        d += 'M' + (cx + c * 10).toFixed(1) + ',' + (cy + n * 10).toFixed(1) + ' L' + (cx + c * 21).toFixed(1) + ',' + (cy + n * 21).toFixed(1) + ' ';
+      }
+      s = '<path d="' + d + '" fill="none" stroke="' + INK + '" stroke-width="7.5" stroke-linecap="round"/>' +
+        '<path d="' + d + '" fill="none" stroke="' + LINE + '" stroke-width="3.5" stroke-linecap="round"/>';
+      return s + '<circle cx="' + cx + '" cy="' + cy + '" r="8" fill="#ffd9b8" stroke="' + INK + '" stroke-width="3"/>';
+    }
     return '<svg viewBox="0 0 200 240"' + aria + '>' +
       /* a little sparkle on each side */
-      '<path d="M30,52 l4,10 10,4 -10,4 -4,10 -4,-10 -10,-4 10,-4 Z" fill="#ffc533" stroke="' + INK + '" stroke-width="2.5" stroke-linejoin="round"/>' +
-      '<path d="M170,96 l3,7 7,3 -7,3 -3,7 -3,-7 -7,-3 7,-3 Z" fill="#ffc533" stroke="' + INK + '" stroke-width="2.5" stroke-linejoin="round"/>' +
-      stick('M100,92 V160') +                 /* body */
-      stick('M100,110 L62,140') +             /* left arm, down */
-      stick('M100,110 L140,74') +             /* right arm, waving */
-      stick('M100,160 L70,206') + stick('M100,160 L130,206') +   /* legs */
-      '<circle cx="58" cy="143" r="9" fill="#ffd9b8" stroke="' + INK + '" stroke-width="3"/>' +
-      '<circle cx="144" cy="70" r="9" fill="#ffd9b8" stroke="' + INK + '" stroke-width="3"/>' +
-      '<ellipse cx="62" cy="210" rx="15" ry="8" fill="#e8413a" stroke="' + INK + '" stroke-width="3"/>' +
-      '<ellipse cx="138" cy="210" rx="15" ry="8" fill="#e8413a" stroke="' + INK + '" stroke-width="3"/>' +
-      /* the head and a smiling face */
-      '<circle cx="100" cy="60" r="32" fill="#ffd9b8" stroke="' + INK + '" stroke-width="3"/>' +
-      '<ellipse cx="89" cy="54" rx="4.2" ry="5.4" fill="' + INK + '"/><ellipse cx="111" cy="54" rx="4.2" ry="5.4" fill="' + INK + '"/>' +
-      '<circle cx="90.4" cy="52" r="1.5" fill="#fff"/><circle cx="112.4" cy="52" r="1.5" fill="#fff"/>' +
-      '<ellipse cx="80" cy="67" rx="6" ry="3.6" fill="#ff9e9e" opacity="0.7"/><ellipse cx="120" cy="67" rx="6" ry="3.6" fill="#ff9e9e" opacity="0.7"/>' +
-      '<path d="M86,68 Q100,82 114,68" fill="none" stroke="' + INK + '" stroke-width="3" stroke-linecap="round"/>' +
+      '<path d="M22,140 l4,10 10,4 -10,4 -4,10 -4,-10 -10,-4 10,-4 Z" fill="#ffc533" stroke="' + INK + '" stroke-width="2.5" stroke-linejoin="round"/>' +
+      '<path d="M176,128 l3,7 7,3 -7,3 -3,7 -3,-7 -7,-3 7,-3 Z" fill="#ffc533" stroke="' + INK + '" stroke-width="2.5" stroke-linejoin="round"/>' +
+      stick('M88,160 L76,204') + stick('M112,160 L124,204') +   /* legs */
+      '<ellipse cx="70" cy="210" rx="15" ry="8" fill="#e8413a" stroke="' + INK + '" stroke-width="3"/>' +
+      '<ellipse cx="130" cy="210" rx="15" ry="8" fill="#e8413a" stroke="' + INK + '" stroke-width="3"/>' +
+      stick('M78,108 L50,88') + stick('M122,108 L150,88') +      /* arms, raised */
+      hand(43, 83, -28, -20) + hand(157, 83, 28, -20) +
+      stick('M100,92 C121,92 128,116 128,132 C128,152 116,162 100,162 C84,162 72,152 72,132 C72,116 79,92 100,92 Z') +   /* the egg-shaped body */
+      /* the head: a big oval, ears at eye level, and a smiling face with a nose */
+      '<ellipse cx="73" cy="51" rx="7" ry="10" fill="#ffd9b8" stroke="' + INK + '" stroke-width="3"/>' +
+      '<ellipse cx="127" cy="51" rx="7" ry="10" fill="#ffd9b8" stroke="' + INK + '" stroke-width="3"/>' +
+      '<ellipse cx="100" cy="52" rx="27" ry="32" fill="#ffd9b8" stroke="' + INK + '" stroke-width="3"/>' +
+      '<ellipse cx="90" cy="46" rx="4.2" ry="5.4" fill="' + INK + '"/><ellipse cx="110" cy="46" rx="4.2" ry="5.4" fill="' + INK + '"/>' +
+      '<circle cx="91.4" cy="44" r="1.5" fill="#fff"/><circle cx="111.4" cy="44" r="1.5" fill="#fff"/>' +
+      '<ellipse cx="100" cy="57" rx="3.6" ry="3" fill="#e89a7a" stroke="' + INK + '" stroke-width="2"/>' +
+      '<ellipse cx="82" cy="62" rx="5.5" ry="3.4" fill="#ff9e9e" opacity="0.7"/><ellipse cx="118" cy="62" rx="5.5" ry="3.4" fill="#ff9e9e" opacity="0.7"/>' +
+      '<path d="M88,66 Q100,78 112,66" fill="none" stroke="' + INK + '" stroke-width="3" stroke-linecap="round"/>' +
       '</svg>';
   }
 

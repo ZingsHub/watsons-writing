@@ -122,6 +122,15 @@
 .dbtns { display: flex; gap: 10px; }
 .lplay.dplay .dbtns .btn { flex: 1; min-height: 64px; min-width: 64px; }
 .derase { background: #ffe0ea; }
+/* Draw a Person: the step dots, in a colored group for each chapter (Face, Upper body, Legs and feet) */
+.lplay.dplay .ldots { flex-wrap: wrap; gap: 6px; }
+.lplay.dplay .ldots li.dchap { width: auto; height: auto; display: flex; gap: 3px; padding: 4px 6px; background: #f1efe9; border: 2px solid var(--ink); border-radius: 999px; }
+.lplay.dplay .ldots li.dchap[data-ch="1"] { background: #ffd9b8; }
+.lplay.dplay .ldots li.dchap[data-ch="2"] { background: #bfe0f5; }
+.lplay.dplay .ldots li.dchap[data-ch="3"] { background: #c9ecb8; }
+.lplay.dplay .ldots i { width: 24px; height: 24px; display: grid; place-items: center; font-family: var(--display); font-size: 13px; font-weight: 700; font-style: normal; background: #fff; border: 2px solid var(--ink); border-radius: 50%; }
+.lplay.dplay .ldots i.on { background: var(--sun); transform: scale(1.15); }
+.lplay.dplay .ldots i.done { background: #9be08a; }
 .lplay.dplay .lfin .lagain, .lplay.dplay .lfin .ltohub { flex: 1 1 100%; width: 100%; }
 /* Draw a Person, Decorate: four tabs, then the open tab's choices (all at least 64 px); All done! next to Replay */
 .dtabs { display: flex; gap: 8px; }

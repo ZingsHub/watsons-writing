@@ -1,4 +1,5 @@
-// New Lessons: Draw a Person, part 1 (the hub card, the drawing area, Stage 1 stick person, Stage 2 face, hands and feet).
+// New Lessons: Draw a Person. Stage 1 is the teacher's stick person in 11 steps and 3 chapters (Face: head, eyes, nose, smile,
+// ears; Upper body: body, arms, hands, fingers; Legs and feet); Stage 2 the box-body person; Stage 3 Decorate; then the Finish.
 // Strokes are sent as pointer events in drawing units: the drawing area is 100 x 100 whatever its size on screen.
 const { test, expect } = require('@playwright/test');
 const { openWith, tapStart, grownUps, WATSON } = require('./helpers');
@@ -22,13 +23,15 @@ async function toDraw(page) {
 }
 async function ready(page) { await expect(dp(page)).toHaveAttribute('data-state', 'draw', { timeout: 20000 }); await expect(dp(page)).not.toHaveAttribute('data-busy', '1'); }
 async function guide(page) { return JSON.parse(await dp(page).getAttribute('data-guide')); }
+const kept = async (page) => +(await dp(page).getAttribute('data-kept'));
 
-// points along a guide: lines and smiles start to end (or reversed); loops from any angle, either way round
+const quad = (a, c, b, t) => { const u = 1 - t; return [u * u * a[0] + 2 * u * t * c[0] + t * t * b[0], u * u * a[1] + 2 * u * t * c[1] + t * t * b[1]]; };
+// points along a guide: lines, smiles and ears start to end (or reversed); loops from any angle, either way round
 function along(g, o) {
   o = o || {};
   const pts = [];
   if (g.type === 'line') for (let i = 0; i <= 20; i++) pts.push([g.a[0] + (g.b[0] - g.a[0]) * i / 20, g.a[1] + (g.b[1] - g.a[1]) * i / 20]);
-  else if (g.type === 'smile') for (let i = 0; i <= 20; i++) { const t = i / 20, u = 1 - t; pts.push([u * u * g.a[0] + 2 * u * t * g.c[0] + t * t * g.b[0], u * u * g.a[1] + 2 * u * t * g.c[1] + t * t * g.b[1]]); }
+  else if (g.type === 'smile' || g.type === 'ear') for (let i = 0; i <= 20; i++) pts.push(quad(g.a, g.c, g.b, i / 20));
   else if (g.type === 'loop') {
     const a0 = o.from == null ? -Math.PI / 2 : o.from, dir = o.clockwise ? 1 : -1;
     for (let i = 0; i <= 40; i++) { const a = a0 + dir * 2 * Math.PI * i / 40; pts.push([g.cx + g.rx * Math.cos(a), g.cy + g.ry * Math.sin(a)]); }
@@ -43,6 +46,7 @@ function along(g, o) {
   } else pts.push(g.at.slice());
   return o.reverse ? pts.reverse() : pts;
 }
+const seg = (a, b, n) => { const out = []; n = n || 8; for (let i = 0; i <= n; i++) out.push([a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n]); return out; };
 // one stroke (pointer 1); extra: a second pointer that lands and moves partway through, and lifts before the first
 async function stroke(page, pts, extra) {
   await page.locator('#dpCanvas').evaluate((cv, a) => {
@@ -57,21 +61,27 @@ async function stroke(page, pts, extra) {
     ev('pointerup', P[P.length - 1], 1);
   }, { pts, extra: extra || null });
 }
+// one part along its guide; a hand's fingers are five strokes (in the order given, or in order)
 async function pass(page, o) {
   await ready(page);
-  const before = +(await dp(page).getAttribute('data-kept'));
-  await stroke(page, along(await guide(page), o));
+  const before = await kept(page), g = await guide(page);
+  if (g.type === 'fingers') {
+    const order = (o && o.order) || [0, 1, 2, 3, 4];
+    let n = 0;
+    for (const i of order) { if (g.f[i].done) continue; await stroke(page, seg(g.f[i].a, g.f[i].b)); n++; await expect(dp(page)).toHaveAttribute('data-kept', String(before + n)); }
+    return;
+  }
+  await stroke(page, along(g, o));
   await expect(dp(page)).toHaveAttribute('data-kept', String(before + 1));
 }
-async function stage1(page, o) {
+const PARTS1 = 'head eyeL eyeR nose smile earL earR body armL armR handL handR fingL fingL fingL fingL fingL fingR fingR fingR fingR fingR legL legR footL footR';
+// parts until the given step (1..11) is the current one
+async function toStep(page, n) { for (let i = 0; i < 40; i++) { await ready(page); if (+(await dp(page).getAttribute('data-step')) >= n) return; await pass(page); } throw new Error('never step ' + n); }
+async function stage1(page) {
   await expect(dp(page)).toHaveAttribute('data-stage', '1');
-  for (let i = 0; i < 6; i++) await pass(page, o && o[i]);
+  while ((await kept(page)) < 26) await pass(page);
   await expect(dp(page)).toHaveAttribute('data-state', 'finish1', { timeout: 20000 });
-}
-async function stage2(page) {
-  await expect(dp(page)).toHaveAttribute('data-stage', '2');
-  for (let i = 0; i < 7; i++) await pass(page);
-  await expect(dp(page)).toHaveAttribute('data-state', 'finish2', { timeout: 20000 });
+  await expect(dp(page)).toHaveAttribute('data-parts', PARTS1);
 }
 const lsDump = (page) => page.evaluate(() => { const o = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); o[k] = localStorage.getItem(k); } return o; });
 
@@ -90,7 +100,9 @@ test('Draw a Person: the third card on the hub opens its own page; a big square 
   await expect(page.locator('#dpSay')).toHaveText("Let's draw a stick person!");
   await ready(page);
   await expect(page.locator('#dpSay')).toHaveText('First, the head. Draw a circle.');
-  expect((await guide(page)).type).toBe('loop');
+  const g = await guide(page);
+  expect(g.type).toBe('loop');
+  expect(g.ry).toBeGreaterThan(g.rx);   // a big oval, a little taller than wide
   // square, inside the screen, sharp; only the drawing turns off touch scrolling
   const m = await page.evaluate(() => {
     const cv = document.getElementById('dpCanvas'), r = cv.getBoundingClientRect();
@@ -108,6 +120,15 @@ test('Draw a Person: the third card on the hub opens its own page; a big square 
     expect(b.height >= 64 || id === '#topBack').toBe(true);
     expect(b.width).toBeGreaterThanOrEqual(64);
   }
+  // the step dots: 11, in three colored chapter groups (5, 4 and 2)
+  const groups = page.locator('#dpDots .dchap');
+  await expect(groups).toHaveCount(3);
+  for (const [i, n, name] of [[0, 5, 'Face'], [1, 4, 'Upper body'], [2, 2, 'Legs and feet']]) {
+    await expect(groups.nth(i).locator('i')).toHaveCount(n);
+    await expect(groups.nth(i)).toHaveAttribute('aria-label', name);
+  }
+  const bg = await groups.evaluateAll((els) => els.map((e) => getComputedStyle(e).backgroundColor));
+  expect(new Set(bg).size).toBe(3);
   // resizing keeps the drawing
   await pass(page);
   await page.setViewportSize({ width: 900, height: 700 });
@@ -121,33 +142,217 @@ test('Draw a Person: the third card on the hub opens its own page; a big square 
   expect(Math.abs(ink.w - Math.round(ink.css * Math.min(await page.evaluate(() => devicePixelRatio), 2)))).toBeLessThan(2);
 });
 
-test('strokes along each guide pass; lines also pass drawn backwards; a circle passes from another start going the other way', async ({ page }) => {
-  test.setTimeout(90000);
+test('Stage 1 end to end through all 11 steps, in the teacher\'s order; lines backwards, loops from another start, a wobbly smile', async ({ page }) => {
+  test.setTimeout(120000);
   await setup(page);
   await toDraw(page);
-  // head: starting at the right side, going clockwise
-  await stage1(page, [{ from: 0, clockwise: true }, { reverse: true }, { reverse: true }, {}, { reverse: true }, {}]);
-  await expect(dp(page)).toHaveAttribute('data-parts', 'head body armL armR legL legR');
+  const says = [];
+  const step = async (fn) => { await ready(page); says.push(await page.locator('#dpSay').textContent()); await fn(); };
+  await step(() => pass(page, { from: 0, clockwise: true }));   // head: starting at the right side, going clockwise
+  await step(async () => { await pass(page); await pass(page); });   // two eyes
+  await step(async () => { expect((await guide(page)).type).toBe('dot'); await pass(page); });   // the nose
+  await step(async () => {   // a wobbly smile, drawn backwards
+    const sm = await guide(page); expect(sm.type).toBe('smile');
+    await stroke(page, along(sm, { reverse: true }).map((p, i) => [p[0] + Math.sin(i) * 0.9, p[1] + Math.cos(i * 1.3) * 0.9]));
+    await expect(dp(page)).toHaveAttribute('data-kept', '5');
+  });
+  await step(async () => { await pass(page); await pass(page, { reverse: true }); });   // ears
+  await step(async () => { const g = await guide(page); expect(g.type).toBe('loop'); expect(g.ry).toBeGreaterThan(g.rx); await pass(page, { from: Math.PI / 2, clockwise: true }); });
+  await step(async () => { await pass(page, { reverse: true }); await pass(page); });   // arms
+  await step(async () => { await pass(page, { from: Math.PI / 2, clockwise: true }); await pass(page); });   // hands
+  await step(async () => { await pass(page, { order: [4, 0, 2, 1, 3] }); await pass(page, { order: [2, 4, 3, 1, 0] }); });   // fingers, any order
+  await step(async () => { await pass(page); await pass(page, { reverse: true }); });   // legs
+  await step(async () => { const g = await guide(page); expect(g.rx).toBeGreaterThan(g.ry); await pass(page, { from: Math.PI, clockwise: false }); await pass(page); });   // the feet stay ovals
+  await expect(dp(page)).toHaveAttribute('data-state', 'finish1', { timeout: 20000 });
+  expect(says).toEqual(['First, the head. Draw a circle.', 'Tap two dots for the eyes.', 'Now the nose. Tap one dot.', 'Draw a smile.',
+    'Now the ears. Draw a little curve on each side.', 'Next, the body. Draw a big oval.', 'Now the arms. Draw a line for each arm.',
+    'Now the hands. Draw a little circle for each hand.', 'Now the fingers. Draw five little lines on each hand.',
+    'Last, the legs. Draw a line for each leg.', 'Now the feet. Draw a little oval for each foot.']);
+  await expect(dp(page)).toHaveAttribute('data-parts', PARTS1);
   await expect(page.locator('#dpSay')).toHaveText('You drew a stick person! Hooray! You did it!');
   await expect(page.locator('#dpNext')).toBeVisible();
-  await expect(page.locator('#dpNext')).toHaveText('Add a face!');
+  await expect(page.locator('#dpNext')).toHaveText('Box body person!');
   await expect(page.locator('#dpNext')).toHaveClass(/glow/);
-  // a wobbly line also passes
-  await page.locator('#dpNext').click();
+  await expect(page.locator('#dpDots i.done')).toHaveCount(11);
+});
+
+test('the guides follow what he drew: ears on his head, arms on his body, hands and fingers at his arms, legs and feet below his body', async ({ page }) => {
+  test.setTimeout(120000);
+  await setup(page);
+  await toDraw(page);
+  // a smaller head, to the right
   await ready(page);
-  await expect(page.locator('#dpSay')).toHaveText('Tap two dots for the eyes.');
-  for (let i = 0; i < 2; i++) await pass(page);
+  const hd = { type: 'loop', cx: 56, cy: 18, rx: 8, ry: 10 };
+  await stroke(page, along(hd)); await expect(dp(page)).toHaveAttribute('data-kept', '1');
+  await toStep(page, 5);
+  const e = await guide(page);
+  expect(e.type).toBe('ear'); expect(e.side).toBe(-1);
+  for (const p of [e.a, e.b]) expect(Math.abs(Math.hypot((p[0] - hd.cx) / hd.rx, (p[1] - hd.cy) / hd.ry) - 1)).toBeLessThan(0.12);   // on his head
+  expect(e.a[0]).toBeLessThan(hd.cx); expect(Math.min(e.a[1], e.b[1])).toBeLessThan(hd.cy); expect(e.a[1]).toBeLessThan(e.b[1]);
+  await toStep(page, 6);
+  const bg = await guide(page);
+  expect(bg.cx).toBeCloseTo(hd.cx, 0); expect(bg.cy - bg.ry).toBeGreaterThan(hd.cy + hd.ry - 1);   // under his head
+  // a wider body, drawn lower
+  const body = { type: 'loop', cx: 56, cy: 50, rx: 14, ry: 15 };
+  await ready(page); await stroke(page, along(body)); await expect(dp(page)).toHaveAttribute('data-kept', '8');
   await ready(page);
-  const g = await guide(page); expect(g.type).toBe('smile');
-  await stroke(page, along(g, { reverse: true }).map((p, i) => [p[0] + Math.sin(i) * 0.9, p[1] + Math.cos(i * 1.3) * 0.9]));
-  await expect(dp(page)).toHaveAttribute('data-kept', '9');
-  // hands: circles from the bottom, clockwise; feet: ovals from the left
-  await ready(page); await stroke(page, along(await guide(page), { from: Math.PI / 2, clockwise: true })); await expect(dp(page)).toHaveAttribute('data-kept', '10');
+  const a = await guide(page);
+  expect(a.type).toBe('line');
+  expect(Math.abs(Math.hypot((a.a[0] - body.cx) / body.rx, (a.a[1] - body.cy) / body.ry) - 1)).toBeLessThan(0.1);   // on his body's side
+  expect(a.a[1]).toBeLessThan(body.cy); expect(a.a[1]).toBeGreaterThan(body.cy - body.ry);   // a bit below the top
+  const ang = Math.atan2(a.a[1] - a.b[1], a.a[0] - a.b[0]) * 180 / Math.PI;   // up and out to the left, about 35 degrees
+  expect(Math.abs(ang - 35)).toBeLessThan(3);
+  // his left arm a bit steeper than the guide: the hand follows HIS arm
+  await stroke(page, seg(a.a, [a.b[0] + 2, a.b[1] - 4], 16)); await expect(dp(page)).toHaveAttribute('data-kept', '9');
   await pass(page);
-  await ready(page); expect((await guide(page)).rx).toBeGreaterThan((await guide(page)).ry);
-  await stroke(page, along(await guide(page), { from: Math.PI, clockwise: false })); await expect(dp(page)).toHaveAttribute('data-kept', '12');
+  await ready(page);
+  const h = await guide(page);
+  expect(Math.hypot(h.cx - (a.b[0] + 2), h.cy - (a.b[1] - 4))).toBeLessThan(6);
+  await pass(page); await pass(page);
+  await ready(page);
+  const f = await guide(page);
+  expect(f.type).toBe('fingers'); expect(f.f).toHaveLength(5);
+  expect(Math.hypot(f.hand.cx - h.cx, f.hand.cy - h.cy)).toBeLessThan(1.5);
+  // every finger points away from the arm (out of the hand, on the far side from the body)
+  for (const x of f.f) {
+    const out = [x.b[0] - x.a[0], x.b[1] - x.a[1]], toArm = [a.a[0] - f.hand.cx, a.a[1] - f.hand.cy];
+    expect(out[0] * toArm[0] + out[1] * toArm[1]).toBeLessThan(0);
+  }
+  await pass(page); await pass(page);
+  await ready(page);
+  const l = await guide(page);
+  expect(Math.abs(Math.hypot((l.a[0] - body.cx) / body.rx, (l.a[1] - body.cy) / body.ry) - 1)).toBeLessThan(0.1);
+  expect(l.a[1]).toBeGreaterThan(body.cy + 0.8 * body.ry);   // from the bottom of his body
+});
+
+test('ears: a curve bulging out passes on either side, either way; bulging in, far from the head or on the wrong side misses', async ({ page }) => {
+  test.setTimeout(120000);
+  await setup(page);
+  await toDraw(page);
+  await toStep(page, 5);
+  await expect(page.locator('#dpSay')).toHaveText('Now the ears. Draw a little curve on each side.');
+  const L1 = await guide(page);
+  const inward = (g) => { const m = [(g.a[0] + g.b[0]) / 2, (g.a[1] + g.b[1]) / 2]; return along(Object.assign({}, g, { c: [2 * m[0] - g.c[0], 2 * m[1] - g.c[1]] })); };
+  const moved = (g, dx) => along(g).map((p) => [p[0] + dx, p[1]]);
+  // bulging in: a miss; far from the head: a miss
+  await stroke(page, inward(L1));
+  await expect(dp(page)).toHaveAttribute('data-miss', '1');
+  await expect(page.locator('#dpSay')).toHaveText("Nice try! Let's try again.");
+  await expect(dp(page)).toHaveAttribute('data-kept', '5');
+  await stroke(page, moved(L1, -16));
+  await expect(dp(page)).toHaveAttribute('data-miss', '2');
+  await ready(page);   // the ghost drew it again
+  // the left ear drawn top to bottom, then the right ear bottom to top
+  await stroke(page, along(L1));
+  await expect(dp(page)).toHaveAttribute('data-parts', /earL$/);
+  await ready(page);
+  const R1 = await guide(page);
+  expect(R1.side).toBe(1);
+  // the left ear's curve again, for the right ear: the wrong side
+  await stroke(page, along(L1));
+  await expect(dp(page)).toHaveAttribute('data-miss', '1');
+  await stroke(page, inward(R1));
+  await expect(dp(page)).toHaveAttribute('data-miss', '2');
+  await ready(page);
+  await stroke(page, along(R1, { reverse: true }));
+  await expect(dp(page)).toHaveAttribute('data-parts', /earL earR$/);
+  // the other way round, after Erase: left bottom to top, right top to bottom
+  await ready(page);
+  await expect(dp(page)).toHaveAttribute('data-step', '6');
+  await page.locator('#dpReplay').click();
+  await toStep(page, 5);
+  const L2 = await guide(page);
+  await stroke(page, along(L2, { reverse: true }));
+  await expect(dp(page)).toHaveAttribute('data-parts', /earL$/);
+  await ready(page);
+  await page.locator('#dpErase').click();   // Erase: this step's ears go, the step starts over
+  await ready(page);
+  await expect(dp(page)).toHaveAttribute('data-parts', 'head eyeL eyeR nose smile');
+  await pass(page, { reverse: true }); await pass(page);
+  await expect(dp(page)).toHaveAttribute('data-parts', 'head eyeL eyeR nose smile earL earR');
+});
+
+test('fingers: five short lines in any order; a long line or one far from the hand misses; after 3 misses any short line from the hand counts', async ({ page }) => {
+  test.setTimeout(120000);
+  await setup(page);
+  await toDraw(page);
+  await toStep(page, 9);
+  await expect(page.locator('#dpSay')).toHaveText('Now the fingers. Draw five little lines on each hand.');
+  let g = await guide(page);
+  expect(g.type).toBe('fingers'); expect(g.f).toHaveLength(5);
+  const lens = g.f.map((f) => Math.hypot(f.b[0] - f.a[0], f.b[1] - f.a[1]));
+  lens.forEach((l) => { expect(l).toBeGreaterThan(3); expect(l).toBeLessThan(15); });
+  // any order; each line takes one finger, and the guide shows the ones left
+  const order = [3, 0, 4, 2, 1];
+  for (let n = 0; n < 5; n++) {
+    const f = g.f[order[n]];
+    await stroke(page, seg(f.b, f.a));   // drawn from the tip in to the hand: also fine
+    await expect(dp(page)).toHaveAttribute('data-kept', String(12 + n + 1));
+    if (n < 4) {
+      await expect(dp(page)).toHaveAttribute('data-fingers', String(n + 1));
+      await expect(dp(page)).toHaveAttribute('data-state', 'draw');
+      expect((await guide(page)).f[order[n]].done).toBe(true);
+    }
+  }
+  await ready(page);
+  await expect(dp(page)).toHaveAttribute('data-parts', /handR fingL fingL fingL fingL fingL$/);
+  // the right hand
+  g = await guide(page);
+  const c = [g.hand.cx, g.hand.cy], u = (f) => { const d = Math.hypot(f.b[0] - f.a[0], f.b[1] - f.a[1]); return [(f.b[0] - f.a[0]) / d, (f.b[1] - f.a[1]) / d]; };
+  const mid = g.f[2], dm = u(mid);
+  // a long line out of the hand
+  await stroke(page, seg(mid.a, [mid.a[0] + dm[0] * 25, mid.a[1] + dm[1] * 25], 20));
+  await expect(dp(page)).toHaveAttribute('data-miss', '1');
+  await expect(dp(page)).toHaveAttribute('data-kept', '17');
+  // a short line far from the hand
+  await stroke(page, seg([50, 90], [55, 90]));
+  await expect(dp(page)).toHaveAttribute('data-miss', '2');
+  await ready(page);
+  // a short line from the hand pointing back toward the body: no finger there
+  const back = [c[0] - dm[0] * (g.hand.r + 1), c[1] - dm[1] * (g.hand.r + 1)];
+  await stroke(page, seg(back, [back[0] - dm[0] * 6, back[1] - dm[1] * 6]));
+  await expect(dp(page)).toHaveAttribute('data-miss', '3');
+  await expect(dp(page)).toHaveAttribute('data-kept', '17');
+  // after 3 misses on this hand, the same short line from the hand counts as a finger
+  await ready(page);
+  await stroke(page, seg(back, [back[0] - dm[0] * 6, back[1] - dm[1] * 6]));
+  await expect(dp(page)).toHaveAttribute('data-kept', '18');
+  await expect(dp(page)).toHaveAttribute('data-fingers', '1');
+  // still no long lines
+  await stroke(page, seg(mid.a, [mid.a[0] + dm[0] * 25, mid.a[1] + dm[1] * 25], 20));
+  await expect(dp(page)).toHaveAttribute('data-kept', '18');
+  await ready(page);
   await pass(page);
-  await expect(dp(page)).toHaveAttribute('data-state', 'finish2', { timeout: 20000 });
+  await ready(page);
+  await expect(dp(page)).toHaveAttribute('data-step', '10');
+  await expect(page.locator('#dpSay')).toHaveText('Last, the legs. Draw a line for each leg.');
+});
+
+test('chapters: Face, Upper body, Legs and feet change on their own with a small hop, no words, no button and nothing saved', async ({ page }) => {
+  test.setTimeout(120000);
+  await setup(page);
+  const before = await lsDump(page);
+  await toDraw(page);
+  await ready(page);
+  await expect(dp(page)).toHaveAttribute('data-chapter', '1');
+  await toStep(page, 5);
+  await expect(dp(page)).toHaveAttribute('data-chapter', '1');
+  await pass(page); await pass(page);
+  // the end of the Face chapter: a pause with a hop, then Upper body starts by itself
+  await expect(dp(page)).toHaveAttribute('data-state', 'chapter', { timeout: 5000 });
+  const words = await page.locator('#dpSay').textContent();
+  await expect(page.locator('#dpNext')).toBeHidden();
+  await expect(page.locator('#dpPlay .lside button:visible')).toHaveCount(2);   // only Replay and Erase
+  await ready(page);
+  await expect(dp(page)).toHaveAttribute('data-chapter', '2');
+  await expect(dp(page)).toHaveAttribute('data-step', '6');
+  await expect(page.locator('#dpSay')).toHaveText('Next, the body. Draw a big oval.');
+  expect(words).toBe('Now the ears. Draw a little curve on each side.');   // nothing new said for the chapter
+  await expect(page.locator('#dpDots .dchap[data-ch="1"] i.done')).toHaveCount(5);
+  await toStep(page, 10);
+  await expect(dp(page)).toHaveAttribute('data-chapter', '3');
+  await expect(page.locator('#dpDots .dchap[data-ch="2"] i.done')).toHaveCount(4);
+  expect(await lsDump(page)).toEqual(before);
 });
 
 test('a scribble far from the guide misses: it fades, "Nice try!", no advance; two misses and the ghost draws it again', async ({ page }) => {
@@ -163,25 +368,30 @@ test('a scribble far from the guide misses: it fades, "Nice try!", no advance; t
   await expect(dp(page)).toHaveAttribute('data-step', '1');
   await expect(dp(page)).toHaveAttribute('data-state', 'draw');
   // a straight line across the head is not a circle
-  await stroke(page, [[38, 21], [50, 21], [62, 21]]);
+  await stroke(page, [[40, 17], [50, 17], [60, 17]]);
   await expect(dp(page)).toHaveAttribute('data-miss', '2');
   await expect(dp(page)).toHaveAttribute('data-state', 'ghost', { timeout: 5000 });
   await ready(page);
   await expect(dp(page)).toHaveAttribute('data-kept', '0');
-  // a line drawn somewhere else, on the body step
+  // a tap far from the eye's dot
   await pass(page);
-  await ready(page);
-  await stroke(page, [[80, 20], [85, 50], [88, 80]]);
-  await expect(dp(page)).toHaveAttribute('data-miss', '1');
-  await expect(dp(page)).toHaveAttribute('data-step', '2');
-  // a tap far from the eye's dot, on Stage 2
-  for (let i = 0; i < 5; i++) await pass(page);
-  await expect(dp(page)).toHaveAttribute('data-state', 'finish1', { timeout: 20000 });
-  await page.locator('#dpNext').click();
   await ready(page);
   await stroke(page, [[90, 90]]);
   await expect(dp(page)).toHaveAttribute('data-miss', '1');
-  await expect(dp(page)).toHaveAttribute('data-kept', '6');
+  await expect(dp(page)).toHaveAttribute('data-step', '2');
+  // the nose: a tap far away misses; a short scribble on the dot counts
+  await pass(page); await pass(page);
+  await ready(page);
+  const n = (await guide(page)).at;
+  await stroke(page, [[n[0] + 15, n[1]]]);
+  await expect(dp(page)).toHaveAttribute('data-miss', '1');
+  await stroke(page, [[n[0] - 1.5, n[1] - 1], [n[0] + 1.5, n[1]], [n[0] - 1, n[1] + 1.5]]);
+  await expect(dp(page)).toHaveAttribute('data-parts', 'head eyeL eyeR nose');
+  // the body: a line somewhere else misses
+  await toStep(page, 6);
+  await stroke(page, [[80, 20], [85, 50], [88, 80]]);
+  await expect(dp(page)).toHaveAttribute('data-miss', '1');
+  await expect(dp(page)).toHaveAttribute('data-step', '6');
 });
 
 test('a second finger or palm landing while he draws is ignored', async ({ page }) => {
@@ -192,16 +402,17 @@ test('a second finger or palm landing while he draws is ignored', async ({ page 
   await stroke(page, along(await guide(page)), palm);
   await expect(dp(page)).toHaveAttribute('data-kept', '1');
   await expect(dp(page)).toHaveAttribute('data-miss', '0');
-  // a second finger on its own while a stroke is in progress does not start a new line either
+  // a second finger on its own while a stroke is in progress does not start a new line either (on the left eye)
   await ready(page);
-  const r = await page.locator('#dpCanvas').evaluate((cv) => {
+  const at = (await guide(page)).at;
+  const r = await page.locator('#dpCanvas').evaluate((cv, at) => {
     const b = cv.getBoundingClientRect(), k = b.width / 100, ev = (t, x, y, id) => cv.dispatchEvent(new PointerEvent(t, { pointerId: id, pointerType: 'touch', bubbles: true, cancelable: true, clientX: b.left + x * k, clientY: b.top + y * k }));
-    ev('pointerdown', 50, 34, 1); ev('pointermove', 50, 45, 1);
-    ev('pointerdown', 10, 10, 7); ev('pointerup', 10, 10, 7);
+    ev('pointerdown', at[0], at[1], 1);
+    ev('pointerdown', 10, 90, 7); ev('pointerup', 10, 90, 7);
     const mid = document.getElementById('dpPlay').getAttribute('data-miss');
-    ev('pointermove', 50, 55, 1); ev('pointermove', 50, 64, 1); ev('pointerup', 50, 64, 1);
+    ev('pointerup', at[0], at[1], 1);
     return mid;
-  });
+  }, at);
   expect(r).toBe('0');
   await expect(dp(page)).toHaveAttribute('data-kept', '2');
 });
@@ -236,7 +447,7 @@ test('idle 8 s: the ghost draws again with "Start at the dot.", at most 3 times 
   await expect(dp(page)).toHaveAttribute('data-nudges', '1');
 });
 
-test('Stages 1 and 2 end to end, on to Stage 3; Replay, Erase and Back work; nothing is saved', async ({ page }) => {
+test('Stage 1 end to end, on to Stage 2; Replay, Erase and Back work; nothing is saved', async ({ page }) => {
   test.setTimeout(120000);
   await setup(page);
   const before = await lsDump(page);
@@ -249,35 +460,26 @@ test('Stages 1 and 2 end to end, on to Stage 3; Replay, Erase and Back work; not
   await expect(page.locator('#dpSay')).toHaveText("Let's draw a stick person!");
   await ready(page);
   await expect(dp(page)).toHaveAttribute('data-step', '1');
-  // Erase: this step's lines go and the step starts over
-  await pass(page); await pass(page); await pass(page);
-  await expect(dp(page)).toHaveAttribute('data-parts', 'head body armL');
+  // Erase: this step's lines go and the step starts over (one eye drawn)
+  await pass(page); await pass(page);
+  await expect(dp(page)).toHaveAttribute('data-parts', 'head eyeL');
   await ready(page);
   await page.locator('#dpErase').click();
-  await expect(dp(page)).toHaveAttribute('data-parts', 'head body');
+  await expect(dp(page)).toHaveAttribute('data-parts', 'head');
   await ready(page);
-  await expect(dp(page)).toHaveAttribute('data-step', '3');
+  await expect(dp(page)).toHaveAttribute('data-step', '2');
   await expect(dp(page)).toHaveAttribute('data-part', '0');
-  for (let i = 0; i < 4; i++) await pass(page);
-  await expect(dp(page)).toHaveAttribute('data-state', 'finish1', { timeout: 20000 });
+  await stage1(page);
   await expect(page.locator('#dpReplay')).toBeHidden();
   await page.locator('#dpNext').click();
-  await expect(page.locator('#dpSay')).toHaveText("Now let's add a face!");
-  // Replay on Stage 2 keeps the stick person
-  await pass(page);
-  await page.locator('#dpReplay').click();
-  await expect(dp(page)).toHaveAttribute('data-kept', '6');
-  await stage2(page);
-  await expect(dp(page)).toHaveAttribute('data-parts', 'head body armL armR legL legR eyeL eyeR smile handL handR footL footR');
-  await expect(page.locator('#dpSay')).toHaveText('You drew a friend! Hooray! You did it!');
-  // Stage 2 now leads on to the box-body person, on a blank page
-  await expect(page.locator('#dpNext')).toHaveText('Box body person!');
-  await expect(page.locator('#dpNext')).toHaveClass(/glow/);
-  await expect(page.locator('#dpFin')).toBeHidden();
-  await page.locator('#dpNext').click();
-  await expect(dp(page)).toHaveAttribute('data-stage', '3');
+  // Stage 2: the box-body person, on a blank page
+  await expect(dp(page)).toHaveAttribute('data-stage', '2');
+  await expect(page.locator('#dpSay')).toHaveText("Now let's draw a person with a box body!");
   await expect(dp(page)).toHaveAttribute('data-kept', '0');
+  await expect(page.locator('#dpDots .dchap')).toHaveCount(1);
+  await expect(page.locator('#dpDots i')).toHaveCount(5);
   await ready(page);
+  await expect(dp(page)).not.toHaveAttribute('data-chapter', /./);
   // Back: the drawing -> the Draw a Person page -> New Lessons -> the menu
   await page.locator('#topBack').click();
   await expect(page.locator('#dpHub')).toBeVisible();
@@ -293,21 +495,19 @@ test('Stages 1 and 2 end to end, on to Stage 3; Replay, Erase and Back work; not
   expect(await lsDump(page)).toEqual(before);
 });
 
-// ---------- part 2: Stage 3 (box body), Stage 4 (Decorate), Finish and stars ----------
+// ---------- Stage 2 (box body), Stage 3 (Decorate), Finish and stars ----------
 const SKEY = 'ww_p_p1_stars_draw-person';
-// Stage 1 and Stage 2, then on to Stage 3 (a blank page)
-async function toStage3(page) {
+// Stage 1, then on to Stage 2 (a blank page)
+async function toStage2(page) {
   await toDraw(page);
   await stage1(page);
-  await page.locator('#dpNext').click();
-  await stage2(page);
   await expect(page.locator('#dpNext')).toHaveText('Box body person!');
   await page.locator('#dpNext').click();
-  await expect(dp(page)).toHaveAttribute('data-stage', '3');
+  await expect(dp(page)).toHaveAttribute('data-stage', '2');
   await expect(page.locator('#dpSay')).toHaveText("Now let's draw a person with a box body!");
 }
-// Stage 3: the head (a circle, or his own head: { rx, ry }), then the box, arms, legs, eyes and smile
-async function stage3(page, head) {
+// Stage 2: the head (a circle, or his own head: { rx, ry }), then the box, arms, legs, eyes and smile
+async function boxStage(page, head) {
   await ready(page);
   if (head) {
     const g = await guide(page);
@@ -315,7 +515,7 @@ async function stage3(page, head) {
     await expect(dp(page)).toHaveAttribute('data-kept', '1');
   } else await pass(page);
   for (let i = 0; i < 8; i++) await pass(page);
-  await expect(dp(page)).toHaveAttribute('data-state', 'finish3', { timeout: 20000 });
+  await expect(dp(page)).toHaveAttribute('data-state', 'finish2', { timeout: 20000 });
   await expect(page.locator('#dpNext')).toHaveText('Decorate!');
 }
 // the color at a point of the drawing (in drawing units), after the next frames are drawn
@@ -330,8 +530,8 @@ const hexRgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
 const near = (a, b) => a.every((v, i) => Math.abs(v - b[i]) <= 8);
 // a whole run from the New Lessons hub to the Finish; returns data-star
 async function fullRun(page, head) {
-  await toStage3(page);
-  await stage3(page, head);
+  await toStage2(page);
+  await boxStage(page, head);
   await page.locator('#dpNext').click();
   await expect(dp(page)).toHaveAttribute('data-state', 'decorate');
   await page.locator('#dpPick [data-shirt]').first().click();
@@ -347,7 +547,7 @@ async function fullRun(page, head) {
 test('the box: a box passes from any start, either way; a scribble fails; a circle fails twice and the 3rd miss is taken', async ({ page }) => {
   test.setTimeout(120000);
   await setup(page);
-  await toStage3(page);
+  await toStage2(page);
   await pass(page);   // the head
   await ready(page);
   await expect(page.locator('#dpSay')).toHaveText('Next, the body. Draw a box.');
@@ -361,7 +561,7 @@ test('the box: a box passes from any start, either way; a scribble fails; a circ
     await expect(dp(page)).toHaveAttribute('data-step', '3');
     await expect(dp(page)).not.toHaveAttribute('data-auto', '1');
     // Erase goes back one step only when the step has lines; here: start the box again by erasing the arms' step, then Replay-free:
-    await page.locator('#dpReplay').click();   // Stage 3 from the start: a blank page
+    await page.locator('#dpReplay').click();   // Stage 2 from the start: a blank page
     await expect(dp(page)).toHaveAttribute('data-kept', '0');
     await pass(page);
     await ready(page);
@@ -392,16 +592,16 @@ test('the box: a box passes from any start, either way; a scribble fails; a circ
   await expect(dp(page)).toHaveAttribute('data-step', '3');
 });
 
-test('Stage 3 and Decorate end to end: every shirt and skin color fills his own loops, hair recolors, hats go on; Replay and Back in every stage; one star', async ({ page }) => {
+test('Stage 2 (box body) and Decorate end to end: every shirt and skin color fills his own loops, hair recolors, hats go on; Replay and Back in every stage; one star', async ({ page }) => {
   test.setTimeout(150000);
   await setup(page);
   const before = await lsDump(page);
-  await toStage3(page);
-  // Stage 3: Replay starts it over on a blank page; Back goes to the Draw a Person page
+  await toStage2(page);
+  // Stage 2: Replay starts it over on a blank page; Back goes to the Draw a Person page
   await pass(page);
   await page.locator('#dpReplay').click();
   await expect(dp(page)).toHaveAttribute('data-kept', '0');
-  await expect(dp(page)).toHaveAttribute('data-stage', '3');
+  await expect(dp(page)).toHaveAttribute('data-stage', '2');
   await ready(page);
   await expect(page.locator('#dpSay')).toHaveText('First, the head. Draw a circle.');
   for (let i = 0; i < 6; i++) await pass(page);   // head, box, arms, legs
@@ -412,7 +612,7 @@ test('Stage 3 and Decorate end to end: every shirt and skin color fills his own 
   await ready(page);
   await expect(page.locator('#dpSay')).toHaveText('Draw a smile.');
   await pass(page);
-  await expect(dp(page)).toHaveAttribute('data-state', 'finish3', { timeout: 20000 });
+  await expect(dp(page)).toHaveAttribute('data-state', 'finish2', { timeout: 20000 });
   await expect(dp(page)).toHaveAttribute('data-parts', 'head box armL armR legL legR eyeL eyeR smile');
   await expect(page.locator('#dpSay')).toHaveText('You drew a box body person! Hooray! You did it!');
   await expect(page.locator('#dpNext')).toHaveClass(/glow/);
@@ -498,7 +698,7 @@ test('Stage 3 and Decorate end to end: every shirt and skin color fills his own 
   expect(JSON.parse(after[SKEY])).toMatchObject({ today: 1, total: 1 });
   delete after[SKEY];
   expect(after).toEqual(before);
-  // Play again: a blank page at Stage 1; Back from Stage 4 too
+  // Play again: a blank page at Stage 1; Back from Decorate too
   await card.click();
   await page.locator('#dpHub [data-activity="draw"]').click();
   await expect(dp(page)).toHaveAttribute('data-stage', '1');
@@ -512,8 +712,8 @@ test('every hair style and hat goes on a small, a large and an oval head; three 
   const heads = [{ rx: 6, ry: 6 }, { rx: 22, ry: 22 }, { rx: 8, ry: 12.5 }];
   for (let n = 0; n < heads.length; n++) {
     const h = heads[n];
-    await toStage3(page);
-    await stage3(page, h);
+    await toStage2(page);
+    await boxStage(page, h);
     await page.locator('#dpNext').click();
     await expect(dp(page)).toHaveAttribute('data-state', 'decorate');
     // all combinations, checked at points inside the hair and the hat
