@@ -1,7 +1,8 @@
 // New Lessons: Draw a Person. Stage 1 is the teacher's stick person in 11 steps and 3 chapters (Face: head, eyes, nose, smile,
 // ears; Upper body: body, arms, hands, fingers; Legs and feet), with no ghost pen and no waiting; Stage 2 is Decorate on the
 // stick person he drew (shirt, skin, hair, hat, glasses, dress, and a Draw tab); then the Finish and its star.
-// Strokes are sent as pointer events in drawing units: the drawing area is 100 x 100 whatever its size on screen.
+// Strokes are sent as pointer events in drawing units. The drawing area shows the units in its data-view ("x0 y0 w h"): exactly
+// 0..100 both ways when square (a tablet), and the person's frame (x 8..92, y 0..100) with extra room when upright or wide (a phone).
 // Every test fixes the date (page.clock), so the stars can't change day near midnight.
 const { test, expect } = require('@playwright/test');
 const { openWith, tapStart, grownUps, WATSON } = require('./helpers');
@@ -50,8 +51,9 @@ const seg = (a, b, n) => { const out = []; n = n || 8; for (let i = 0; i <= n; i
 // one stroke (pointer 1); extra: a second pointer that lands and moves partway through, and lifts before the first
 async function stroke(page, pts, extra) {
   await page.locator('#dpCanvas').evaluate((cv, a) => {
-    const r = cv.getBoundingClientRect(), k = r.width / 100;
-    const ev = (type, p, id) => cv.dispatchEvent(new PointerEvent(type, { pointerId: id, pointerType: 'touch', isPrimary: id === 1, bubbles: true, cancelable: true, clientX: r.left + p[0] * k, clientY: r.top + p[1] * k }));
+    const r = cv.getBoundingClientRect(), v = document.getElementById('dpPlay').getAttribute('data-view').split(' ').map(Number);
+    const ev = (type, p, id) => cv.dispatchEvent(new PointerEvent(type, { pointerId: id, pointerType: 'touch', isPrimary: id === 1, bubbles: true, cancelable: true,
+      clientX: r.left + (p[0] - v[0]) / v[2] * r.width, clientY: r.top + (p[1] - v[1]) / v[3] * r.height }));
     const P = a.pts, half = Math.floor(P.length / 2);
     ev('pointerdown', P[0], 1);
     for (let i = 1; i < P.length; i++) {
@@ -173,7 +175,8 @@ async function done(page) {
 async function rgbAt(page, x, y) {
   return page.locator('#dpCanvas').evaluate(async (cv, p) => {
     await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
-    const d = cv.getContext('2d').getImageData(Math.round(p[0] * cv.width / 100), Math.round(p[1] * cv.height / 100), 1, 1).data;
+    const v = document.getElementById('dpPlay').getAttribute('data-view').split(' ').map(Number);
+    const d = cv.getContext('2d').getImageData(Math.round((p[0] - v[0]) * cv.width / v[2]), Math.round((p[1] - v[1]) * cv.height / v[3]), 1, 1).data;
     return [d[0], d[1], d[2]];
   }, [x, y]);
 }
@@ -181,11 +184,12 @@ async function rgbAt(page, x, y) {
 async function count(page, hex, bx) {
   return page.locator('#dpCanvas').evaluate(async (cv, a) => {
     await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
-    const s = cv.width / 100, x0 = Math.max(0, Math.round(a.b[0] * s)), y0 = Math.max(0, Math.round(a.b[1] * s)), w = Math.min(cv.width - x0, Math.round((a.b[2] - a.b[0]) * s)), h = Math.min(cv.height - y0, Math.round((a.b[3] - a.b[1]) * s));
+    const v = document.getElementById('dpPlay').getAttribute('data-view').split(' ').map(Number), s = cv.width / v[2], b = a.b || [v[0], v[1], v[0] + v[2], v[1] + v[3]];
+    const x0 = Math.max(0, Math.round((b[0] - v[0]) * s)), y0 = Math.max(0, Math.round((b[1] - v[1]) * s)), w = Math.min(cv.width - x0, Math.round((b[2] - b[0]) * s)), h = Math.min(cv.height - y0, Math.round((b[3] - b[1]) * s));
     const d = cv.getContext('2d').getImageData(x0, y0, w, h).data, c = [1, 3, 5].map((i) => parseInt(a.hex.slice(i, i + 2), 16));
     let n = 0; for (let i = 0; i < d.length; i += 4) if (Math.abs(d[i] - c[0]) <= 10 && Math.abs(d[i + 1] - c[1]) <= 10 && Math.abs(d[i + 2] - c[2]) <= 10) n++;
     return n;
-  }, { hex, b: bx || [0, 0, 100, 100] });
+  }, { hex, b: bx || null });
 }
 const hexRgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
 const near = (a, b) => a.every((v, i) => Math.abs(v - b[i]) <= 8);
@@ -234,15 +238,9 @@ test('Draw a Person: the third card on the hub opens its own page; a big square 
     expect(b.height >= 64 || id === '#topBack').toBe(true);
     expect(b.width).toBeGreaterThanOrEqual(64);
   }
-  // the step dots: 11, in three colored chapter groups (5, 4 and 2)
-  const groups = page.locator('#dpDots .dchap');
-  await expect(groups).toHaveCount(3);
-  for (const [i, n, name] of [[0, 5, 'Face'], [1, 4, 'Upper body'], [2, 2, 'Legs and feet']]) {
-    await expect(groups.nth(i).locator('i')).toHaveCount(n);
-    await expect(groups.nth(i)).toHaveAttribute('aria-label', name);
-  }
-  const bg = await groups.evaluateAll((els) => els.map((e) => getComputedStyle(e).backgroundColor));
-  expect(new Set(bg).size).toBe(3);
+  // no step dots: nothing counts the steps, on any stage
+  await expect(page.locator('#dpPlay .ldots, #dpPlay .dchap, #dpDots')).toHaveCount(0);
+  await expect(dp(page)).toHaveAttribute('data-view', '0 0 100 100');   // a square on a wide screen: exactly 100 x 100 units
   // resizing keeps the drawing
   await pass(page);
   await page.setViewportSize({ width: 900, height: 700 });
@@ -306,7 +304,7 @@ test('Stage 1 through all 11 steps in the teacher\'s order: each passing line mo
   await expect(page.locator('#dpNext')).toBeVisible();
   await expect(page.locator('#dpNext')).toHaveText('Decorate!');
   await expect(page.locator('#dpNext')).toHaveClass(/glow/);
-  await expect(page.locator('#dpDots i.done')).toHaveCount(11);
+  await expect(page.locator('#dpPlay .ldots, #dpPlay .dchap, #dpDots')).toHaveCount(0);
   const states = await page.evaluate(() => window.__states);
   expect(states.filter((s) => !/^(draw|finish1)$/.test(s))).toEqual([]);   // never a ghost, a pause or a chapter hop
 });
@@ -497,10 +495,9 @@ test('chapters: Face, Upper body, Legs and feet change straight away, with no pa
   await expect(page.locator('#dpSay')).toHaveText('Next, the body. Draw a big oval.');
   await expect(page.locator('#dpNext')).toBeHidden();
   await expect(page.locator('#dpPlay .lside button:visible')).toHaveCount(2);   // only Replay and Erase
-  await expect(page.locator('#dpDots .dchap[data-ch="1"] i.done')).toHaveCount(5);
+  await expect(page.locator('#dpPlay .ldots, #dpPlay .dchap, #dpDots')).toHaveCount(0);   // nothing on screen counts the steps
   await toStep(page, 10);
   await expect(dp(page)).toHaveAttribute('data-chapter', '3');
-  await expect(page.locator('#dpDots .dchap[data-ch="2"] i.done')).toHaveCount(4);
   expect(await lsDump(page)).toEqual(before);
 });
 
@@ -976,7 +973,7 @@ test('the end of Follow along: Decorate! and Draw another!; his finished Follow 
   await toDraw(page);
   // record every line he draws while following along (every one passes)
   await page.locator('#dpCanvas').evaluate((cv) => {
-    const at = (e) => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * 100, (e.clientY - r.top) / r.width * 100]; };
+    const at = (e) => { const r = cv.getBoundingClientRect(), v = document.getElementById('dpPlay').getAttribute('data-view').split(' ').map(Number); return [v[0] + (e.clientX - r.left) / r.width * v[2], v[1] + (e.clientY - r.top) / r.height * v[3]]; };
     window.__dpRec = [];
     cv.addEventListener('pointerdown', (e) => { if (e.isPrimary) window.__dpRec.push([at(e)]); });
     cv.addEventListener('pointermove', (e) => { if (e.isPrimary) window.__dpRec[window.__dpRec.length - 1].push(at(e)); });
@@ -1007,7 +1004,7 @@ test('Build your own: a blank page, no guides, no start dots, no prompts, no idl
   await toBuild(page);
   await expect(page.locator('#dpSay')).toHaveText('Now draw your own stick person!');
   await expect(dp(page)).toHaveAttribute('data-kept', '0');
-  for (const id of ['#dpSkip', '#dpDots', '#dpReplay', '#dpErase', '#dpTabs']) await expect(page.locator(id)).toBeHidden();
+  for (const id of ['#dpSkip', '#dpReplay', '#dpErase', '#dpTabs', '#dpTplBtn']) await expect(page.locator(id)).toBeHidden();
   for (const id of ['#dpRef', '#dpBUndo', '#dpBClear', '#dpIDone', '#topBack']) {
     await expect(page.locator(id)).toBeVisible();
     const b = await page.locator(id).boundingBox();
@@ -1059,8 +1056,8 @@ test('Build your own: a blank page, no guides, no start dots, no prompts, no idl
   await expect(dp(page)).not.toHaveAttribute('data-ref', /./);
   // a tap on the template never draws
   await expect(dp(page)).toHaveAttribute('data-kept', '0');
-  // upright on a tablet and on a phone, too
-  for (const vp of [{ width: 768, height: 1024 }, { width: 400, height: 780 }]) {
+  // upright on a tablet, too (a phone has the Template button instead: see the phone tests)
+  for (const vp of [{ width: 768, height: 1024 }]) {
     await page.setViewportSize(vp);
     await page.waitForTimeout(150);
     for (const on of [false, true]) {
@@ -1242,4 +1239,223 @@ test('both card buttons always work: No thanks to everything on a blank page rea
   const after = await lsDump(page); delete after[SKEY]; delete after.ty_stars;
   const b2 = Object.assign({}, before); delete b2.ty_stars;
   expect(after).toEqual(b2);
+});
+
+// ---------- phones: the drawing area is the star of the screen ----------
+const PHONES = [{ width: 375, height: 667 }, { width: 390, height: 844 }, { width: 430, height: 932 }, { width: 844, height: 390 }, { width: 667, height: 375 }];
+const upright = (vp) => vp.height > vp.width;
+// the page never scrolls, either way
+async function noScroll(page, what) {
+  const m = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, sh: document.documentElement.scrollHeight, bw: document.body.scrollWidth, bh: document.body.scrollHeight,
+    x: scrollX, y: scrollY, vw: innerWidth, vh: innerHeight }));
+  expect(m.sw <= m.vw && m.bw <= m.vw, what + ': sideways ' + JSON.stringify(m)).toBe(true);
+  expect(m.sh <= m.vh && m.bh <= m.vh, what + ': down ' + JSON.stringify(m)).toBe(true);
+  expect(m.x === 0 && m.y === 0, what).toBe(true);
+}
+// every button showing in the play area (outside the scrolling rows of Decorate) is at least 64 x 64 and wholly on screen;
+// the scrolling rows themselves are wholly on screen and their buttons 64 x 64
+async function buttonsOk(page, vp, what) {
+  const r = await page.evaluate(() => {
+    const vis = (e) => { const b = e.getBoundingClientRect(); return b.width > 0 && b.height > 0 && getComputedStyle(e).visibility !== 'hidden'; };
+    const box = (e) => { const b = e.getBoundingClientRect(); return { id: e.id || e.textContent.trim().slice(0, 16), x: b.left, y: b.top, w: b.width, h: b.height, inRow: !!e.closest('.dtabs, .dpick') }; };
+    const play = document.getElementById('dpPlay');
+    return { btns: [...play.querySelectorAll('button')].filter(vis).map(box), rows: [...play.querySelectorAll('.dtabs, .dpick')].filter(vis).map(box) };
+  });
+  expect(r.btns.length, what).toBeGreaterThan(0);
+  for (const b of r.btns) {
+    expect(b.w >= 63.5 && b.h >= 63.5, what + ' ' + JSON.stringify(b)).toBe(true);
+    if (!b.inRow) expect(b.x >= -0.5 && b.y >= -0.5 && b.x + b.w <= vp.width + 0.5 && b.y + b.h <= vp.height + 0.5, what + ' on screen ' + JSON.stringify(b)).toBe(true);
+  }
+  for (const b of r.rows) expect(b.x >= -0.5 && b.y >= -0.5 && b.x + b.w <= vp.width + 0.5 && b.y + b.h <= vp.height + 0.5, what + ' row on screen ' + JSON.stringify(b)).toBe(true);
+}
+// the drawing area: upright, at least 95% of the width and 60% of the height, upright in shape; on its side, nearly the whole
+// height with the controls beside it
+async function bigArea(page, vp, what) {
+  const c = await page.locator('#dpCard').boundingBox();
+  if (upright(vp)) {
+    expect(c.width / vp.width, what + ' width').toBeGreaterThanOrEqual(0.95);
+    expect(c.height / vp.height, what + ' height').toBeGreaterThanOrEqual(0.6);
+    expect(c.height, what + ' upright shape').toBeGreaterThan(c.width);
+  } else {
+    expect(c.height / vp.height, what + ' height').toBeGreaterThanOrEqual(0.78);
+    const side = await page.locator('#dpPlay .lside').boundingBox();
+    expect(side.x, what + ' controls beside it').toBeGreaterThanOrEqual(c.x + c.width - 0.5);
+  }
+  expect(c.x >= 0 && c.y >= 0 && c.x + c.width <= vp.width && c.y + c.height <= vp.height, what + ' on screen').toBe(true);
+  // the instruction line is on screen and never over the drawing
+  const s = await page.locator('#dpSay').boundingBox();
+  expect(s.y + s.height <= c.y + 0.5 || s.x >= c.x + c.width - 0.5, what + ' line not over the drawing').toBe(true);
+  // the canvas fills the card and is sharp
+  const m = await page.locator('#dpCanvas').evaluate((cv) => ({ w: cv.getBoundingClientRect().width, h: cv.getBoundingClientRect().height, pw: cv.width, ph: cv.height, dpr: Math.min(devicePixelRatio, 2) }));
+  expect(Math.abs(m.pw - Math.round(m.w * m.dpr))).toBeLessThan(2); expect(Math.abs(m.ph - Math.round(m.h * m.dpr))).toBeLessThan(2);
+  // never stretched: one drawing unit is as wide as it is tall
+  const v = (await dp(page).getAttribute('data-view')).split(' ').map(Number);
+  expect(Math.abs(m.w / v[2] - m.h / v[3])).toBeLessThan(0.02);
+  // the person's whole frame is on show
+  expect(v[0] <= 8.01 && v[1] <= 0.01 && v[0] + v[2] >= 91.99 && v[1] + v[3] >= 99.99, what + ' frame ' + v).toBe(true);
+}
+
+test('phones: the drawing area is big (95% of the width and 60% of the height upright, the full height on its side), no step dots, one bar of controls, every button 64 x 64 on screen, nothing scrolls', async ({ page }) => {
+  test.setTimeout(300000);
+  await setup(page);
+  for (const vp of PHONES) {
+    const w = vp.width + 'x' + vp.height;
+    await page.setViewportSize(vp);
+    // Follow along: no heading, no dots, Skip in the bar with Replay and Erase
+    if (await page.locator('#dpHub').isVisible()) await page.locator('#dpHub [data-activity="draw"]').click(); else await toDraw(page);
+    await ready(page);
+    await page.waitForTimeout(150);
+    await expect(page.locator('#prompt')).toBeHidden();
+    await expect(page.locator('#dpPlay .ldots, #dpPlay .dchap, #dpDots')).toHaveCount(0);
+    await bigArea(page, vp, w + ' follow');
+    for (const id of ['#dpSkip', '#dpReplay', '#dpErase']) await expect(page.locator(id)).toBeVisible();
+    const bar = await Promise.all(['#dpSkip', '#dpReplay', '#dpErase'].map((id) => page.locator(id).boundingBox()));
+    if (upright(vp)) expect(Math.max(...bar.map((b) => b.y)) - Math.min(...bar.map((b) => b.y))).toBeLessThan(1);   // one row
+    await buttonsOk(page, vp, w + ' follow'); await noScroll(page, w + ' follow');
+    await pass(page); await pass(page);   // he can draw: the head and an eye
+    await expect(dp(page)).toHaveAttribute('data-step', '2');
+    await page.locator('#topBack').click();
+    // Build your own: Template, Undo, Clear and I'm done! in one bar; no card taking room
+    await page.locator('#dpHub [data-activity="build"]').click();
+    await expect(dp(page)).toHaveAttribute('data-state', 'build');
+    await page.waitForTimeout(150);
+    await bigArea(page, vp, w + ' build');
+    await expect(page.locator('#dpRef')).toBeHidden();
+    for (const id of ['#dpTplBtn', '#dpBUndo', '#dpBClear', '#dpIDone']) await expect(page.locator(id)).toBeVisible();
+    await buttonsOk(page, vp, w + ' build'); await noScroll(page, w + ' build');
+    // Clear's "Tap again to clear" still fits
+    await page.locator('#dpBClear').click();
+    await buttonsOk(page, vp, w + ' clear armed'); await noScroll(page, w + ' clear armed');
+    // a person without a nose: the card
+    await drawAll(page, person({ drop: ['nose'], wob: true }));
+    expect(await done(page)).toBe('nose');
+    await expect(page.locator('#dpAsk')).toBeVisible();
+    await buttonsOk(page, vp, w + ' ask'); await noScroll(page, w + ' ask');
+    const pic = await page.locator('#dpAsk .daskpic').boundingBox();
+    expect(pic.height, w + ' ask picture').toBeGreaterThan(110);
+    // Add it!: the guided step in the bar (Erase, No thanks)
+    await page.locator('#dpAddIt').click();
+    await ready(page);
+    await bigArea(page, vp, w + ' add');
+    await buttonsOk(page, vp, w + ' add'); await noScroll(page, w + ' add');
+    await pass(page);
+    // Decorate: the person, the tabs, the choices, Replay and All done! all fit
+    await expect(dp(page)).toHaveAttribute('data-state', 'decorate');
+    for (const t of ['shirt', 'hair', 'dress', 'draw']) {
+      await tabOpen(page, t);
+      await page.waitForTimeout(100);
+      await buttonsOk(page, vp, w + ' decorate ' + t); await noScroll(page, w + ' decorate ' + t);
+      const c = await page.locator('#dpCard').boundingBox();
+      expect(c.height / vp.height, w + ' decorate person room').toBeGreaterThanOrEqual(upright(vp) ? 0.38 : 0.78);
+    }
+    // Finish
+    await page.locator('#dpDone').click();
+    await expect(dp(page)).toHaveAttribute('data-state', 'finish');
+    await buttonsOk(page, vp, w + ' finish'); await noScroll(page, w + ' finish');
+    await page.locator('#topBack').click();
+    await expect(page.locator('#dpHub')).toBeVisible();
+    await expect(page.locator('#prompt')).toBeVisible();   // the heading is back off the drawing page
+  }
+});
+
+test('phones: Follow along completes upright with strokes along the guides', async ({ page }) => {
+  test.setTimeout(150000);
+  await setup(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await toDraw(page);
+  await expect(dp(page)).toHaveAttribute('data-view', /^8 /);   // upright: the frame and room above and below
+  await stage1(page);
+  await page.locator('#dpNext').click();
+  await expect(dp(page)).toHaveAttribute('data-state', 'decorate');
+  await page.locator('#dpDone').click();
+  await expect(dp(page)).toHaveAttribute('data-star', '1');
+});
+
+test('the same person is found complete, and the same missing part asked for, whether the drawing area is upright, square or wide', async ({ page }) => {
+  test.setTimeout(240000);
+  await setup(page);
+  const again = async () => { await page.locator('#topBack').click(); await page.locator('#dpHub [data-activity="build"]').click(); await expect(dp(page)).toHaveAttribute('data-state', 'build'); };
+  let first = true;
+  for (const vp of [{ width: 390, height: 844 }, { width: 1100, height: 800 }, { width: 844, height: 390 }]) {
+    await page.setViewportSize(vp);
+    if (first) { await toBuild(page); first = false; } else await again();
+    await page.waitForTimeout(150);
+    const v = (await dp(page).getAttribute('data-view')).split(' ').map(Number), shape = v[3] > v[2] + 1 ? 'upright' : v[2] > v[3] + 1 ? 'wide' : 'square';
+    expect(shape).toBe(vp.width === 1100 ? 'square' : upright(vp) ? 'upright' : 'wide');
+    for (const w of [{}, { wob: true, head: [50, 17, 11, 11], body: [8, 10.5] }, { oneArm: true, oneLeg: true, wob: true }]) {
+      await drawAll(page, person(w));
+      expect(await done(page), shape + ' ' + JSON.stringify(w)).toBe('all');
+      await again();
+    }
+    for (const [drop, want] of [['nose', 'nose'], ['ears', 'ears'], ['fingers', 'fingers'], ['feet', 'feet'], ['arms', 'arms']]) {
+      await drawAll(page, person({ drop: [drop], wob: true }));
+      expect(await done(page), shape + ' no ' + drop).toBe(want);
+      await expect(dp(page)).toHaveAttribute('data-asking', want);
+      await expect(page.locator('#dpAsk svg .on')).toHaveCount(1);
+      await expect(page.locator('#dpAsk svg .on')).toHaveAttribute('data-part', want);
+      await again();
+    }
+  }
+});
+
+test('the guides and checks are the same at every shape: the same guide places in drawing units, and a line just inside the limits passes everywhere', async ({ page }) => {
+  test.setTimeout(150000);
+  await setup(page);
+  const seen = [];
+  for (const vp of [{ width: 390, height: 844 }, { width: 1100, height: 800 }, { width: 844, height: 390 }]) {
+    await page.setViewportSize(vp);
+    if (!seen.length) await toDraw(page); else { await page.locator('#dpReplay').click(); }
+    await ready(page);
+    const head = await guide(page);
+    await pass(page);
+    await pass(page); await pass(page);   // the eyes
+    const nose = await guide(page);
+    // a tap 9 units from the nose dot (the limit is 10): passes at every shape
+    await stroke(page, [[nose.at[0] + 9, nose.at[1]]]);
+    await expect(dp(page)).toHaveAttribute('data-step', '4');
+    seen.push([head, nose]);
+  }
+  expect(seen[1]).toEqual(seen[0]); expect(seen[2]).toEqual(seen[0]);
+});
+
+test('phones: the Template button shows the template over everything and any tap closes it; a tablet keeps the card beside the drawing', async ({ page }) => {
+  test.setTimeout(90000);
+  await setup(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await toBuild(page);
+  await drawAll(page, person().slice(0, 2));
+  await expect(page.locator('#dpRef')).toBeHidden();
+  await expect(page.locator('#dpTpl')).toBeHidden();
+  await page.locator('#dpTplBtn').click();
+  await expect(page.locator('#dpTpl')).toBeVisible();
+  await expect(dp(page)).toHaveAttribute('data-tpl', 'open');
+  await expect(page.locator('#dpTpl svg')).toHaveAttribute('aria-label', /stick person to copy/);
+  const o = await page.locator('#dpTpl').boundingBox(), sv = await page.locator('#dpTpl svg').boundingBox();
+  expect(o.width >= 389 && o.height >= 843).toBe(true);   // the whole screen
+  expect(sv.height).toBeGreaterThan(360); expect(sv.width).toBeGreaterThan(340);   // the person big
+  // a tap anywhere closes it, and never draws
+  await page.mouse.click(30, 820);
+  await expect(page.locator('#dpTpl')).toBeHidden();
+  await expect(dp(page)).not.toHaveAttribute('data-tpl', /./);
+  await expect(dp(page)).toHaveAttribute('data-kept', '2');
+  await page.locator('#dpTplBtn').click();
+  await page.mouse.click(200, 300);
+  await expect(page.locator('#dpTpl')).toBeHidden();
+  await expect(dp(page)).toHaveAttribute('data-kept', '2');
+  // on its side too
+  await page.setViewportSize({ width: 844, height: 390 });
+  await page.locator('#dpTplBtn').click();
+  await expect(page.locator('#dpTpl')).toBeVisible();
+  await page.mouse.click(420, 200);
+  await expect(page.locator('#dpTpl')).toBeHidden();
+  // an iPad, either way up: the card, no Template button
+  for (const vp of [{ width: 1024, height: 768 }, { width: 768, height: 1024 }]) {
+    await page.setViewportSize(vp);
+    await page.waitForTimeout(150);
+    await expect(page.locator('#dpRef')).toBeVisible();
+    await expect(page.locator('#dpTplBtn')).toBeHidden();
+    const r = await page.locator('#dpRef').boundingBox(), c = await page.locator('#dpCanvas').boundingBox();
+    expect(r.x + r.width <= c.x || r.x >= c.x + c.width || r.y >= c.y + c.height || r.y + r.height <= c.y).toBe(true);
+    await expect(dp(page)).toHaveAttribute('data-view', '0 0 100 100');
+  }
 });

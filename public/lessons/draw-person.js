@@ -3,16 +3,21 @@
    body: body, arms, hands, fingers; Legs and feet), with a Skip button that goes to Build your own keeping his lines;
    Stage 2 Decorate, on the stick person he drew (shirt, skin, hair, hat, glasses and dress stickers, and a Draw tab for
    drawing anything on top); Finish with a star (1 per run, 3 a day, whichever way he built the person).
-   Build your own: a blank page and a small template card to copy (never on the drawing); he draws freely, then "I'm done!"
+   Build your own: a blank page and a small template card to copy (never on the drawing; on a phone a Template button that
+   shows it over everything until a tap); he draws freely, then "I'm done!"
    finds which parts he drew (detect, every number in DETECT) and asks for each missing part one at a time, on a card with
    the template and only that part highlighted: "Add it!" runs that part's guided step, "No thanks" skips it for good.
    Loaded as its own file (never inline), after draw-person-art.js: it adds its card to the New Lessons hub with
    WWLessons.register and talks to the app only through window.WW (say, stop, prompt, pop). Stars go through the hub's
    shared helper (WWLessons.stars: ww_p_<id>_stars_draw-person, on this device only). The drawing is never saved or sent.
 
-   How it works: the drawing area is a square canvas in its own units, 100 x 100 (0,0 top left), so every check works at
-   every screen size. Each step shows the part to draw as a gray dotted guide with a green start dot and arrows (the look of
-   the letter guides), and he can draw at once: nothing makes him wait. The step's line is said, and his first touch stops it.
+   How it works: everything is in drawing units, tied to the person, not to the screen. REF (100 units) is the reference
+   length: the height of FRAME, the box the teacher's stick person is laid out in (head top to feet, about 82 units, with room
+   round it). The template person always has the same place and size in these units; the drawing area (square on a tablet,
+   upright on a phone held upright, wider on a phone on its side) shows FRAME centred and scaled to fit, never stretched, and
+   any extra room its shape gives. So every check is exactly as strict at every screen size and shape.
+   Each step shows the part to draw as a gray dotted guide with a green start dot and arrows (the look of the letter guides),
+   and he can draw at once: nothing makes him wait. The step's line is said, and his first touch stops it.
    A line that passes stays, with a quick sparkle, and the next guide appears straight away.
    The checks are forgiving on purpose (letter grading is NOT used here): every number is in TUNE below. */
 (function () {
@@ -20,7 +25,8 @@
   var A = window.WWDrawArt, HOST = window.WWLessons;
   if (!A || !HOST || !HOST.register) return;
 
-  /* ---------- TUNE: every number for the checks and the pacing, in one place. Sizes are fractions of the drawing area's side ---------- */
+  /* ---------- TUNE: every number for the checks and the pacing, in one place. Sizes are fractions of REF, the reference length
+     (the height of the person's frame, see FRAME), whatever the drawing area's shape ---------- */
   var TUNE = {
     lineStart: 0.12,       /* a line must start this near the guide's start dot OR its end dot (either direction is fine) */
     lineCover: 0.60,       /* ... and cover at least this much of the guide's length */
@@ -30,7 +36,7 @@
     circleRatio: [0.6, 1.6],   /* circle (head, hands): width / height */
     ovalRatio: [0.4, 2.5],     /* oval (body, feet): width / height */
     loopClose: 0.20,       /* closed: the end comes back this near the start (of the loop's own size) ... */
-    loopCloseMin: 0.03,    /* ... but never less than this (of the area), so a small hand circle is not too strict */
+    loopCloseMin: 0.03,    /* ... but never less than this (of REF), so a small hand circle is not too strict */
     smileEnd: 0.12,        /* a smile starts or ends this near one of the guide's ends */
     smileSpan: 0.50,       /* ... is at least this wide (of the guide's width) */
     smileBow: 0.10,        /* ... and bows down in the middle at least this much (of its own width) */
@@ -53,8 +59,8 @@
     clearMs: 3000          /* Build your own: Clear asks "Tap again to clear" for this long, then goes back to normal */
   };
 
-  /* ---------- DETECT: Build your own, which parts of the stick person did he draw? Sizes and distances are fractions of the
-     drawing area's side unless they say "of the head" (or of the body). Generous on purpose: a part he plausibly drew counts as
+  /* ---------- DETECT: Build your own, which parts of the stick person did he draw? Sizes and distances are fractions of REF
+     (the reference length, see FRAME) unless they say "of the head" (or of the body). Generous on purpose: a part he plausibly drew counts as
      there; when unsure, it counts as there (asking him to redo something he drew is much worse than missing a part) ---------- */
   var DETECT = {
     dot: 0.04,             /* a stroke smaller than this (its box) is a dot */
@@ -113,7 +119,15 @@
   var STARS = 'draw-person';
   var STAR_SVG = '<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50,6 L62,36 L94,38 L69,58 L78,90 L50,72 L22,90 L31,58 L6,38 L38,36 Z" fill="#ffc533" stroke="#2a2118" stroke-width="5" stroke-linejoin="round"/></svg>';
 
-  /* ---------- the person, in drawing units ---------- */
+  /* ---------- the person, in drawing units ----------
+     REF: the reference length every number in TUNE and DETECT is a fraction of: the height of FRAME, in drawing units.
+     FRAME: the box the template person is laid out in (it spans about x 12..88, y 5..87), with room round it. The drawing area
+     shows FRAME centred and as big as fits; VIEW is the part of the drawing units on screen (FRAME, plus the extra room the area's
+     shape gives: above and below it when upright, beside it when wide). A square area shows exactly 0..100 both ways */
+  var REF = 100, FRAME = { x0: 8, y0: 0, x1: 92, y1: 100 };
+  var VIEW = { x0: 0, y0: 0, x1: 100, y1: 100, w: 100, h: 100 };
+  function inX(v, m) { return clamp(v, VIEW.x0 + m, VIEW.x1 - m); }   /* inside the drawing area, m units from its sides */
+  function inY(v, m) { return clamp(v, VIEW.y0 + m, VIEW.y1 - m); }
   var HEAD1 = { cx: 50, cy: 17, rx: 10, ry: 12 };   /* a big oval head, a little taller than wide */
   var BODY = { rx: 11, ry: 14 };   /* the egg-shaped body under his head */
   var HAND_R = 4.5, EAR_OUT = 4.5, EAR_SPAN = 0.4, ARM_LEN = 17, ARM_UP = 35, LEG_LEN = 24, FING = [1, 7.5], FING_SPREAD = 30;
@@ -136,7 +150,7 @@
   }
   function bodyGuide() {
     var h = myHead();
-    return { type: 'loop', oval: true, cx: clamp(h.cx, 16, 84), cy: clamp(h.cy + h.ry + 1 + BODY.ry, 22, 66), rx: BODY.rx, ry: BODY.ry };
+    return { type: 'loop', oval: true, cx: inX(h.cx, 16), cy: clamp(h.cy + h.ry + 1 + BODY.ry, VIEW.y0 + 22, VIEW.y1 - 34), rx: BODY.rx, ry: BODY.ry };
   }
   function myBody() {
     var p = kept('body'); if (!p) return bodyGuide();
@@ -167,11 +181,11 @@
   }
   function arm(side) {
     var b = myBody(), y = b.cy - 0.6 * b.ry, s = onLine(outline('body', b), [b.cx + side * 0.8 * b.rx, y]), t = ARM_UP * Math.PI / 180;
-    return { type: 'line', a: s, b: [clamp(s[0] + side * ARM_LEN * Math.cos(t), 4, 96), clamp(s[1] - ARM_LEN * Math.sin(t), 4, 96)] };
+    return { type: 'line', a: s, b: [inX(s[0] + side * ARM_LEN * Math.cos(t), 4), inY(s[1] - ARM_LEN * Math.sin(t), 4)] };
   }
   function leg(side) {
     var b = myBody(), s = onLine(outline('body', b), [b.cx + side * 0.4 * b.rx, b.cy + 0.92 * b.ry]);
-    return { type: 'line', a: s, b: [clamp(s[0] + side * 7, 4, 96), clamp(s[1] + LEG_LEN, 10, 85)] };
+    return { type: 'line', a: s, b: [inX(s[0] + side * 7, 4), clamp(s[1] + LEG_LEN, VIEW.y0 + 10, VIEW.y1 - 15)] };
   }
   function armEnds(id, side) {   /* his arm: [the end at his body, the far end] */
     var b = myBody(), c = [b.cx, b.cy], g = arm(side);
@@ -179,7 +193,7 @@
   }
   function hand(id, side) {
     var e = armEnds(id, side), u = unit(e[0], e[1]), r = HAND_R;
-    return { type: 'loop', cx: clamp(e[1][0] + u[0] * r * 0.9, 6, 94), cy: clamp(e[1][1] + u[1] * r * 0.9, 6, 94), rx: r, ry: r };
+    return { type: 'loop', cx: inX(e[1][0] + u[0] * r * 0.9, 6), cy: inY(e[1][1] + u[1] * r * 0.9, 6), rx: r, ry: r };
   }
   /* five fingers, spread out from his hand on the side away from his arm */
   function fingers(handId, armId, side) {
@@ -188,17 +202,18 @@
     var u = unit(armEnds(armId, side)[0], c), base = Math.atan2(u[1], u[0]), f = [];
     for (var i = -2; i <= 2; i++) {
       var t = base + i * FING_SPREAD * Math.PI / 180, ct = Math.cos(t), st = Math.sin(t);
-      f.push({ a: [c[0] + ct * (r + FING[0]), c[1] + st * (r + FING[0])], b: [clamp(c[0] + ct * (r + FING[1]), 1, 99), clamp(c[1] + st * (r + FING[1]), 1, 99)], done: false });
+      f.push({ a: [c[0] + ct * (r + FING[0]), c[1] + st * (r + FING[0])], b: [inX(c[0] + ct * (r + FING[1]), 1), inY(c[1] + st * (r + FING[1]), 1)], done: false });
     }
     return { type: 'fingers', hand: { cx: c[0], cy: c[1], r: r }, f: f };
   }
   function foot(id, side) {
     var b = myBody(), e = farEnd(id, [b.cx, b.cy], leg(side).b);
-    return { type: 'loop', oval: true, cx: clamp(e[0] + side * 3.5, 8, 92), cy: clamp(e[1] + 2.5, 6, 94), rx: 6, ry: 3.5 };
+    return { type: 'loop', oval: true, cx: inX(e[0] + side * 3.5, 8), cy: inY(e[1] + 2.5, 6), rx: 6, ry: 3.5 };
   }
 
   /* a stage: its first line, its steps (each: the line said at its start, and its parts [id, guide]), the finish lines and move,
-     and the glowing button to the next stage. decorate: dress-up on his stick person. chapters: the colored groups of the step dots */
+     and the glowing button to the next stage. decorate: dress-up on his stick person. chapters: its three parts (Face, Upper body,
+     Legs and feet), kept only as data-chapter: nothing on screen counts the steps */
   function both(f, idL, idR) { return [[idL, function () { return f(-1); }], [idR, function () { return f(1); }]]; }
   var STAGES = [
     { intro: L.intro1, end: [L.done1, L.hooray], move: 'wavehop', next: 'Decorate!', chapters: ['Face', 'Upper body', 'Legs and feet'], steps: [
@@ -267,18 +282,17 @@
   /* the fingers still to draw on a fingers guide */
   function fingersLeft(g) { return g.f.filter(function (f) { return !f.done; }); }
 
-  /* ---------- the checks: forgiving on purpose. Every threshold is in TUNE, as a fraction of the area (100 units) ---------- */
-  var U = 100;
+  /* ---------- the checks: forgiving on purpose. Every threshold is in TUNE, as a fraction of REF ---------- */
   function checkLine(g, s) {
     if (s.length < 2 || plen(s) < 2) return false;
-    if (Math.min(dist(s[0], g.a), dist(s[0], g.b)) > TUNE.lineStart * U) return false;   /* from either end */
+    if (Math.min(dist(s[0], g.a), dist(s[0], g.b)) > TUNE.lineStart * REF) return false;   /* from either end */
     var path = guidePts(g), t0 = 1, t1 = 0, sum = 0;
     s.forEach(function (q) { var n = nearest(path, q); t0 = Math.min(t0, n.t); t1 = Math.max(t1, n.t); sum += n.d; });
-    return t1 - t0 >= TUNE.lineCover && sum / s.length <= TUNE.lineNear * U;
+    return t1 - t0 >= TUNE.lineCover && sum / s.length <= TUNE.lineNear * REF;
   }
   /* closed, or nearly: somewhere in its last third the line comes back near where it started (going past the start is fine) */
   function closed(s, size) {
-    var close = Math.max(TUNE.loopClose * size, TUNE.loopCloseMin * U);
+    var close = Math.max(TUNE.loopClose * size, TUNE.loopCloseMin * REF);
     for (var i = Math.floor(s.length * 2 / 3); i < s.length; i++) if (dist(s[i], s[0]) <= close) return true;
     return false;
   }
@@ -299,7 +313,7 @@
   function checkSmile(g, s) {
     if (s.length < 3) return false;
     var e0 = s[0], e1 = s[s.length - 1];
-    if (Math.min(dist(e0, g.a), dist(e0, g.b), dist(e1, g.a), dist(e1, g.b)) > TUNE.smileEnd * U) return false;
+    if (Math.min(dist(e0, g.a), dist(e0, g.b), dist(e1, g.a), dist(e1, g.b)) > TUNE.smileEnd * REF) return false;
     var chord = dist(e0, e1); if (Math.abs(e1[0] - e0[0]) < TUNE.smileSpan * Math.abs(g.b[0] - g.a[0])) return false;
     /* how far it bows below the line from end to end (down the screen), and above it */
     var nx = -(e1[1] - e0[1]) / chord, ny = (e1[0] - e0[0]) / chord; if (ny < 0) { nx = -nx; ny = -ny; }
@@ -307,30 +321,30 @@
     s.forEach(function (q) { var d = (q[0] - e0[0]) * nx + (q[1] - e0[1]) * ny; down = Math.max(down, d); up = Math.max(up, -d); });
     if (down < TUNE.smileBow * chord || up > down) return false;
     var mid = quad(g.a, g.c, g.b, 0.5), m = s[Math.floor(s.length / 2)], sb = box(s);
-    return Math.min(dist(m, mid), dist([(sb.x0 + sb.x1) / 2, sb.y1], mid)) <= TUNE.smileNear * U;
+    return Math.min(dist(m, mid), dist([(sb.x0 + sb.x1) / 2, sb.y1], mid)) <= TUNE.smileNear * REF;
   }
   function dotHit(g, s) {
-    var b = box(s); if (Math.max(b.w, b.h) > TUNE.dotScribble * U) return false;
-    return dist([(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2], g.at) <= TUNE.dotNear * U;
+    var b = box(s); if (Math.max(b.w, b.h) > TUNE.dotScribble * REF) return false;
+    return dist([(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2], g.at) <= TUNE.dotNear * REF;
   }
   /* an ear: a short curve with both ends near the head he drew, on the guide's side, bulging OUT of his head at its middle.
      Either direction is fine */
   function checkEar(g, s) {
     if (s.length < 3 || plen(s) < 3) return false;
     var h = myHead(), o = outline('head', h), m = midway(s);
-    if (nearest(o, s[0]).d > TUNE.earEnd * U || nearest(o, s[s.length - 1]).d > TUNE.earEnd * U) return false;
+    if (nearest(o, s[0]).d > TUNE.earEnd * REF || nearest(o, s[s.length - 1]).d > TUNE.earEnd * REF) return false;
     if ((m[0] - h.cx) * g.side <= 0 || inside(o, m)) return false;
-    return nearest(o, m).d >= TUNE.earBulge * U;
+    return nearest(o, m).d >= TUNE.earBulge * REF;
   }
   /* a finger: a short line from near his hand, pointing away from it within fingerAngle of a finger not drawn yet; it takes the
      nearest such finger (any order). lenient (after fingerMissLenient misses on this hand): any short line from near the hand.
      Gives the finger's index, or -1 */
   function claimFinger(g, s, lenient) {
     var len = plen(s), h = g.hand, c = [h.cx, h.cy];
-    if (s.length < 2 || len < TUNE.fingerLen[0] * U || len > TUNE.fingerLen[1] * U) return -1;
+    if (s.length < 2 || len < TUNE.fingerLen[0] * REF || len > TUNE.fingerLen[1] * REF) return -1;
     var e0 = s[0], e1 = s[s.length - 1], d0 = dist(e0, c) - h.r, d1 = dist(e1, c) - h.r;
     var nr = d0 <= d1 ? e0 : e1, fr = d0 <= d1 ? e1 : e0, mid = midway(s);
-    if (Math.min(d0, d1) > TUNE.fingerNear * U) return -1;
+    if (Math.min(d0, d1) > TUNE.fingerNear * REF) return -1;
     var dir = Math.atan2(fr[1] - nr[1], fr[0] - nr[0]), best = -1, bd = 1e9;
     g.f.forEach(function (f, i) {
       if (f.done) return;
@@ -354,13 +368,13 @@
     var X = DETECT, lab = strokes.map(function (s) { return s.part || ''; }), split = {}, rev = {}, got = {}, fing = { fingL: 0, fingR: 0 };
     function isLoop(p, b, size, len) {
       if (p.length < 4 || len < X.round * size || Math.min(b.w, b.h) < X.flat * size) return false;
-      var close = Math.max(X.close * size, X.closeMin * U);
+      var close = Math.max(X.close * size, X.closeMin * REF);
       for (var i = Math.floor(p.length * 2 / 3); i < p.length; i++) if (dist(p[i], p[0]) <= close) return true;
       return false;
     }
     function shapeOf(idx, pts) { var b = box(pts); return { idx: idx, pts: pts, b: b, size: Math.max(b.w, b.h), c: [(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2], area: Math.max(1, b.w * b.h) }; }
     var info = strokes.map(function (s, i) {
-      var p = s.pts, sh = shapeOf([i], p); sh.i = i; sh.len = plen(p); sh.dot = sh.size < X.dot * U;
+      var p = s.pts, sh = shapeOf([i], p); sh.i = i; sh.len = plen(p); sh.dot = sh.size < X.dot * REF;
       sh.loop = !sh.dot && isLoop(p, sh.b, sh.size, sh.len); return sh;
     });
     function free(i) { return !lab[i] && !split[i]; }
@@ -377,13 +391,13 @@
     /* the loops: closed lines, and two lines whose ends meet */
     var loops = info.filter(function (f) { return f.loop && free(f.i); });
     if (X.join) {
-      var open = info.filter(function (f) { return free(f.i) && !f.dot && !f.loop && f.size >= X.headMin * U / 2; });
+      var open = info.filter(function (f) { return free(f.i) && !f.dot && !f.loop && f.size >= X.headMin * REF / 2; });
       open.forEach(function (a, ia) {
         open.forEach(function (b, ib) {
           if (ib <= ia) return;
           [false, true].forEach(function (r) {
             var bp = r ? b.pts.slice().reverse() : b.pts, pts = a.pts.concat(bp), sh = shapeOf([a.i, b.i], pts);
-            var close = Math.max(X.close * sh.size, X.closeMin * U);
+            var close = Math.max(X.close * sh.size, X.closeMin * REF);
             if (dist(a.pts[a.pts.length - 1], bp[0]) > close || !isLoop(pts, sh.b, sh.size, plen(pts))) return;
             sh.rev = [false, r]; loops.push(sh);
           });
@@ -393,10 +407,10 @@
     var ext = box([].concat.apply([], info.map(function (f) { return [[f.b.x0, f.b.y0], [f.b.x1, f.b.y1]]; })));
     /* the head: the largest loop high up; a loop sitting on top of it is the head instead (his body is bigger than his head) */
     if (!got.head) {
-      var h = biggest(loops.filter(function (L) { return L.size >= X.headMin * U && L.c[1] <= ext.y0 + X.headUpper * ext.h; }));
+      var h = biggest(loops.filter(function (L) { return L.size >= X.headMin * REF && L.c[1] <= ext.y0 + X.headUpper * ext.h; }));
       for (var k = 0; h && k < 4; k++) {
         var hh = h, up = biggest(loops.filter(function (L) {
-          return L !== hh && L.size >= Math.max(X.headMin * U, X.onTop * hh.size) && L.b.y1 <= hh.c[1] && L.b.x0 < hh.b.x1 && L.b.x1 > hh.b.x0 &&
+          return L !== hh && L.size >= Math.max(X.headMin * REF, X.onTop * hh.size) && L.b.y1 <= hh.c[1] && L.b.x0 < hh.b.x1 && L.b.x1 > hh.b.x0 &&
             !L.idx.some(function (i) { return hh.idx.indexOf(i) >= 0; });
         }));
         if (!up) break; h = up;
@@ -411,8 +425,8 @@
     function hanging(L) {   /* lines that touch its lower half and reach below it (one line down from it and back counts as two) */
       var n = 0;
       info.forEach(function (g) {
-        if (!free(g.i) || g.dot || g.loop || g.len < X.limbMin * U || L.idx.indexOf(g.i) >= 0) return;
-        var p = g.pts, a = p[0], z = p[p.length - 1], touch = p.some(function (q) { return q[1] >= L.c[1] && (inside(L.pts, q) || nearest(L.pts, q).d <= X.limbNear * U); });
+        if (!free(g.i) || g.dot || g.loop || g.len < X.limbMin * REF || L.idx.indexOf(g.i) >= 0) return;
+        var p = g.pts, a = p[0], z = p[p.length - 1], touch = p.some(function (q) { return q[1] >= L.c[1] && (inside(L.pts, q) || nearest(L.pts, q).d <= X.limbNear * REF); });
         if (touch) n += (a[1] > L.b.y1 ? 1 : 0) + (z[1] > L.b.y1 ? 1 : 0) > 1 ? 2 : (a[1] > L.b.y1 || z[1] > L.b.y1 ? 1 : 0);
       });
       return n;
@@ -421,8 +435,8 @@
     /* the body: the largest other loop below the head and near it (not inside it, not as small as a hand, not a foot far below) */
     if (!got.body) {
       take2(biggest(loops.filter(function (L) {
-        return avail(L) && L.size >= X.bodyMin * U && (!H || (L.c[1] > H.c[1] && !inside(hp, L.c) && L.size >= X.bodyVsHead * H.size &&
-          L.b.y0 <= H.b.y1 + X.bodyGap * U && Math.abs(L.c[0] - H.c[0]) <= 0.6 * Math.max(H.b.w, L.b.w)));
+        return avail(L) && L.size >= X.bodyMin * REF && (!H || (L.c[1] > H.c[1] && !inside(hp, L.c) && L.size >= X.bodyVsHead * H.size &&
+          L.b.y0 <= H.b.y1 + X.bodyGap * REF && Math.abs(L.c[0] - H.c[0]) <= 0.6 * Math.max(H.b.w, L.b.w)));
       })), 'body');
     }
     function take2(sh, id) { if (sh) take(sh, id); }
@@ -472,7 +486,7 @@
       var near = function (q) { return inside(bp, q) ? 0 : nearest(bp, q).d; };
       var judge = function (pts) {   /* pts[0]: the end at his body */
         var n = pts[0], f = pts[pts.length - 1], len = plen(pts);
-        if (len < X.limbMin * U || near(n) > X.limbNear * U || dist(f, B.c) <= dist(n, B.c)) return null;
+        if (len < X.limbMin * REF || near(n) > X.limbNear * REF || dist(f, B.c) <= dist(n, B.c)) return null;
         var t = (n[1] - B.b.y0) / (B.b.h || 1), dx = Math.abs(f[0] - n[0]), dy = f[1] - n[1];
         var out = Math.abs(f[0] - bcx) > Math.abs(n[0] - bcx), legOk = t >= X.legZone && dy >= X.legDown * len && f[1] >= B.b.y1;
         var armOk = t < X.armZone && (t < X.legZone || out || dy < 0);
@@ -482,12 +496,12 @@
       };
       var cands = [];
       info.forEach(function (g) {
-        if (!free(g.i) || g.dot || g.loop || g.len < X.limbMin * U || earLike(g)) return;   /* not an ear (his face is already found) */
+        if (!free(g.i) || g.dot || g.loop || g.len < X.limbMin * REF || earLike(g)) return;   /* not an ear (his face is already found) */
         var p = g.pts, n0 = near(p[0]), n1 = near(p[p.length - 1]), fw = n0 <= n1, one = judge(fw ? p : p.slice().reverse());
         if (one) { one.i = g.i; one.fw = fw; cands.push(one); return; }
         /* one line through the body with both ends out: both arms (or both legs) in one go */
         var m = 0, md = 1e9; p.forEach(function (q, j) { var d = near(q); if (d < md) { md = d; m = j; } });
-        if (md > X.limbNear * U || m === 0 || m === p.length - 1) return;
+        if (md > X.limbNear * REF || m === 0 || m === p.length - 1) return;
         var a = judge(p.slice(0, m + 1).reverse()), b = judge(p.slice(m));
         if (a && b && a.kind === b.kind && a.side !== b.side) cands.push({ i: g.i, m: m, kind: a.kind, two: [a, b], len: a.len + b.len });
       });
@@ -511,7 +525,7 @@
     function earLike(g) {
       if (!H || g.loop || g.pts.length < 2) return false;
       var e0 = g.pts[0], e1 = g.pts[g.pts.length - 1], d = function (q, P) { return inside(P, q) ? 0 : nearest(P, q).d; };
-      var ok = function (q) { var dh = d(q, hp); return dh <= X.earNear * U && (!got.body || dh <= d(q, got.body.pts)); };
+      var ok = function (q) { var dh = d(q, hp); return dh <= X.earNear * REF && (!got.body || dh <= d(q, got.body.pts)); };
       return ok(e0) && ok(e1) && !(inside(hp, g.c) && inside(hp, midway(g.pts)));
     }
     /* the far end of an arm or a leg (away from the body; the template body when he has none) */
@@ -522,9 +536,9 @@
       if (arm && !got['hand' + s]) {
         var f = farOf(arm), best = null, bd = 1e9;
         info.forEach(function (g) {
-          if (!free(g.i) || g.size > X.handMax * U || earLike(g) || !(g.loop || (g.dot && g.len < 1.5) || g.len >= 3 * g.size)) return;
+          if (!free(g.i) || g.size > X.handMax * REF || earLike(g) || !(g.loop || (g.dot && g.len < 1.5) || g.len >= 3 * g.size)) return;
           if (H && inside(hp, g.c) && !g.loop) return;   /* over his face, only a loop can be a hand */
-          var d = dist(g.c, f) - g.size / 2; if (d <= X.handNear * U && d < bd) { bd = d; best = g; }
+          var d = dist(g.c, f) - g.size / 2; if (d <= X.handNear * REF && d < bd) { bd = d; best = g; }
         });
         take2(best, 'hand' + s);
       }
@@ -533,8 +547,8 @@
       if (hd) {
         var hr = hd.size / 2;
         info.forEach(function (g) {
-          if (!free(g.i) || g.loop || g.len < X.fingerLen[0] * U || g.len > X.fingerLen[1] * U || earLike(g)) return;
-          if (Math.min(dist(g.pts[0], hd.c), dist(g.pts[g.pts.length - 1], hd.c)) - hr <= X.fingerNear * U) { lab[g.i] = 'fing' + s; fing['fing' + s]++; }
+          if (!free(g.i) || g.loop || g.len < X.fingerLen[0] * REF || g.len > X.fingerLen[1] * REF || earLike(g)) return;
+          if (Math.min(dist(g.pts[0], hd.c), dist(g.pts[g.pts.length - 1], hd.c)) - hr <= X.fingerNear * REF) { lab[g.i] = 'fing' + s; fing['fing' + s]++; }
         });
       }
     });
@@ -544,8 +558,8 @@
       if (!leg || got['foot' + s]) return;
       var f = farOf(leg), best = null, bd = 1e9;
       info.forEach(function (g) {
-        if (!free(g.i) || g.size > X.footMax * U) return;
-        var d = g.pts.length > 1 ? nearest(g.pts, f).d : dist(g.pts[0], f); if (d <= X.footNear * U && d < bd) { bd = d; best = g; }
+        if (!free(g.i) || g.size > X.footMax * REF) return;
+        var d = g.pts.length > 1 ? nearest(g.pts, f).d : dist(g.pts[0], f); if (d <= X.footNear * REF && d < bd) { bd = d; best = g; }
       });
       take2(best, 'foot' + s);
     });
@@ -558,7 +572,7 @@
         if (Math.abs(g.c[0] - H.c[0]) < X.earSide * hw || g.c[1] < H.b.y0 || g.c[1] > H.b.y1 + 0.1 * hgt) return;
         var d = 1e9; g.pts.forEach(function (q) { d = Math.min(d, inside(hp, q) ? 0 : nearest(hp, q).d); });
         var id = g.c[0] < H.c[0] ? 'earL' : 'earR';
-        if (d <= X.earNear * U && !got[id]) take(g, id);
+        if (d <= X.earNear * REF && !got[id]) take(g, id);
       });
     }
     return result();
@@ -578,9 +592,13 @@
   }
 
   /* ---------- state ---------- */
-  var view = null, dhub, play, stage, card, cv, ctx, sayEl, dots, row, replay, erase, doneBtn, nextBtn, tabs, pick, fin, finStar, finMsg;
-  var topEl, skipBtn, anotherBtn, addNo, bbox, refBtn, bUndo, bClear, iDoneBtn, askEl, askPic, askName, askLine;
-  var run = 0, timers = [], raf = 0, cssSize = 0, dpr = 1, dotEls = [];
+  var view = null, dhub, play, stage, card, cv, ctx, sayEl, row, replay, erase, doneBtn, nextBtn, nextBox, tabs, pick, fin, finStar, finMsg;
+  var topEl, skipBtn, anotherBtn, addNo, bbox, refBtn, tplBtn, tplOver, bUndo, bClear, iDoneBtn, askEl, askPic, askName, askLine;
+  var run = 0, timers = [], raf = 0, cssW = 0, dpr = 1;
+  /* a phone: held upright and narrow, or on its side and short (the same rules as lessons.css). The drawing area is then as big
+     as fits and upright or wide; the controls are one compact bar; the Template is a button, not a card */
+  var PHONE = window.matchMedia ? window.matchMedia('(orientation: portrait) and (max-width: 600px), (orientation: landscape) and (max-height: 560px)') : { matches: false };
+  var UPRIGHT = window.matchMedia ? window.matchMedia('(orientation: portrait) and (max-width: 600px)') : { matches: false };
   function decoNew() {
     return { shirt: '', skin: '', hair: 'none', hairColor: A.HAIR_COLORS[1][1], hat: 'none', glasses: 'none', glassesColor: A.FRAME_COLORS[0][1],
       dress: 'none', dressColor: A.DRESS_COLORS[7][1], drawColor: A.DRAW_COLORS[0][1], drawWidth: 1, tab: 'shirt' };
@@ -627,7 +645,6 @@
     ctx = cv.getContext('2d');
     var side = make('div', 'lside');
     sayEl = make('p', 'lsay'); sayEl.id = 'dpSay'; sayEl.setAttribute('aria-live', 'polite');
-    dots = make('ol', 'ldots'); dots.id = 'dpDots';
     /* Decorate: the tabs and the choices of the open tab */
     tabs = make('div', 'dtabs'); tabs.id = 'dpTabs'; tabs.setAttribute('role', 'tablist');
     TABS.forEach(function (t) {
@@ -646,16 +663,24 @@
     doneBtn.addEventListener('click', function () { if (D.state !== 'decorate') return; pop(); finish(); });
     addNo.addEventListener('click', function () { if (D.flow !== 'build' || D.state !== 'draw') return; pop(); decline(STEPS[D.step].id); });
     row.appendChild(replay); row.appendChild(erase); row.appendChild(addNo); row.appendChild(doneBtn);
+    nextBox = make('div', 'dnext');
     nextBtn = btn('ltry glow', '', 'dpNext');
     nextBtn.addEventListener('click', function () { if (!/^finish\d$/.test(D.state)) return; pop(); stageStart(D.stage + 1); });
     anotherBtn = btn('ltry glow danother', 'Draw another!', 'dpAnother');
     anotherBtn.addEventListener('click', function () { if (D.state !== 'finish1') return; pop(); buildStart(false); });
+    nextBox.appendChild(nextBtn); nextBox.appendChild(anotherBtn);
     /* Build your own: the template card to copy (tap: bigger, tap again: smaller), Undo, Clear (two taps), I'm done! */
     bbox = make('div', 'dbuild'); bbox.id = 'dpBuild';
     refBtn = btn('dref', '', 'dpRef'); refBtn.setAttribute('aria-pressed', 'false');
     refBtn.innerHTML = templateSVG(null, 'The stick person to copy. Tap to make it bigger or smaller');
     refBtn.addEventListener('click', function () { pop(); refBig(!refBtn.classList.contains('big')); });
     var bb = make('div', 'dbtns dbacts');
+    /* on a phone: a Template button instead of the card; it shows the template over everything, and any tap closes it */
+    tplBtn = btn('lreplay dtplbtn', 'Template', 'dpTplBtn'); tplBtn.setAttribute('aria-label', 'Show the stick person to copy');
+    tplBtn.addEventListener('click', function () { if (D.state !== 'build') return; pop(); tplShow(true); });
+    tplOver = make('div', 'dtplover'); tplOver.id = 'dpTpl'; tplOver.hidden = true; tplOver.setAttribute('role', 'dialog'); tplOver.setAttribute('aria-label', 'The stick person to copy. Tap to close');
+    tplOver.innerHTML = templateSVG(null, 'The stick person to copy') + '<p class="dtplhint">Tap to close</p>';
+    tplOver.addEventListener('click', function () { pop(); tplShow(false); });
     bUndo = btn('lreplay', 'Undo', 'dpBUndo'); bClear = btn('lreplay derase', 'Clear', 'dpBClear');
     bUndo.addEventListener('click', function () { if (D.state !== 'build') return; pop(); clearReset(); D.kept.pop(); partsAttr(); });
     bClear.addEventListener('click', function () {
@@ -666,7 +691,7 @@
     });
     iDoneBtn = btn('ltry ddone2', "I'm done!", 'dpIDone');
     iDoneBtn.addEventListener('click', function () { if (D.state !== 'build') return; pop(); iDone(); });
-    bb.appendChild(bUndo); bb.appendChild(bClear);
+    bb.appendChild(tplBtn); bb.appendChild(bUndo); bb.appendChild(bClear);
     var bcol = make('div', 'dbcol'); bcol.appendChild(bb); bcol.appendChild(iDoneBtn);
     bbox.appendChild(refBtn); bbox.appendChild(bcol);
     /* the missing-part card, over the page */
@@ -686,28 +711,61 @@
     again.addEventListener('click', function () { pop(); if (D.flow === 'build') buildStart(false); else { D.kept = []; stageStart(0); } });
     toHub.addEventListener('click', function () { pop(); hubShow(); });
     fin.appendChild(finStar); fin.appendChild(finMsg); fin.appendChild(again); fin.appendChild(toHub);
-    [sayEl, dots, bbox, tabs, pick, row, nextBtn, anotherBtn, fin].forEach(function (e) { side.appendChild(e); });
-    play.appendChild(topEl); play.appendChild(stage); play.appendChild(side); play.appendChild(askEl);
+    [sayEl, bbox, tabs, pick, row, nextBox, fin].forEach(function (e) { side.appendChild(e); });
+    play.appendChild(topEl); play.appendChild(stage); play.appendChild(side); play.appendChild(askEl); play.appendChild(tplOver);
     view.appendChild(dhub); view.appendChild(play);
     input();
     if (window.ResizeObserver) new ResizeObserver(fit).observe(stage);
     window.addEventListener('resize', fit);
   }
 
-  /* the largest square that fits; the canvas is sharp at the screen's pixel density, and everything is redrawn from the stored lines */
+  /* the drawing area: on a tablet the largest square that fits; on a phone as big as fits, upright when held upright (between
+     9:16 and 4:3: about 3:4 on a small phone, taller on a tall one) or wider on its side (3:4 to 4:3), never stretched: VIEW shows FRAME centred and scaled to fit, plus the extra
+     room. The canvas is sharp at the screen's pixel density, and everything is redrawn from the stored lines */
   function fit() {
     if (!play || play.hidden) return;
+    var phone = PHONE.matches;
+    placeSkip(phone);
+    if (!phone) tplShow(false);
+    sayFit();
     var cs = getComputedStyle(stage), w = stage.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), h = stage.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
-    var s = Math.max(0, Math.floor(Math.min(w, h - 6)));   /* room for the card's shadow */
-    if (!s) return;
+    if (!phone) h -= 6;   /* room for the card's shadow */
+    if (w < 1 || h < 1) return;
+    var a = phone ? clamp(w / h, UPRIGHT.matches ? 9 / 16 : 0.75, 4 / 3) : 1, W = Math.floor(Math.min(w, h * a)), H = Math.floor(Math.min(h, W / a));
+    if (!phone) W = H = Math.min(W, H);
     dpr = Math.min(window.devicePixelRatio || 1, 2);
-    card.style.width = s + 'px'; card.style.height = s + 'px';
-    var inner = card.clientWidth;   /* inside the border */
-    cssSize = inner;
-    cv.style.width = inner + 'px'; cv.style.height = inner + 'px';
-    cv.width = Math.round(inner * dpr); cv.height = Math.round(inner * dpr);
+    card.style.width = W + 'px'; card.style.height = H + 'px';
+    var iw = card.clientWidth, ih = card.clientHeight;   /* inside the border */
+    if (iw < 1 || ih < 1) return;
+    /* drawing units: FRAME fits; the rest of the area is extra room round it, centred */
+    var fw = FRAME.x1 - FRAME.x0, fh = FRAME.y1 - FRAME.y0, k = Math.min(iw / fw, ih / fh), vw = iw / k, vh = ih / k;
+    var cx = (FRAME.x0 + FRAME.x1) / 2, cy = (FRAME.y0 + FRAME.y1) / 2;
+    if (!phone) { vw = vh = 100; cx = cy = 50; }   /* a square: exactly 0..100 both ways, as it always was */
+    VIEW = { x0: cx - vw / 2, y0: cy - vh / 2, x1: cx + vw / 2, y1: cy + vh / 2, w: vw, h: vh };
+    play.setAttribute('data-view', [VIEW.x0, VIEW.y0, VIEW.w, VIEW.h].map(function (v) { return Math.round(v * 1000) / 1000; }).join(' '));
+    cssW = iw;
+    cv.style.width = iw + 'px'; cv.style.height = ih + 'px';
+    cv.width = Math.round(iw * dpr); cv.height = Math.round(ih * dpr);
     draw();
   }
+  /* Skip: at the top on a tablet; in the one bar of controls on a phone */
+  function placeSkip(phone) {
+    if (phone && skipBtn.parentNode !== row) row.insertBefore(skipBtn, row.firstChild);
+    else if (!phone && skipBtn.parentNode !== topEl) topEl.appendChild(skipBtn);
+  }
+  /* the line under the drawing's top edge, upright on a phone: one slim line, the words a little smaller until they fit */
+  function sayFit() {
+    sayEl.style.fontSize = ''; sayEl.classList.remove('wrap');
+    if (!UPRIGHT.matches || !sayEl.textContent) return;
+    var fs = parseFloat(getComputedStyle(sayEl).fontSize) || 17;
+    while (sayEl.scrollWidth > sayEl.clientWidth + 1 && fs > 12) { fs -= 1; sayEl.style.fontSize = fs + 'px'; }
+    if (sayEl.scrollWidth > sayEl.clientWidth + 1) sayEl.classList.add('wrap');
+  }
+  function setSay(t) { sayEl.textContent = t; sayFit(); }
+  /* the template over everything (a phone's Template button); any tap closes it */
+  function tplShow(on) { tplOver.hidden = !on; attr('tpl', on ? 'open' : null); }
+  /* the play page is on screen: the page round it gives the drawing its room on a phone (lessons.css, html.dp-on) */
+  function pageOn(on) { document.documentElement.classList.toggle('dp-on', !!on); }
 
   /* ---------- drawing it all, every frame while the lesson is on screen ---------- */
   function trace(c, p, close) {   /* lightly smoothed: curves through the midpoints */
@@ -760,12 +818,12 @@
     return [bot + 0.45 * (end - bot), bot + 0.85 * (end - bot)];
   }
   function draw() {
-    if (!ctx || !cssSize) return;
-    var c = ctx, now = performance.now(), k = cssSize / U * dpr, t = now / 1000, st = STAGES[D.stage];
+    if (!ctx || !cssW) return;
+    var c = ctx, now = performance.now(), k = cssW / VIEW.w * dpr, t = now / 1000, st = STAGES[D.stage];
     var dec = st && st.decorate ? D.deco : null, f = dec && headFrame();
     c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cv.width, cv.height);
-    c.setTransform(k, 0, 0, k, 0, 0);
-    c.fillStyle = '#fff'; c.fillRect(0, 0, U, U);
+    c.setTransform(k, 0, 0, k, -VIEW.x0 * k, -VIEW.y0 * k);
+    c.fillStyle = '#fff'; c.fillRect(VIEW.x0, VIEW.y0, VIEW.w, VIEW.h);
     c.lineCap = 'round'; c.lineJoin = 'round';
     /* the guide: dotted gray (stronger for a moment after misses); it fades away when the part is done */
     var strong = !!(D.flash && now - D.flash < TUNE.flashMs);
@@ -835,7 +893,10 @@
   function sparkle(x, y, ms) { D.sparks.push({ x: x, y: y, t0: performance.now(), ms: ms || TUNE.sparkMs, r: Math.random() * 2 }); }
 
   /* ---------- his finger: one pointer at a time; a second finger or a palm while drawing is ignored ---------- */
-  function pos(e) { var r = cv.getBoundingClientRect(), w = r.width || 1; return [clamp((e.clientX - r.left) / w * U, 0, U), clamp((e.clientY - r.top) / w * U, 0, U)]; }
+  function pos(e) {
+    var r = cv.getBoundingClientRect();
+    return [clamp(VIEW.x0 + (e.clientX - r.left) / (r.width || 1) * VIEW.w, VIEW.x0, VIEW.x1), clamp(VIEW.y0 + (e.clientY - r.top) / (r.height || 1) * VIEW.h, VIEW.y0, VIEW.y1)];
+  }
   function hush() { if (!D.talking) return; D.talking = false; attr('talk', null); if (window.WW) window.WW.stop(); }   /* his first touch stops the line */
   function input() {
     /* a tap on the celebration skips it */
@@ -891,18 +952,18 @@
     run++;
     timers.forEach(clearTimeout); timers = [];
     D.ink = null; D.inkFree = null; D.pid = null; D.move = null; D.guideFade = null; D.fades = []; D.sparks = []; D.flash = null; D.pulse = null; D.talking = false;
-    if (play) { attr('talk', null); attr('pulse', null); attr('flash', null); clearReset(); }
+    if (play) { attr('talk', null); attr('pulse', null); attr('flash', null); clearReset(); tplShow(false); }
     if (window.WW) window.WW.stop();
   }
   function hubShow() {
     halt(); D.state = ''; D.guide = null;
-    play.hidden = true; dhub.hidden = false; askEl.hidden = true;
+    play.hidden = true; dhub.hidden = false; askEl.hidden = true; pageOn(false);
     if (window.WW) window.WW.prompt('Draw a Person');
   }
   /* say lines, never waiting for them: they show as words too; data-talk is on while they play (his first touch stops them) */
   function say(lines) {
     var r = run;
-    sayEl.textContent = lines.join(' ');
+    setSay(lines.join(' '));
     D.talking = true; attr('talk', '1');
     var end = function () { if (r !== run) return; D.talking = false; attr('talk', null); };
     if (window.WW) window.WW.say(lines, end); else later(end, 300);
@@ -913,14 +974,13 @@
     play.setAttribute('data-guide', JSON.stringify(D.guide, function (k, v) { return typeof v === 'number' ? Math.round(v * 100) / 100 : v; }));
   }
   function partsAttr() { attr('kept', D.kept.length); attr('parts', D.kept.map(function (s) { return s.part; }).join(' ')); }
-  /* which parts show: draw (Skip on top, dots, Replay, Erase), next (the glowing Decorate! and Draw another!), build (the template
+  /* which parts show: draw (Skip on top, or in the bar on a phone; Replay, Erase), next (the glowing Decorate! and Draw another!), build (the template
      card, Undo, Clear, I'm done!), ask (the same, under the missing-part card), add (an Add it! step: Erase and No thanks),
      decorate (tabs, choices, Replay, All done!), finish */
   function layout(mode) {
     attr('mode', mode);
     var skip = mode === 'draw' && D.flow === 'follow';
-    topEl.hidden = !skip; attr('skip', skip ? '1' : null);
-    dots.hidden = mode !== 'draw';
+    topEl.hidden = skipBtn.hidden = !skip; attr('skip', skip ? '1' : null);
     row.hidden = !(mode === 'draw' || mode === 'decorate' || mode === 'add');
     replay.hidden = mode === 'add';
     erase.hidden = !(mode === 'draw' || mode === 'add');
@@ -928,33 +988,22 @@
     doneBtn.hidden = mode !== 'decorate';
     bbox.hidden = !(mode === 'build' || mode === 'ask');
     tabs.hidden = pick.hidden = mode !== 'decorate';
-    nextBtn.hidden = anotherBtn.hidden = mode !== 'next';
+    nextBox.hidden = mode !== 'next';
     fin.hidden = mode !== 'finish';
     if (mode !== 'ask') { askEl.hidden = true; attr('asking', null); }
   }
 
-  /* the step dots, one numbered dot a step, in a colored group for each chapter */
-  function dotsBuild(st) {
-    dots.textContent = ''; dotEls = [];
-    var groups = (st.chapters || ['']).map(function (name, ci) {
-      var g = make('li', 'dchap'); if (name) { g.setAttribute('data-ch', ci + 1); g.setAttribute('aria-label', name); }
-      dots.appendChild(g); return g;
-    });
-    (st.steps || []).forEach(function (x, i) { var d = make('i', '', String(i + 1)); (groups[x.ch || 0] || groups[0]).appendChild(d); dotEls.push(d); });
-  }
-  function dotsShow(i) { dotEls.forEach(function (d, j) { d.className = j < i ? 'done' : j === i ? 'on' : ''; }); }
   /* a stage from its start: the stick person on a blank page; Decorate keeps his stick person and starts with nothing on him */
   function stageStart(si) {
     halt();
     var st = STAGES[si];
-    dhub.hidden = true; play.hidden = false;
+    dhub.hidden = true; play.hidden = false; pageOn(true);
     if (window.WW) window.WW.prompt('Draw a Person');
     D.stage = si; D.kept = si === 0 ? [] : D.kept.filter(function (s) { return s.stage < si; });
     if (si === 0) { D.flow = 'follow'; attr('flow', 'follow'); attr('missing', null); attr('declined', null); }
     D.guide = null; play.removeAttribute('data-guide');
     attr('stage', si + 1); attr('step', 0); attr('part', 0); attr('miss', 0); attr('nudges', 0); attr('star', null); attr('chapter', null); attr('fingers', null); attr('done', null);
     partsAttr();
-    dotsBuild(st);
     fit(); loopOn();
     if (st.decorate) {
       D.deco = decoNew(); D.free = []; decoAttrs();
@@ -972,7 +1021,6 @@
     if (i >= st.steps.length) { stageEnd(r); return; }
     D.step = i; D.nudges = 0; attr('step', i + 1); attr('nudges', 0);
     attr('chapter', st.chapters ? st.steps[i].ch + 1 : null);
-    dotsShow(i);
     partStart(0, r, (pre || []).concat([st.steps[i].say]));
   }
   /* a part: its guide appears and he can draw at once; the step's line plays (his first touch stops it) */
@@ -1069,7 +1117,6 @@
     if (r !== run) return;
     var st = STAGES[D.stage];
     D.guide = null; play.removeAttribute('data-guide');
-    dotsShow(dotEls.length);
     clearTimeout(D.idle);
     celebrate(r, st.move);
     attr('done', D.stage + 1);
@@ -1083,7 +1130,7 @@
   function buildStart(carry) {
     halt();
     D.flow = 'build'; attr('flow', 'build');
-    dhub.hidden = true; play.hidden = false;
+    dhub.hidden = true; play.hidden = false; pageOn(true);
     if (window.WW) window.WW.prompt('Draw a Person');
     D.stage = 0; D.kept = carry ? D.kept.filter(function (s) { return s.stage === 0; }) : [];
     D.kept.forEach(function (s) { if (!s.src) s.src = 'guided'; });
@@ -1157,7 +1204,7 @@
     if (!D.addParts.length) D.addParts = [0];
     D.addFrom = D.kept.length;
     layout('add');
-    sayEl.textContent = st.say;
+    setSay(st.say);
     partStart(D.addParts[0], r, null);
   }
   /* No thanks (on the card, or during its step): never asked again. Anything he drew stays */
@@ -1319,8 +1366,8 @@
     id: 'draw-person', title: 'Draw a Person', stars: STARS,
     pic: function () { return A.personSVG('A stick person waving'); },
     start: function (v) { build(v); hubShow(); },
-    stop: function () { halt(); if (D) { D.state = ''; D.guide = null; } if (askEl) askEl.hidden = true; },
+    stop: function () { halt(); pageOn(false); if (D) { D.state = ''; D.guide = null; } if (askEl) askEl.hidden = true; },
     /* Back: a stage goes to the Draw a Person hub (true); from there, back to New Lessons (false) */
-    back: function () { if (play && !play.hidden) { hubShow(); return true; } halt(); return false; }
+    back: function () { if (play && !play.hidden) { hubShow(); return true; } halt(); pageOn(false); return false; }
   });
 })();
