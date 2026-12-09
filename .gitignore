@@ -1,3 +1,15 @@
 node_modules
 .DS_Store
 .claude/
+
+# screenshots and test output: never part of the app
+*-screenshots/
+*-screenshots-*/
+screenshots/
+test-results/
+playwright-report/
+
+# personal or secret files
+.env
+.env.*
+*.m4a

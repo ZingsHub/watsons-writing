@@ -1,15 +1,15 @@
-Watson's Writing: voice audit (2026-11-07, app version ww-v30; uppercase wording and letter e updated for ww-v40; M and N for ww-v42)
-Every line the app can speak, from public/index.html, checked against public/audio/manifest.json.
+Watson's Writing: voice audit (2026-12-09, app version ww-v56: every line in the app, the three New Lessons included)
+Every line the app can speak, from public/index.html and public/lessons/*.js, checked against public/audio/manifest.json.
 
 COUNTS (distinct lines)
-  recorded:     285
-  device voice: 79   (78 of them are the uppercase intros: "Let's write an uppercase" is not recorded yet)
-  silent:       47
+  recorded:     458
+  device voice: 9   (all nine are new Draw a Person lines; they are listed in voice-needed.txt)
+  silent:       0
   missing file: 0
-  total:        411
+  total:        467
 
-MANIFEST: 258 entries, 0 pointing to a missing file.
-Recorded clips the code never plays: 80 (listed at the end).
+MANIFEST: 383 entries, 0 pointing to a missing file, and every MP3 in public/audio is listed.
+Recorded clips the code never plays: 87 (listed at the end).
 
 HOW THE APP DECIDES (so the statuses make sense)
   Writing screens (vsay): a line is a list of pieces, e.g. "Let's write an uppercase" + "A". If EVERY piece has a clip, her clips play.
@@ -17,11 +17,12 @@ HOW THE APP DECIDES (so the statuses make sense)
   My Farm (fRespond / fAmbient): only pieces with a clip play; a piece without a clip is skipped, silently. Never the device voice.
     My Farm matches clips ignoring uppercase/lowercase and extra spaces (exact text first); the writing screens need the exact text.
   Animal sounds and stamps (dClip): her clip, or nothing. In the Barnyard an unrecorded animal sound becomes a made-up beep sound.
-  "You wrote your name!" is the only line that goes straight to the device voice (speak), after her clips.
+  "You wrote your name!" is now recorded and plays after the first cheer; if its clip were missing, it would be said by the device voice after her clips.
   Punctuation always has to match.
+  New Lessons (WW.say): the same as the writing screens. Each lesson line is one piece: her clip if recorded, else the device voice.
   If a writing-screen clip cannot be loaded (e.g. offline before it was cached), that line falls back to the device voice.
 
-WHO HEARS IT: every spoken line below is heard by the child in normal play. Grown-ups, the first-run screen ("Who is learning
+WHO HEARS IT: every spoken line below is heard by the child in normal play (New Lessons included). Grown-ups, the first-run screen ("Who is learning
 today?"), Who's playing?, progress reports, progress files and Class view never speak.
 
 Format: STATUS | exact text (pieces joined with "+", each looked up as written) | when
@@ -56,58 +57,58 @@ RECORDED     | Let's write the number  +  8  +  Start with the green line.  +  H
 RECORDED     | Let's write the number  +  8 | the "watch me" demo of 8 (Writing Quiz after two misses)
 RECORDED     | Let's write the number  +  9  +  Start with the green line.  +  Curve Around | starting letter 9 (intro + first stroke; also Write my name level 1)
 RECORDED     | Let's write the number  +  9 | the "watch me" demo of 9 (Writing Quiz after two misses)
-DEVICE VOICE | Let's write an uppercase  +  A  +  Start with the green line.  +  Slant Left | starting letter A (intro + first stroke; also Write my name level 1)
-DEVICE VOICE | Let's write an uppercase  +  A | the "watch me" demo of A (Writing Quiz after two misses)
-DEVICE VOICE | Let's write an uppercase  +  B  +  Start with the green line.  +  Tall Down | starting letter B (intro + first stroke; also Write my name level 1)
-DEVICE VOICE | Let's write an uppercase  +  B | the "watch me" demo of B (Writing Quiz after two misses)
-DEVICE VOICE | Let's write an uppercase  +  C  +  Start with the green line.  +  Hook Around | starting letter C (intro + first stroke; also Write my name level 1)
-DEVICE VOICE | Let's write an uppercase  +  C | the "watch me" demo of C (Writing Quiz after two misses)
-DEVICE VOICE | Let's write an uppercase  +  D  +  Start with the green line.  +  Tall Down | starting letter D (intro + first stroke; also Write my name level 1)
-DEVICE VOICE | Let's write an uppercase  +  D | the "watch me" demo of D (Writing Quiz after two misses)
-DEVICE VOICE | Let's write an uppercase  +  E  +  Start with the green line.  +  Tall Down | starting letter E (intro + first stroke; also Write my name level 1)
-DEVICE VOICE | Let's write an uppercase  +  E | the "watch me" demo of E (Writing Quiz after two misses)
-DEVICE VOICE | Let's write an uppercase  +  F  +  Start with the green line.  +  Tall Down | starting letter F (intro + first stroke; also Write my name level 1)
-DEVICE VOICE | Let's write an uppercase  +  F | the "watch me" demo of F (Writing Quiz after two misses)
-DEVICE VOICE | Let's write an uppercase  +  G  +  Start with the green line.  +  Hook Around | starting letter G (intro + first stroke; also Write my name level 1)
-DEVICE VOICE | Let's write an uppercase  +  G | the "watch me" demo of G (Writing Quiz after two misses)
-DEVICE VOICE | Let's write an uppercase  +  H  +  Start with the green line.  +  Tall Down | starting letter H (intro + first stroke; also Write my name level 1)
-DEVICE VOICE | Let's write an uppercase  +  H | the "watch me" demo of H (Writing Quiz after two misses)
-DEVICE VOICE | Let's write an uppercase  +  I  +  Start with the green line.  +  Tall Down | starting letter I (intro + first stroke; also Write my name level 1)
-DEVICE VOICE | Let's write an uppercase  +  I | the "watch me" demo of I (Writing Quiz after two misses)
-DEVICE VOICE | Let's write an uppercase  +  J  +  Start with the green line.  +  Tall Hook | starting letter J (intro + first stroke; also Write my name level 1)
-DEVICE VOICE | Let's write an uppercase  +  J | the "watch me" demo of J (Writing Quiz after two misses)
-DEVICE VOICE | Let's write an uppercase  +  K  +  Start with the green line.  +  Tall Down | starting letter K (intro + first stroke; also Write my name level 1)
-DEVICE VOICE | Let's write an uppercase  +  K | the "watch me" demo of K (Writing Quiz after two misses)
-DEVICE VOICE | Let's write an uppercase  +  L  +  Start with the green line.  +  Tall Down | starting letter L (intro + first stroke; also Write my name level 1)
-DEVICE VOICE | Let's write an uppercase  +  L | the "watch me" demo of L (Writing Quiz after two misses)
-DEVICE VOICE | Let's write an uppercase  +  M  +  Start with the green line.  +  Tall Down | starting letter M (intro + first stroke; also Write my name level 1)
-DEVICE VOICE | Let's write an uppercase  +  M | the "watch me" demo of M (Writing Quiz after two misses)
-DEVICE VOICE | Let's write an uppercase  +  N  +  Start with the green line.  +  Tall Down | starting letter N (intro + first stroke; also Write my name level 1)
-DEVICE VOICE | Let's write an uppercase  +  N | the "watch me" demo of N (Writing Quiz after two misses)
-DEVICE VOICE | Let's write an uppercase  +  O  +  Start with the green line.  +  Hook Around Close | starting letter O (intro + first stroke; also Write my name level 1)
-DEVICE VOICE | Let's write an uppercase  +  O | the "watch me" demo of O (Writing Quiz after two misses)
-DEVICE VOICE | Let's write an uppercase  +  P  +  Start with the green line.  +  Tall Down | starting letter P (intro + first stroke; also Write my name level 1)
-DEVICE VOICE | Let's write an uppercase  +  P | the "watch me" demo of P (Writing Quiz after two misses)
-DEVICE VOICE | Let's write an uppercase  +  Q  +  Start with the green line.  +  Hook Around Close | starting letter Q (intro + first stroke; also Write my name level 1)
-DEVICE VOICE | Let's write an uppercase  +  Q | the "watch me" demo of Q (Writing Quiz after two misses)
-DEVICE VOICE | Let's write an uppercase  +  R  +  Start with the green line.  +  Tall Down | starting letter R (intro + first stroke; also Write my name level 1)
-DEVICE VOICE | Let's write an uppercase  +  R | the "watch me" demo of R (Writing Quiz after two misses)
-DEVICE VOICE | Let's write an uppercase  +  S  +  Start with the green line.  +  Hook Around Snake | starting letter S (intro + first stroke; also Write my name level 1)
-DEVICE VOICE | Let's write an uppercase  +  S | the "watch me" demo of S (Writing Quiz after two misses)
-DEVICE VOICE | Let's write an uppercase  +  T  +  Start with the green line.  +  Tall Down | starting letter T (intro + first stroke; also Write my name level 1)
-DEVICE VOICE | Let's write an uppercase  +  T | the "watch me" demo of T (Writing Quiz after two misses)
-DEVICE VOICE | Let's write an uppercase  +  U  +  Start with the green line.  +  Tall Down  +  Curve Up | starting letter U (intro + first stroke; also Write my name level 1)
-DEVICE VOICE | Let's write an uppercase  +  U | the "watch me" demo of U (Writing Quiz after two misses)
-DEVICE VOICE | Let's write an uppercase  +  V  +  Start with the green line.  +  Slant | starting letter V (intro + first stroke; also Write my name level 1)
-DEVICE VOICE | Let's write an uppercase  +  V | the "watch me" demo of V (Writing Quiz after two misses)
-DEVICE VOICE | Let's write an uppercase  +  W  +  Start with the green line.  +  Slant | starting letter W (intro + first stroke; also Write my name level 1)
-DEVICE VOICE | Let's write an uppercase  +  W | the "watch me" demo of W (Writing Quiz after two misses)
-DEVICE VOICE | Let's write an uppercase  +  X  +  Start with the green line.  +  Slant | starting letter X (intro + first stroke; also Write my name level 1)
-DEVICE VOICE | Let's write an uppercase  +  X | the "watch me" demo of X (Writing Quiz after two misses)
-DEVICE VOICE | Let's write an uppercase  +  Y  +  Start with the green line.  +  Slant Right | starting letter Y (intro + first stroke; also Write my name level 1)
-DEVICE VOICE | Let's write an uppercase  +  Y | the "watch me" demo of Y (Writing Quiz after two misses)
-DEVICE VOICE | Let's write an uppercase  +  Z  +  Start with the green line.  +  Slide | starting letter Z (intro + first stroke; also Write my name level 1)
-DEVICE VOICE | Let's write an uppercase  +  Z | the "watch me" demo of Z (Writing Quiz after two misses)
+RECORDED     | Let's write an uppercase  +  A  +  Start with the green line.  +  Slant Left | starting letter A (intro + first stroke; also Write my name level 1)
+RECORDED     | Let's write an uppercase  +  A | the "watch me" demo of A (Writing Quiz after two misses)
+RECORDED     | Let's write an uppercase  +  B  +  Start with the green line.  +  Tall Down | starting letter B (intro + first stroke; also Write my name level 1)
+RECORDED     | Let's write an uppercase  +  B | the "watch me" demo of B (Writing Quiz after two misses)
+RECORDED     | Let's write an uppercase  +  C  +  Start with the green line.  +  Hook Around | starting letter C (intro + first stroke; also Write my name level 1)
+RECORDED     | Let's write an uppercase  +  C | the "watch me" demo of C (Writing Quiz after two misses)
+RECORDED     | Let's write an uppercase  +  D  +  Start with the green line.  +  Tall Down | starting letter D (intro + first stroke; also Write my name level 1)
+RECORDED     | Let's write an uppercase  +  D | the "watch me" demo of D (Writing Quiz after two misses)
+RECORDED     | Let's write an uppercase  +  E  +  Start with the green line.  +  Tall Down | starting letter E (intro + first stroke; also Write my name level 1)
+RECORDED     | Let's write an uppercase  +  E | the "watch me" demo of E (Writing Quiz after two misses)
+RECORDED     | Let's write an uppercase  +  F  +  Start with the green line.  +  Tall Down | starting letter F (intro + first stroke; also Write my name level 1)
+RECORDED     | Let's write an uppercase  +  F | the "watch me" demo of F (Writing Quiz after two misses)
+RECORDED     | Let's write an uppercase  +  G  +  Start with the green line.  +  Hook Around | starting letter G (intro + first stroke; also Write my name level 1)
+RECORDED     | Let's write an uppercase  +  G | the "watch me" demo of G (Writing Quiz after two misses)
+RECORDED     | Let's write an uppercase  +  H  +  Start with the green line.  +  Tall Down | starting letter H (intro + first stroke; also Write my name level 1)
+RECORDED     | Let's write an uppercase  +  H | the "watch me" demo of H (Writing Quiz after two misses)
+RECORDED     | Let's write an uppercase  +  I  +  Start with the green line.  +  Tall Down | starting letter I (intro + first stroke; also Write my name level 1)
+RECORDED     | Let's write an uppercase  +  I | the "watch me" demo of I (Writing Quiz after two misses)
+RECORDED     | Let's write an uppercase  +  J  +  Start with the green line.  +  Tall Hook | starting letter J (intro + first stroke; also Write my name level 1)
+RECORDED     | Let's write an uppercase  +  J | the "watch me" demo of J (Writing Quiz after two misses)
+RECORDED     | Let's write an uppercase  +  K  +  Start with the green line.  +  Tall Down | starting letter K (intro + first stroke; also Write my name level 1)
+RECORDED     | Let's write an uppercase  +  K | the "watch me" demo of K (Writing Quiz after two misses)
+RECORDED     | Let's write an uppercase  +  L  +  Start with the green line.  +  Tall Down | starting letter L (intro + first stroke; also Write my name level 1)
+RECORDED     | Let's write an uppercase  +  L | the "watch me" demo of L (Writing Quiz after two misses)
+RECORDED     | Let's write an uppercase  +  M  +  Start with the green line.  +  Tall Down | starting letter M (intro + first stroke; also Write my name level 1)
+RECORDED     | Let's write an uppercase  +  M | the "watch me" demo of M (Writing Quiz after two misses)
+RECORDED     | Let's write an uppercase  +  N  +  Start with the green line.  +  Tall Down | starting letter N (intro + first stroke; also Write my name level 1)
+RECORDED     | Let's write an uppercase  +  N | the "watch me" demo of N (Writing Quiz after two misses)
+RECORDED     | Let's write an uppercase  +  O  +  Start with the green line.  +  Hook Around Close | starting letter O (intro + first stroke; also Write my name level 1)
+RECORDED     | Let's write an uppercase  +  O | the "watch me" demo of O (Writing Quiz after two misses)
+RECORDED     | Let's write an uppercase  +  P  +  Start with the green line.  +  Tall Down | starting letter P (intro + first stroke; also Write my name level 1)
+RECORDED     | Let's write an uppercase  +  P | the "watch me" demo of P (Writing Quiz after two misses)
+RECORDED     | Let's write an uppercase  +  Q  +  Start with the green line.  +  Hook Around Close | starting letter Q (intro + first stroke; also Write my name level 1)
+RECORDED     | Let's write an uppercase  +  Q | the "watch me" demo of Q (Writing Quiz after two misses)
+RECORDED     | Let's write an uppercase  +  R  +  Start with the green line.  +  Tall Down | starting letter R (intro + first stroke; also Write my name level 1)
+RECORDED     | Let's write an uppercase  +  R | the "watch me" demo of R (Writing Quiz after two misses)
+RECORDED     | Let's write an uppercase  +  S  +  Start with the green line.  +  Hook Around Snake | starting letter S (intro + first stroke; also Write my name level 1)
+RECORDED     | Let's write an uppercase  +  S | the "watch me" demo of S (Writing Quiz after two misses)
+RECORDED     | Let's write an uppercase  +  T  +  Start with the green line.  +  Tall Down | starting letter T (intro + first stroke; also Write my name level 1)
+RECORDED     | Let's write an uppercase  +  T | the "watch me" demo of T (Writing Quiz after two misses)
+RECORDED     | Let's write an uppercase  +  U  +  Start with the green line.  +  Tall Down  +  Curve Up | starting letter U (intro + first stroke; also Write my name level 1)
+RECORDED     | Let's write an uppercase  +  U | the "watch me" demo of U (Writing Quiz after two misses)
+RECORDED     | Let's write an uppercase  +  V  +  Start with the green line.  +  Slant | starting letter V (intro + first stroke; also Write my name level 1)
+RECORDED     | Let's write an uppercase  +  V | the "watch me" demo of V (Writing Quiz after two misses)
+RECORDED     | Let's write an uppercase  +  W  +  Start with the green line.  +  Slant | starting letter W (intro + first stroke; also Write my name level 1)
+RECORDED     | Let's write an uppercase  +  W | the "watch me" demo of W (Writing Quiz after two misses)
+RECORDED     | Let's write an uppercase  +  X  +  Start with the green line.  +  Slant | starting letter X (intro + first stroke; also Write my name level 1)
+RECORDED     | Let's write an uppercase  +  X | the "watch me" demo of X (Writing Quiz after two misses)
+RECORDED     | Let's write an uppercase  +  Y  +  Start with the green line.  +  Slant Right | starting letter Y (intro + first stroke; also Write my name level 1)
+RECORDED     | Let's write an uppercase  +  Y | the "watch me" demo of Y (Writing Quiz after two misses)
+RECORDED     | Let's write an uppercase  +  Z  +  Start with the green line.  +  Slide | starting letter Z (intro + first stroke; also Write my name level 1)
+RECORDED     | Let's write an uppercase  +  Z | the "watch me" demo of Z (Writing Quiz after two misses)
 RECORDED     | Let's write a lowercase  +  A  +  Start with the green line.  +  Hook Around | starting letter a (intro + first stroke; also Write my name level 1)
 RECORDED     | Let's write a lowercase  +  A | the "watch me" demo of a (Writing Quiz after two misses)
 RECORDED     | Let's write a lowercase  +  B  +  Start with the green line.  +  Tall Down | starting letter b (intro + first stroke; also Write my name level 1)
@@ -257,32 +258,32 @@ RECORDED     | Let's write the number  +  6  +  Your turn! | question / letter 6
 RECORDED     | Let's write the number  +  7  +  Your turn! | question / letter 7; idle reminder
 RECORDED     | Let's write the number  +  8  +  Your turn! | question / letter 8; idle reminder
 RECORDED     | Let's write the number  +  9  +  Your turn! | question / letter 9; idle reminder
-DEVICE VOICE | Let's write an uppercase  +  A  +  Your turn! | question / letter A; idle reminder
-DEVICE VOICE | Let's write an uppercase  +  B  +  Your turn! | question / letter B; idle reminder
-DEVICE VOICE | Let's write an uppercase  +  C  +  Your turn! | question / letter C; idle reminder
-DEVICE VOICE | Let's write an uppercase  +  D  +  Your turn! | question / letter D; idle reminder
-DEVICE VOICE | Let's write an uppercase  +  E  +  Your turn! | question / letter E; idle reminder
-DEVICE VOICE | Let's write an uppercase  +  F  +  Your turn! | question / letter F; idle reminder
-DEVICE VOICE | Let's write an uppercase  +  G  +  Your turn! | question / letter G; idle reminder
-DEVICE VOICE | Let's write an uppercase  +  H  +  Your turn! | question / letter H; idle reminder
-DEVICE VOICE | Let's write an uppercase  +  I  +  Your turn! | question / letter I; idle reminder
-DEVICE VOICE | Let's write an uppercase  +  J  +  Your turn! | question / letter J; idle reminder
-DEVICE VOICE | Let's write an uppercase  +  K  +  Your turn! | question / letter K; idle reminder
-DEVICE VOICE | Let's write an uppercase  +  L  +  Your turn! | question / letter L; idle reminder
-DEVICE VOICE | Let's write an uppercase  +  M  +  Your turn! | question / letter M; idle reminder
-DEVICE VOICE | Let's write an uppercase  +  N  +  Your turn! | question / letter N; idle reminder
-DEVICE VOICE | Let's write an uppercase  +  O  +  Your turn! | question / letter O; idle reminder
-DEVICE VOICE | Let's write an uppercase  +  P  +  Your turn! | question / letter P; idle reminder
-DEVICE VOICE | Let's write an uppercase  +  Q  +  Your turn! | question / letter Q; idle reminder
-DEVICE VOICE | Let's write an uppercase  +  R  +  Your turn! | question / letter R; idle reminder
-DEVICE VOICE | Let's write an uppercase  +  S  +  Your turn! | question / letter S; idle reminder
-DEVICE VOICE | Let's write an uppercase  +  T  +  Your turn! | question / letter T; idle reminder
-DEVICE VOICE | Let's write an uppercase  +  U  +  Your turn! | question / letter U; idle reminder
-DEVICE VOICE | Let's write an uppercase  +  V  +  Your turn! | question / letter V; idle reminder
-DEVICE VOICE | Let's write an uppercase  +  W  +  Your turn! | question / letter W; idle reminder
-DEVICE VOICE | Let's write an uppercase  +  X  +  Your turn! | question / letter X; idle reminder
-DEVICE VOICE | Let's write an uppercase  +  Y  +  Your turn! | question / letter Y; idle reminder
-DEVICE VOICE | Let's write an uppercase  +  Z  +  Your turn! | question / letter Z; idle reminder
+RECORDED     | Let's write an uppercase  +  A  +  Your turn! | question / letter A; idle reminder
+RECORDED     | Let's write an uppercase  +  B  +  Your turn! | question / letter B; idle reminder
+RECORDED     | Let's write an uppercase  +  C  +  Your turn! | question / letter C; idle reminder
+RECORDED     | Let's write an uppercase  +  D  +  Your turn! | question / letter D; idle reminder
+RECORDED     | Let's write an uppercase  +  E  +  Your turn! | question / letter E; idle reminder
+RECORDED     | Let's write an uppercase  +  F  +  Your turn! | question / letter F; idle reminder
+RECORDED     | Let's write an uppercase  +  G  +  Your turn! | question / letter G; idle reminder
+RECORDED     | Let's write an uppercase  +  H  +  Your turn! | question / letter H; idle reminder
+RECORDED     | Let's write an uppercase  +  I  +  Your turn! | question / letter I; idle reminder
+RECORDED     | Let's write an uppercase  +  J  +  Your turn! | question / letter J; idle reminder
+RECORDED     | Let's write an uppercase  +  K  +  Your turn! | question / letter K; idle reminder
+RECORDED     | Let's write an uppercase  +  L  +  Your turn! | question / letter L; idle reminder
+RECORDED     | Let's write an uppercase  +  M  +  Your turn! | question / letter M; idle reminder
+RECORDED     | Let's write an uppercase  +  N  +  Your turn! | question / letter N; idle reminder
+RECORDED     | Let's write an uppercase  +  O  +  Your turn! | question / letter O; idle reminder
+RECORDED     | Let's write an uppercase  +  P  +  Your turn! | question / letter P; idle reminder
+RECORDED     | Let's write an uppercase  +  Q  +  Your turn! | question / letter Q; idle reminder
+RECORDED     | Let's write an uppercase  +  R  +  Your turn! | question / letter R; idle reminder
+RECORDED     | Let's write an uppercase  +  S  +  Your turn! | question / letter S; idle reminder
+RECORDED     | Let's write an uppercase  +  T  +  Your turn! | question / letter T; idle reminder
+RECORDED     | Let's write an uppercase  +  U  +  Your turn! | question / letter U; idle reminder
+RECORDED     | Let's write an uppercase  +  V  +  Your turn! | question / letter V; idle reminder
+RECORDED     | Let's write an uppercase  +  W  +  Your turn! | question / letter W; idle reminder
+RECORDED     | Let's write an uppercase  +  X  +  Your turn! | question / letter X; idle reminder
+RECORDED     | Let's write an uppercase  +  Y  +  Your turn! | question / letter Y; idle reminder
+RECORDED     | Let's write an uppercase  +  Z  +  Your turn! | question / letter Z; idle reminder
 RECORDED     | Let's write a lowercase  +  A  +  Your turn! | question / letter a; idle reminder
 RECORDED     | Let's write a lowercase  +  B  +  Your turn! | question / letter b; idle reminder
 RECORDED     | Let's write a lowercase  +  C  +  Your turn! | question / letter c; idle reminder
@@ -328,7 +329,7 @@ RECORDED     | Fantastic! | a cheer before and after the name is spelled (two pi
 RECORDED     | You nailed it! | a cheer before and after the name is spelled (two picked at random)
 RECORDED     | High five! | a cheer before and after the name is spelled (two picked at random)
 RECORDED     | Look at you go! | a cheer before and after the name is spelled (two picked at random)
-DEVICE VOICE | You wrote your name! | after the name is spelled with her letter clips (once recorded, it moves to between the cheers)
+RECORDED     | You wrote your name! | after the first cheer, before the name is spelled with her letter clips
 
 == Free writing: stamps ==
 RECORDED     | Oink! | pig stamp (one of two, at random)
@@ -401,32 +402,32 @@ RECORDED     | The chicken is pecking in the flowers! | an animal uses the flowe
 == My Farm: shop, outfits ==
 RECORDED     | Bow | pig; horse; chicken; cow; sheep; duck; goat
 RECORDED     | Hat | pig; horse; chicken; cow; sheep; duck; goat
-SILENT       | Top hat | pig; horse; chicken; cow; sheep; duck; goat
+RECORDED     | Top hat | pig; horse; chicken; cow; sheep; duck; goat
 RECORDED     | Crown | pig; horse; chicken; cow; sheep; duck; goat
-SILENT       | Glasses | pig; horse; chicken; cow; sheep; duck; goat
-SILENT       | Sunglasses | pig; horse; chicken; cow; sheep; duck; goat
-SILENT       | Bow tie | pig; horse; chicken; cow; sheep; duck; goat
-SILENT       | Scarf | pig; horse; chicken; cow; sheep; duck; goat
-SILENT       | Tutu | pig; horse; chicken; cow; sheep; duck; goat
-SILENT       | Cape | pig; horse; chicken; cow; sheep; duck; goat
-SILENT       | Gold | pig; cow
-SILENT       | Mint | pig
-SILENT       | Spots | pig; horse; chicken; cow; sheep; duck; goat
-SILENT       | Stripes | pig; horse; chicken; cow; sheep; duck; goat
+RECORDED     | Glasses | pig; horse; chicken; cow; sheep; duck; goat
+RECORDED     | Sunglasses | pig; horse; chicken; cow; sheep; duck; goat
+RECORDED     | Bow tie | pig; horse; chicken; cow; sheep; duck; goat
+RECORDED     | Scarf | pig; horse; chicken; cow; sheep; duck; goat
+RECORDED     | Tutu | pig; horse; chicken; cow; sheep; duck; goat
+RECORDED     | Cape | pig; horse; chicken; cow; sheep; duck; goat
+RECORDED     | Gold | pig; cow
+RECORDED     | Mint | pig
+RECORDED     | Spots | pig; horse; chicken; cow; sheep; duck; goat
+RECORDED     | Stripes | pig; horse; chicken; cow; sheep; duck; goat
 RECORDED     | Flower | pig; horse; chicken; cow; sheep; duck; goat
 RECORDED     | Glitter | pig; horse; chicken; cow; sheep; duck; goat
-SILENT       | Sparkles | pig; horse; chicken; cow; sheep; duck; goat
-SILENT       | Saddle blanket | horse; cow
-SILENT       | White | horse; duck
+RECORDED     | Sparkles | pig; horse; chicken; cow; sheep; duck; goat
+RECORDED     | Saddle blanket | horse; cow
+RECORDED     | White | horse; duck
 RECORDED     | Black | horse
 RECORDED     | Braid | horse
-SILENT       | Ponytail | horse
-SILENT       | Curls | horse
-SILENT       | Mohawk | horse
+RECORDED     | Ponytail | horse
+RECORDED     | Curls | horse
+RECORDED     | Mohawk | horse
 RECORDED     | Rainbow mane | horse
 RECORDED     | Brown | chicken; cow; goat
 RECORDED     | Gray | chicken; goat
-SILENT       | Rainbow tail | chicken
+RECORDED     | Rainbow tail | chicken
 RECORDED     | Pink | sheep
 RECORDED     | Blue | sheep
 RECORDED     | Green | duck
@@ -439,60 +440,157 @@ RECORDED     | You got it! | buying anything else; unlocking an area
 
 == My Farm: shop, Barnyard items ==
 RECORDED     | Mud pit | preview, buying, tapping one he owns; "send it home?"
-SILENT       | Puddle | preview, buying, tapping one he owns; "send it home?"
-SILENT       | Mud slide | preview, buying, tapping one he owns; "send it home?"
+RECORDED     | Puddle | preview, buying, tapping one he owns; "send it home?"
+RECORDED     | Mud slide | preview, buying, tapping one he owns; "send it home?"
 RECORDED     | Haystack | preview, buying, tapping one he owns; "send it home?"
-SILENT       | Jump | preview, buying, tapping one he owns; "send it home?"
-SILENT       | Apples | preview, buying, tapping one he owns; "send it home?"
+RECORDED     | Jump | preview, buying, tapping one he owns; "send it home?"
+RECORDED     | Apples | preview, buying, tapping one he owns; "send it home?"
 RECORDED     | Flower patch | preview, buying, tapping one he owns; "send it home?"
-SILENT       | Nest | preview, buying, tapping one he owns; "send it home?"
+RECORDED     | Nest | preview, buying, tapping one he owns; "send it home?"
 RECORDED     | Chicken coop | preview, buying, tapping one he owns; "send it home?"   [plays the clip saved as "chicken coop"]
-SILENT       | Trough | preview, buying, tapping one he owns; "send it home?"
-SILENT       | Bell | preview, buying, tapping one he owns; "send it home?"
-SILENT       | Big trough | preview, buying, tapping one he owns; "send it home?"
-SILENT       | Clover meadow | preview, buying, tapping one he owns; "send it home?"
-SILENT       | Yarn | preview, buying, tapping one he owns; "send it home?"
-SILENT       | Sheep shed | preview, buying, tapping one he owns; "send it home?"
+RECORDED     | Trough | preview, buying, tapping one he owns; "send it home?"
+RECORDED     | Bell | preview, buying, tapping one he owns; "send it home?"
+RECORDED     | Big trough | preview, buying, tapping one he owns; "send it home?"
+RECORDED     | Clover meadow | preview, buying, tapping one he owns; "send it home?"
+RECORDED     | Yarn | preview, buying, tapping one he owns; "send it home?"
+RECORDED     | Sheep shed | preview, buying, tapping one he owns; "send it home?"
 RECORDED     | pond | preview, buying, tapping one he owns; "send it home?"
-SILENT       | Boat | preview, buying, tapping one he owns; "send it home?"
-SILENT       | Duck house | preview, buying, tapping one he owns; "send it home?"
-SILENT       | Rock hill | preview, buying, tapping one he owns; "send it home?"
-SILENT       | Tire | preview, buying, tapping one he owns; "send it home?"
-SILENT       | Seesaw | preview, buying, tapping one he owns; "send it home?"
+RECORDED     | Boat | preview, buying, tapping one he owns; "send it home?"
+RECORDED     | Duck house | preview, buying, tapping one he owns; "send it home?"
+RECORDED     | Rock hill | preview, buying, tapping one he owns; "send it home?"
+RECORDED     | Tire | preview, buying, tapping one he owns; "send it home?"
+RECORDED     | Seesaw | preview, buying, tapping one he owns; "send it home?"
 
 == My Farm: shop and Tractor Shed ==
-SILENT       | Little car | preview, buying, choosing it in the shed
-SILENT       | Pickup truck | preview, buying, choosing it in the shed
-SILENT       | Combine | preview, buying, choosing it in the shed
+RECORDED     | Little car | preview, buying, choosing it in the shed
+RECORDED     | Pickup truck | preview, buying, choosing it in the shed
+RECORDED     | Combine | preview, buying, choosing it in the shed
 
 == My Farm: Tractor Shed ==
-SILENT       | Tractor | choosing the tractor in the shed
-SILENT       | Honk honk! | tapping the vehicle
+RECORDED     | Tractor | choosing the tractor in the shed
+RECORDED     | Honk honk! | tapping the vehicle
 
 == My Farm: shop and Farmhouse ==
-SILENT       | Flag | preview, buying, switching it on or off
-SILENT       | Mailbox | preview, buying, switching it on or off
-SILENT       | Porch swing | preview, buying, switching it on or off
+RECORDED     | Flag | preview, buying, switching it on or off
+RECORDED     | Mailbox | preview, buying, switching it on or off
+RECORDED     | Porch swing | preview, buying, switching it on or off
 
 == My Farm: map and shop tabs ==
-SILENT       | Barnyard | tapping the area on the map; its shop tab
-SILENT       | Tractor Shed | tapping the area on the map; its shop tab
-SILENT       | Farmhouse and Garden | tapping the area on the map; its shop tab
+RECORDED     | Barnyard | tapping the area on the map; its shop tab
+RECORDED     | Tractor Shed | tapping the area on the map; its shop tab
+RECORDED     | Farmhouse and Garden | tapping the area on the map; its shop tab
 
 == My Farm: map ==
-SILENT       | A new place to explore! | after unlocking an area (after "You got it!")
+RECORDED     | A new place to explore! | after unlocking an area (after "You got it!")
 RECORDED     | Almost! Keep writing to earn more stars! | tapping an area he cannot afford yet (one at random)
 RECORDED     | You need a few more stars. Let's write some letters! | tapping an area he cannot afford yet (one at random)
 RECORDED     | Not yet! Write a letter and earn more stars. | tapping an area he cannot afford yet (one at random)
 RECORDED     | Ooh, that one needs more stars! | tapping an area he cannot afford yet (one at random)
 
 == My Farm: Farmhouse and Garden ==
-SILENT       | Time to pick! | a vegetable is ready to pick
+RECORDED     | Time to pick! | a vegetable is ready to pick
+
+== New Lessons: hub and lesson pages ==
+  The hub, each lesson's own page and the Finish buttons never speak (the title only shows in the top bar).
+
+== New Lessons: Winter Gear ==
+RECORDED     | Let's get ready to go outside! | Teach, step 0 (with the next line)
+RECORDED     | Brrr, it's cold! We need our winter gear. | Teach, step 0
+RECORDED     | First, the snow pants. | Teach
+RECORDED     | Next, the boots. | Teach
+RECORDED     | Now, the coat. | Teach
+RECORDED     | Zip it up! | Teach; Your Turn reminder at the zip step
+RECORDED     | Then a hat or a scarf. | Teach
+RECORDED     | Last, mittens or gloves. | Teach
+RECORDED     | All ready for the snow! | Teach, the end
+RECORDED     | Ask a friend for help, or do it by yourself! | Teach, the end
+RECORDED     | Your turn! Tap the glowing one. | Your Turn starts
+RECORDED     | Try the snow pants! | Your Turn reminder (every 8 s, 3 at most)
+RECORDED     | Try the boots! | Your Turn reminder
+RECORDED     | Try the coat! | Your Turn reminder
+RECORDED     | Try the hat or the scarf! | Your Turn reminder
+RECORDED     | Try the mittens or the gloves! | Your Turn reminder
+RECORDED     | Nice! | a right choice
+RECORDED     | Snow pants | a right choice, said after "Nice!"
+RECORDED     | Boots | a right choice
+RECORDED     | Coat | a right choice
+RECORDED     | Hat | a right choice
+RECORDED     | Scarf | a right choice
+RECORDED     | Mittens | a right choice
+RECORDED     | Gloves | a right choice
+RECORDED     | Oops, not yet! Let's try another. | a piece that can't go on yet
+RECORDED     | Don't forget to zip up! | You Choose: the coat is on but not zipped
+RECORDED     | Good job! | a stage is finished
+RECORDED     | Now you choose! What goes on first? | You Choose starts
+RECORDED     | What goes on next? | You Choose reminder (10 s)
+RECORDED     | You did it! You're ready for the snow! | Finish
+RECORDED     | You earned a star! | Finish, when a star is earned (3 a day)
+
+== New Lessons: Recycling ==
+RECORDED     | Let's learn about recycling! | Learn starts
+RECORDED     | Recycling gives old things a new job. | Learn
+RECORDED     | This is the recycling bin. | Learn
+RECORDED     | Recycle it! | Learn; each recycling item in Learn
+RECORDED     | This is the trash bin. | Learn
+RECORDED     | Trash it! | Learn; each trash item in Learn
+RECORDED     | Empty and clean things go in the recycling bin. | Learn, the end
+RECORDED     | Let's sort! | Sort Together starts
+RECORDED     | Tap the glowing bin. | Sort Together, after each item name; reminder (every 8 s, 3 at most)
+RECORDED     | What is it? | You Sort, before an item is named the first time
+RECORDED     | Oops, not that bin. Try the other one! | a wrong bin
+RECORDED     | Now you sort! Which bin? | You Sort starts
+RECORDED     | Which bin? | You Sort reminder (10 s and 20 s)
+RECORDED     | You sorted them all! | Finish
+RECORDED     | You earned a star! | Finish, when a star is earned (3 a day)
+RECORDED     | A milk jug | the item is shown (Learn, Sort Together, You Sort)
+RECORDED     | A pop can | the item is shown (Learn, Sort Together, You Sort)
+RECORDED     | A glass jar | the item is shown (Learn, Sort Together, You Sort)
+RECORDED     | A cardboard box | the item is shown (Learn, Sort Together, You Sort)
+RECORDED     | A newspaper | the item is shown (Learn, Sort Together, You Sort)
+RECORDED     | A cereal box | the item is shown (Learn, Sort Together, You Sort)
+RECORDED     | A plastic bag | the item is shown (Learn, Sort Together, You Sort)
+RECORDED     | A foam cup | the item is shown (Learn, Sort Together, You Sort)
+RECORDED     | A banana peel | the item is shown (Learn, Sort Together, You Sort)
+RECORDED     | A chip bag | the item is shown (Learn, Sort Together, You Sort)
+RECORDED     | A napkin | the item is shown (Learn, Sort Together, You Sort)
+RECORDED     | A plastic straw | the item is shown (Learn, Sort Together, You Sort)
+
+== New Lessons: Draw a Person ==
+RECORDED     | Let's draw a stick person! | Follow along starts
+RECORDED     | First, the head. Draw a circle. | step 1
+RECORDED     | Tap two dots for the eyes. | step 2
+DEVICE VOICE | Now the nose. Tap one dot. | step 3; Build your own "Add it!" for the nose
+RECORDED     | Draw a smile. | step 4
+DEVICE VOICE | Now the ears. Draw a little curve on each side. | step 5; "Add it!" for the ears
+DEVICE VOICE | Next, the body. Draw a big oval. | step 6; "Add it!" for the body
+RECORDED     | Now the arms. Draw a line for each arm. | step 7
+RECORDED     | Now the hands. Draw a little circle for each hand. | step 8
+DEVICE VOICE | Now the fingers. Draw five little lines on each hand. | step 9; "Add it!" for the fingers
+RECORDED     | Last, the legs. Draw a line for each leg. | step 10
+RECORDED     | Now the feet. Draw a little oval for each foot. | step 11 (each step line is also used by "Add it!" for that part)
+RECORDED     | Start at the dot. | idle 8 s in a step (3 times per step)
+RECORDED     | Nice try! Let's try again. | a line that does not pass
+RECORDED     | You drew a stick person! | the end of the stick person
+RECORDED     | Hooray! You did it! | the end of the stick person
+DEVICE VOICE | Now draw your own stick person! | Build your own starts (its card, Skip or Draw another!)
+DEVICE VOICE | Almost done! Let's add one more thing. | after "I'm done!", before the first missing part only
+RECORDED     | Time to decorate! | Decorate starts (with the shirt line)
+RECORDED     | Pick a color for the shirt. | Decorate: Shirt tab
+RECORDED     | Pick a skin color. | Decorate: Skin tab
+RECORDED     | Pick some hair. | Decorate: Hair tab
+RECORDED     | Pick a hat. | Decorate: Hat tab
+DEVICE VOICE | Pick some glasses. | Decorate: Glasses tab
+DEVICE VOICE | Pick a dress. | Decorate: Dress tab
+DEVICE VOICE | Draw anything you like! | Decorate: Draw tab
+RECORDED     | All done! | Finish
+RECORDED     | What a great drawing! | Finish
+RECORDED     | You earned a star! | Finish, when a star is earned (3 a day)
 
 == DYNAMIC: student names (cannot be recorded) ==
   Write my name: the typed word (letters A-Z only; anything else is removed as it is typed) is never said as a word. It is
-  SPELLED with her recorded letter clips (A, B, C ...) between two cheers, so it is fully recorded. Then "You wrote your name!" (device voice).
-  Profile names (first-run, Grown-ups, Who's playing?) are never spoken anywhere.
+  SPELLED with her recorded letter clips (A, B, C ...) between two cheers, so it is fully recorded, with "You wrote your name!" (recorded) after the first cheer.
+  Profile names (first-run, Grown-ups, Who's playing?) are never spoken anywhere. The New Lessons only say the fixed lines
+  listed above; a lesson cannot see the child's name.
 
 == SILENT ON PURPOSE (ignore) ==
   Sound effects, not voice: pop, chime, win fanfare, "bonk" on a miss, the farm's plop, the tractor honk beep (sfx / fTone).
@@ -501,21 +599,25 @@ SILENT       | Time to pick! | a vegetable is ready to pick
   Text shown but never spoken: toasts and banners (e.g. "Let's watch how it goes.", "Keep going to the end.", "Hooray!", "Super!",
     "Nice one!", "Added Maya", "Saved"), the first-run screen, Grown-ups, reports, and every shop and preview label
     ("Hat for Pig", "Goes in the Barnyard", "Need 3 more stars", "Unlock the Pig first").
+  New Lessons: button labels, the hub, lesson titles and the Finish buttons are shown, never spoken; pops and chimes are sound effects.
   Muted (Sound: off): nothing speaks at all.
 
-== RECORDED CLIPS THE CODE NEVER PLAYS (80) ==
+== RECORDED CLIPS THE CODE NEVER PLAYS (87) ==
   Most are from earlier games that are no longer in the app (bales, spelling, coloring, color tubes, tic-tac-toe, "where does it live").
-  "Close", "Capital", "Lowercase", "First,", "Then,", "Next,"
-  "Last,", "Now you try!", "Can you write the letter", "Write any letter you like!", "Watch me first.", "Ready?"
-  "Let's pick another letter.", "Want to play again?", "hen", "hay", "dog", "cat"
-  "fox", "egg", "bee", "sun", "farm", "corn"
-  "seed", "milk", "fish", "chick", "piglet", "ten"
-  "barn", "pigpen", "Red", "Yellow", "Orange", "Light blue"
-  "Purple", "Teal", "red tractor", "green tractor", "combine harvester", "excavator"
-  "Load", "bales.", "Spell", "Where does the", "live?", "Pick a picture to color"
-  "Color the", "any way you like.", "Yes!", "Now the", "one.", "Try number"
-  "The", "one!", "You colored the", "What a beautiful", "Put one color in each tube.", "All sorted!"
-  "Great job!", "Let us play.", "Who do you want to play with?", "Player 1: pick your piece", "Player 2: pick your piece", "Pick the computer's piece"
-  "It's a tie! Good game!", "Player 1 wins!", "Player 2 wins!", "You win!", "The computer wins. Good try!", "Good game!"
-  "Good try! Let's start over.", "lives in the", "Gobble!", "Gobble, gobble!", "Hee-haw!", "Hee-haw, hee-haw!"
-  "Cock-a-doodle-doo!", "Cock-a-doodle-doooo!"
+  Also the older wording "Let's write a capital", and Draw a Person lines from stages that were replaced (the box-body person,
+  the old line body and the old face stage).
+  "Close", "Let's write a capital", "Capital", "Lowercase", "First,", "Then,"
+  "Next,", "Last,", "Now you try!", "Can you write the letter", "Write any letter you like!", "Watch me first."
+  "Ready?", "Let's pick another letter.", "Want to play again?", "hen", "hay", "dog"
+  "cat", "fox", "egg", "bee", "sun", "farm"
+  "corn", "seed", "milk", "fish", "chick", "piglet"
+  "ten", "barn", "pigpen", "Red", "Yellow", "Orange"
+  "Light blue", "Purple", "Teal", "red tractor", "green tractor", "combine harvester"
+  "excavator", "Load", "bales.", "Spell", "Where does the", "live?"
+  "Pick a picture to color", "Color the", "any way you like.", "Yes!", "Now the", "one."
+  "Try number", "The", "one!", "You colored the", "What a beautiful", "Put one color in each tube."
+  "All sorted!", "Great job!", "Let us play.", "Who do you want to play with?", "Player 1: pick your piece", "Player 2: pick your piece"
+  "Pick the computer's piece", "It's a tie! Good game!", "Player 1 wins!", "Player 2 wins!", "You win!", "The computer wins. Good try!"
+  "Good game!", "Good try! Let's start over.", "lives in the", "Gobble!", "Gobble, gobble!", "Hee-haw!"
+  "Hee-haw, hee-haw!", "Cock-a-doodle-doo!", "Cock-a-doodle-doooo!", "Next, the body. Draw a line down.", "Now let's add a face!", "You drew a friend!"
+  "Now let's draw a person with a box body!", "Next, the body. Draw a box.", "You drew a box body person!"

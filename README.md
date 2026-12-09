@@ -1,8 +1,8 @@
 # Watson's Writing
 
-Letter and number writing practice (Print Rhythm Leader method) as an installable web app (PWA).
+Letter and number writing practice (Print Rhythm Leader method), plus three short lessons (Winter Gear, Recycling, Draw a Person), as an installable web app (PWA).
 
-- `public/` the app (index.html, manifest, service worker, icons)
+- `public/` the app (index.html, the lessons in `lessons/`, voice clips in `audio/`, fonts, manifest, service worker, icons)
 - `server.js` tiny static server (no dependencies); `npm start` runs it on `$PORT`
 
 ## Run locally
@@ -15,4 +15,4 @@ Letter and number writing practice (Print Rhythm Leader method) as an installabl
 4. Open the domain on the tablet/phone and use "Add to Home Screen" / "Install".
 
 ## Updating
-Edit `public/index.html`, bump `VERSION` in `public/sw.js` (e.g. ww-v2), push. Railway redeploys; devices pick up the new version on next open.
+Edit `public/index.html` (or a lesson file in `public/lessons/`), bump `VERSION` in `public/sw.js` (e.g. ww-v2), push. Railway redeploys; devices pick up the new version on next open.

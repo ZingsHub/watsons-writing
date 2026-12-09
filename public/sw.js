@@ -1,6 +1,6 @@
 /* Watson's Writing service worker: works offline after the first visit.
    Bump VERSION whenever index.html changes so devices pick up the new copy. */
-const VERSION = 'ww-v55';
+const VERSION = 'ww-v56';
 const SHELL = ['/', '/manifest.webmanifest', '/fonts/fredoka-latin.woff2', '/fonts/fredoka-latin-ext.woff2', '/fonts/nunito-latin.woff2', '/fonts/nunito-latin-ext.woff2', '/icons/icon-192.png', '/icons/icon-512.png', '/icons/apple-touch-icon.png', '/audio/manifest.json', '/lessons/lessons.css', '/lessons/lessons-art.js', '/lessons/winter-gear.js', '/lessons/recycling-art.js', '/lessons/recycling.js', '/lessons/draw-person-art.js', '/lessons/draw-person.js'];
 
 self.addEventListener('install', (e) => {
@@ -34,7 +34,7 @@ self.addEventListener('fetch', (e) => {
   const sameOrigin = url.origin === location.origin;
   if (!sameOrigin) return;   /* everything the app needs, fonts too, comes from its own server */
   /* pages: network first (so updates arrive), fall back to the saved app page when offline. Only the app's own page (/ or /index.html)
-     is ever saved as that copy, so no other page (such as an art preview) can take its place. */
+     is ever saved as that copy, so no other page (such as some other file on the server) can take its place. */
   if (req.mode === 'navigate') {
     const appPage = url.pathname === '/' || url.pathname === '/index.html';
     e.respondWith(

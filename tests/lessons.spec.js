@@ -957,6 +957,8 @@ test.describe('offline', () => {
     dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ww-lessons-'));
     fs.cpSync(path.join(__dirname, '..', 'server.js'), path.join(dir, 'server.js'));
     fs.cpSync(path.join(__dirname, '..', 'public'), path.join(dir, 'public'), { recursive: true });
+    // another page on the same address (only in this test's copy, never in the app)
+    fs.writeFileSync(path.join(dir, 'public', 'other.html'), '<!DOCTYPE html><title>Other</title><p class="note">Another page, not part of the app.</p>');
   });
   test.afterAll(async () => { await down(); try { fs.rmSync(dir, { recursive: true, force: true }); } catch (e) {} });
 
@@ -970,12 +972,12 @@ test.describe('offline', () => {
     await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
     // the lesson files are saved for offline use
     await expect.poll(() => page.evaluate(async () => !!(await caches.match('/lessons/winter-gear.js')) && !!(await caches.match('/lessons/lessons-art.js')) && !!(await caches.match('/lessons/lessons.css')) && !!(await caches.match('/lessons/recycling-art.js')) && !!(await caches.match('/lessons/recycling.js'))), { timeout: 30000 }).toBe(true);
-    // open another page online (the art preview): it must not become the saved app page
-    await page.goto(URL0 + '/lessons-style.html');
-    await expect(page.locator('.note')).toHaveText('Art preview, not part of the app.');
+    // open another page online: it must not become the saved app page
+    await page.goto(URL0 + '/other.html');
+    await expect(page.locator('.note')).toHaveText('Another page, not part of the app.');
     await page.waitForTimeout(500);
     await down();   // offline
-    for (const url of ['/', '/lessons-style.html', '/some/other/page']) {
+    for (const url of ['/', '/other.html', '/some/other/page']) {
       await page.goto(URL0 + url);
       await expect(page.locator('#startBtn'), url).toBeVisible();
       await expect(page, url).toHaveTitle("Watson's Writing");
