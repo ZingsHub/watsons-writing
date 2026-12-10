@@ -378,6 +378,42 @@
   .lsstar { width: 72px; height: 72px; }
 }
 @media (prefers-reduced-motion: reduce) { .lsstar.pop { animation: none; } }
+/* Letter Sounds: its menu (three big cards), the two games (round dots, three big choices, Hear it again) and the finish */
+.lsmenu { flex: 1; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: repeat(3, minmax(0, 300px)); justify-content: center; align-content: center; gap: 16px; padding: 4px; }
+.lsmenu .lcard .lpic svg { height: min(30vh, 220px); }
+.lsmenu[hidden], .lsgame[hidden], .lsfin[hidden] { display: none; }
+.lsgame { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 10px; background: linear-gradient(#cfeaf8, #fff 75%); border: 3px solid var(--ink); border-radius: 18px; overflow: hidden; }
+.lsdots { display: flex; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.lsdots li { width: 30px; height: 30px; display: grid; place-items: center; font-family: var(--display); font-weight: 700; font-size: 15px; background: #fff; border: 3px solid var(--ink); border-radius: 50%; }
+.lsdots li.on { background: var(--sun); transform: scale(1.15); }
+.lsdots li.done { background: #9be08a; }
+.lsask { margin: 0; font-family: var(--display); font-size: 26px; font-weight: 700; text-align: center; }
+.lschoices { display: flex; justify-content: center; gap: clamp(12px, 3vw, 32px); }
+.lschoice { font: inherit; width: clamp(130px, min(27vw, 32vh), 240px); height: clamp(130px, min(27vw, 32vh), 240px); display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 10px; color: var(--ink); background: #fff; border: 4px solid var(--ink); border-radius: 24px; box-shadow: 0 6px 0 var(--ink); cursor: pointer; touch-action: manipulation; }
+.lschoice:active { transform: translateY(4px); box-shadow: 0 2px 0 var(--ink); }
+.lschoice svg { display: block; width: 100%; height: 100%; }
+.lschoice .lslow { font-family: var(--display); font-size: clamp(60px, min(13vw, 15vh), 120px); font-weight: 700; line-height: 1.3; }   /* room for the tails of p and the like */
+.lschoice .lsup { font-family: var(--display); font-size: clamp(26px, min(5vw, 6vh), 44px); font-weight: 700; line-height: 1; }
+.lschoice.right { background: #c9f0bd; box-shadow: 0 6px 0 var(--ink), 0 0 0 8px #9be08a; }
+.lschoice.wig { animation: lswig 0.5s ease-in-out; }
+@keyframes lswig { 20% { transform: rotate(-6deg); } 40% { transform: rotate(5deg); } 60% { transform: rotate(-4deg); } 80% { transform: rotate(2deg); } }
+.lsfin { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 10px; background: linear-gradient(#cfeaf8, #fff 75%); border: 3px solid var(--ink); border-radius: 18px; }
+.lsfin .lagain, .lsfin .ltohub { width: min(100%, 360px); }
+@media (max-width: 700px) and (orientation: portrait) {
+  .lsmenu { grid-template-columns: minmax(0, 300px); align-content: start; }
+  .lschoices { gap: 8px; }
+  .lschoice { width: min(26vw, 150px); height: min(26vw, 150px); padding: 6px; border-radius: 18px; }
+  .lschoice .lslow { font-size: 13vw; }
+  .lschoice .lsup { font-size: 6vw; }
+}
+@media (orientation: landscape) and (max-height: 560px) {
+  .lsmenu .lcard .lpic svg { height: 24vh; }
+  .lsgame { gap: 8px; }
+  .lsask { font-size: 20px; }
+  .lschoice { width: 34vh; height: 34vh; min-width: 110px; min-height: 110px; }
+  .lsfin .lfstar { width: 80px; height: 80px; }
+}
+@media (prefers-reduced-motion: reduce) { .lschoice.wig { animation: none; background: #e6e6e6; } }
 
 /* ---------- New Lessons main page (#lHub only) on a tablet, held either way: the lesson cards in a 2 x 2 grid that fits without
    scrolling (each card shrinks its picture to fit); a fifth lesson would start a third row and scroll. Phones keep the list above. */

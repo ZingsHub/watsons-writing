@@ -1,12 +1,19 @@
-Letter Sounds (New Lessons): every line the lesson says, in order, one per line.
+Letter Sounds (New Lessons): every line the lesson says, grouped by activity, one per line.
 Each line is its own clip. The text in the middle column is exactly what the lesson passes to WW.say, and it is the key for that
 clip in public/audio/manifest.json (capitals and full stops matter).
 RECORDED = she already has this clip (the file is named). NEEDED = not recorded yet.
-Her voice plays a letter's three lines only when all three are recorded; until then the device voice reads all three.
-Tapping the picture says only the word line, so the RECORDED words already play in her voice.
-
-For each letter, opening it (and Hear it again) says its three lines in order: the name, the sound, the key word.
+Lines are said in groups (for example a letter's name, sound and word). A group is her voice only when every line in it is recorded;
+until then the device voice reads the whole group.
 The "The sound of ..." lines are placeholders: do NOT record those words. Record only the pure sound described in the note.
+
+---------- The Letter Sounds menu (each card says its name as it opens) ----------
+NEEDED    | Meet the Letters  | record: "Meet the Letters"
+NEEDED    | Starts With       | record: "Starts With"
+NEEDED    | Find the Letter   | record: "Find the Letter"
+
+---------- Meet the Letters ----------
+Opening a letter (and Hear it again) says its three lines in order: the name, the sound, the key word.
+Tapping the picture says only the word.
 
 RECORDED  | S                 | 029.mp3 (her letter name)
 NEEDED    | The sound of S.   | record: "sss" (held, no "uh")
@@ -27,4 +34,25 @@ RECORDED  | N                 | 024.mp3 (her letter name)
 NEEDED    | The sound of N.   | record: "nnn" (held, no "uh")
 RECORDED  | Nest              | 300.mp3 (the farm's nest)
 
-To record: 9 clips (the six sounds, and Apple, Tent, Igloo).
+---------- Starts With ----------
+Each round asks: "Which one starts with" + the letter's sound line (the six "The sound of ..." lines above). Hear it again asks again.
+A right tap: a praise line (the three take turns) + that picture's word (the word lines above).
+A wrong tap: the try-again line + that picture's word. The end: the finish line.
+
+NEEDED    | Which one starts with          | record: "Which one starts with" (the sound follows straight after)
+RECORDED  | Great job!                     | 182.mp3
+RECORDED  | You got it!                    | 204.mp3
+RECORDED  | Good job!                      | 335.mp3
+RECORDED  | Nice try! Let's try again.     | 097.mp3
+RECORDED  | Hooray! You did it!            | 085.mp3
+
+---------- Find the Letter ----------
+Each round asks: "Find the letter that says" + the letter's sound line. Hear it again asks again.
+A right tap: a praise line + that letter's name (S, A, T, P, I, N above).
+A wrong tap: the try-again line + that letter's name. The end: the finish line.
+The praise, try-again and finish lines are the same ones as in Starts With.
+
+NEEDED    | Find the letter that says      | record: "Find the letter that says" (the sound follows straight after)
+
+---------- To record ----------
+14 clips: the three menu names, the six sounds, Apple, Tent, Igloo, "Which one starts with" and "Find the letter that says".

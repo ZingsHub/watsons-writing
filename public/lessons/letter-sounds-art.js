@@ -118,5 +118,24 @@
       'The letter A and an apple');
   }
 
-  window.WWLetterArt = Object.freeze({ LETTERS: LETTERS, picSVG: picSVG, cardSVG: cardSVG });
+  /* a letter tile: lowercase big, uppercase small underneath (the Find the Letter tiles and the menu picture) */
+  function tile(x, y, w, h, l, fill) {
+    return '<path d="M' + (x + 8) + ',' + y + ' H' + (x + w - 8) + ' Q' + (x + w) + ',' + y + ' ' + (x + w) + ',' + (y + 8) + ' V' + (y + h - 8) + ' Q' + (x + w) + ',' + (y + h) + ' ' + (x + w - 8) + ',' + (y + h) +
+      ' H' + (x + 8) + ' Q' + x + ',' + (y + h) + ' ' + x + ',' + (y + h - 8) + ' V' + (y + 8) + ' Q' + x + ',' + y + ' ' + (x + 8) + ',' + y + ' Z" fill="' + fill + '" stroke="' + INK + '" stroke-width="3.5" stroke-linejoin="round"/>' +
+      '<text x="' + (x + w / 2) + '" y="' + (y + h * 0.6) + '" text-anchor="middle" font-family="' + FONT + '" font-weight="700" font-size="' + (h * 0.56) + '" fill="' + INK + '">' + l + '</text>' +
+      '<text x="' + (x + w / 2) + '" y="' + (y + h * 0.88) + '" text-anchor="middle" font-family="' + FONT + '" font-weight="700" font-size="' + (h * 0.22) + '" fill="' + INK + '">' + l.toUpperCase() + '</text>';
+  }
+  /* the Letter Sounds menu pictures: Meet the Letters (the "Aa" tile and an apple), Starts With (three pictures), Find the Letter (three tiles) */
+  function menuSVG(kind) {
+    if (kind === 'meet') return cardSVG();
+    var P = new Pic();
+    if (kind === 'starts') {
+      var frame = function (x, id) { return '<path d="M' + (x + 6) + ',22 H' + (x + 46) + ' Q' + (x + 52) + ',22 ' + (x + 52) + ',28 V72 Q' + (x + 52) + ',78 ' + (x + 46) + ',78 H' + (x + 6) + ' Q' + x + ',78 ' + x + ',72 V28 Q' + x + ',22 ' + (x + 6) + ',22 Z" fill="#fff" stroke="' + INK + '" stroke-width="3" stroke-linejoin="round"/>' +
+        '<g transform="translate(' + (x + 4) + ',26) scale(0.44)">' + DRAW[id](P) + '</g>'; };
+      return P.svg('0 0 170 100', frame(4, 'sun') + frame(59, 'apple') + frame(114, 'pig'), 'Three pictures to choose from');
+    }
+    return P.svg('0 0 170 100', tile(4, 18, 50, 64, 's', '#fff8e1') + tile(60, 12, 50, 76, 'a', '#e3f6da') + tile(116, 18, 50, 64, 't', '#fff8e1'), 'Three letter tiles to choose from');
+  }
+
+  window.WWLetterArt = Object.freeze({ LETTERS: LETTERS, picSVG: picSVG, cardSVG: cardSVG, menuSVG: menuSVG });
 })();
