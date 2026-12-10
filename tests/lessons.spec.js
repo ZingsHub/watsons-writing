@@ -339,7 +339,7 @@ test('the New Lessons tile opens the hub, with the top bar and Back', async ({ p
   await expect(page.locator('#wMenu [data-m="lessons"]')).toHaveText(/New Lessons/);
   await toHub(page);
   await expect(page.locator('#prompt')).toHaveText('New Lessons');
-  await expect(page.locator('#lHub .lcard')).toHaveCount(3);
+  await expect(page.locator('#lHub .lcard')).toHaveCount(4);
   await expect(page.locator('#lHub [data-lesson="winter"]')).toContainText('Winter Gear');
   await expect(page.locator('#lHub [data-lesson="winter"] svg')).toBeVisible();
   await expect(page.locator('#topBack')).toBeVisible();

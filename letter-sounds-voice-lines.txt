@@ -1,0 +1,30 @@
+Letter Sounds (New Lessons): every line the lesson says, in order, one per line.
+Each line is its own clip. The text in the middle column is exactly what the lesson passes to WW.say, and it is the key for that
+clip in public/audio/manifest.json (capitals and full stops matter).
+RECORDED = she already has this clip (the file is named). NEEDED = not recorded yet.
+Her voice plays a letter's three lines only when all three are recorded; until then the device voice reads all three.
+Tapping the picture says only the word line, so the RECORDED words already play in her voice.
+
+For each letter, opening it (and Hear it again) says its three lines in order: the name, the sound, the key word.
+The "The sound of ..." lines are placeholders: do NOT record those words. Record only the pure sound described in the note.
+
+RECORDED  | S                 | 029.mp3 (her letter name)
+NEEDED    | The sound of S.   | record: "sss" (held, no "uh")
+RECORDED  | sun               | 130.mp3 (the Free writing sun stamp)
+RECORDED  | A                 | 011.mp3 (her letter name)
+NEEDED    | The sound of A.   | record: short a, as in apple
+NEEDED    | Apple.            | record: "Apple."
+RECORDED  | T                 | 030.mp3 (her letter name)
+NEEDED    | The sound of T.   | record: a short, crisp "t" (no "tuh")
+NEEDED    | Tent.             | record: "Tent."
+RECORDED  | P                 | 026.mp3 (her letter name)
+NEEDED    | The sound of P.   | record: a short, crisp "p" (no "puh")
+RECORDED  | pig               | 122.mp3 (the farm's pig)
+RECORDED  | I                 | 019.mp3 (her letter name)
+NEEDED    | The sound of I.   | record: short i, as in igloo
+NEEDED    | Igloo.            | record: "Igloo."
+RECORDED  | N                 | 024.mp3 (her letter name)
+NEEDED    | The sound of N.   | record: "nnn" (held, no "uh")
+RECORDED  | Nest              | 300.mp3 (the farm's nest)
+
+To record: 9 clips (the six sounds, and Apple, Tent, Igloo).
