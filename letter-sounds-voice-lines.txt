@@ -1,58 +1,169 @@
 Letter Sounds (New Lessons): every line the lesson says, grouped by activity, one per line.
+
+SUMMARY: 66 lines NEEDED (26 sounds, 34 words, 6 other lines). Everything else is already RECORDED.
+
 Each line is its own clip. The text in the middle column is exactly what the lesson passes to WW.say, and it is the key for that
 clip in public/audio/manifest.json (capitals and full stops matter).
 RECORDED = she already has this clip (the file is named). NEEDED = not recorded yet.
 Lines are said in groups (for example a letter's name, sound and word). A group is her voice only when every line in it is recorded;
 until then the device voice reads the whole group.
 The "The sound of ..." lines are placeholders: do NOT record those words. Record only the pure sound described in the note.
+Second words swapped in because she has already recorded them: Seesaw (s), Tire (t), Mittens (m), cow (c), bee (b).
 
 ---------- The Letter Sounds menu (each card says its name as it opens) ----------
-NEEDED    | Meet the Letters  | record: "Meet the Letters"
-NEEDED    | Starts With       | record: "Starts With"
-NEEDED    | Find the Letter   | record: "Find the Letter"
+NEEDED    | Meet the Letters             | record: "Meet the Letters"
+NEEDED    | Starts With                  | record: "Starts With"
+NEEDED    | Find the Letter              | record: "Find the Letter"
 
----------- Meet the Letters ----------
-Opening a letter (and Hear it again) says its three lines in order: the name, the sound, the key word.
-Tapping the picture says only the word.
+---------- Meet the Letters (letters in the teaching order) ----------
+Opening a letter (and Hear it again) says its lines in order: the name, the sound, the key word (and for X one more line).
+Tapping a picture says only that word. The second word of each letter is shown and said only when its picture is tapped,
+and in Starts With.
 
-RECORDED  | S                 | 029.mp3 (her letter name)
-NEEDED    | The sound of S.   | record: "sss" (held, no "uh")
-RECORDED  | sun               | 130.mp3 (the Free writing sun stamp)
-RECORDED  | A                 | 011.mp3 (her letter name)
-NEEDED    | The sound of A.   | record: short a, as in apple
-NEEDED    | Apple.            | record: "Apple."
-RECORDED  | T                 | 030.mp3 (her letter name)
-NEEDED    | The sound of T.   | record: a short, crisp "t" (no "tuh")
-NEEDED    | Tent.             | record: "Tent."
-RECORDED  | P                 | 026.mp3 (her letter name)
-NEEDED    | The sound of P.   | record: a short, crisp "p" (no "puh")
-RECORDED  | pig               | 122.mp3 (the farm's pig)
-RECORDED  | I                 | 019.mp3 (her letter name)
-NEEDED    | The sound of I.   | record: short i, as in igloo
-NEEDED    | Igloo.            | record: "Igloo."
-RECORDED  | N                 | 024.mp3 (her letter name)
-NEEDED    | The sound of N.   | record: "nnn" (held, no "uh")
-RECORDED  | Nest              | 300.mp3 (the farm's nest)
+RECORDED  | S                            | 029.mp3 (her letter name)
+NEEDED    | The sound of S.              | record: "sss" (held, no "uh")
+RECORDED  | sun                          | 130.mp3
+RECORDED  | Seesaw                       | 311.mp3
+
+RECORDED  | A                            | 011.mp3 (her letter name)
+NEEDED    | The sound of A.              | record: short a, as in apple
+NEEDED    | Apple.                       | record: "Apple"
+NEEDED    | Ant.                         | record: "Ant"
+
+RECORDED  | T                            | 030.mp3 (her letter name)
+NEEDED    | The sound of T.              | record: a short, crisp "t" (no "tuh")
+NEEDED    | Tent.                        | record: "Tent"
+RECORDED  | Tire                         | 310.mp3
+
+RECORDED  | P                            | 026.mp3 (her letter name)
+NEEDED    | The sound of P.              | record: a short, crisp "p" (no "puh")
+RECORDED  | pig                          | 122.mp3
+NEEDED    | Pan.                         | record: "Pan"
+
+RECORDED  | I                            | 019.mp3 (her letter name)
+NEEDED    | The sound of I.              | record: short i, as in igloo
+NEEDED    | Igloo.                       | record: "Igloo"
+NEEDED    | Insect.                      | record: "Insect"
+
+RECORDED  | N                            | 024.mp3 (her letter name)
+NEEDED    | The sound of N.              | record: "nnn" (held, no "uh")
+RECORDED  | Nest                         | 300.mp3
+NEEDED    | Net.                         | record: "Net"
+
+RECORDED  | M                            | 023.mp3 (her letter name)
+NEEDED    | The sound of M.              | record: "mmm" (held, no "uh")
+NEEDED    | Moon.                        | record: "Moon"
+RECORDED  | Mittens                      | 326.mp3
+
+RECORDED  | D                            | 014.mp3 (her letter name)
+NEEDED    | The sound of D.              | record: a short, crisp "d" (no "duh")
+RECORDED  | dog                          | 125.mp3
+RECORDED  | duck                         | 134.mp3
+
+RECORDED  | G                            | 017.mp3 (her letter name)
+NEEDED    | The sound of G.              | record: a short, hard "g" as in goat (no "guh")
+RECORDED  | goat                         | 133.mp3
+NEEDED    | Gift.                        | record: "Gift"
+
+RECORDED  | O                            | 025.mp3 (her letter name)
+NEEDED    | The sound of O.              | record: short o, as in octopus
+NEEDED    | Octopus.                     | record: "Octopus"
+NEEDED    | Otter.                       | record: "Otter"
+
+RECORDED  | C                            | 013.mp3 (her letter name)
+NEEDED    | The sound of C.              | record: a short, crisp "k" as in cat (no "kuh")
+RECORDED  | cat                          | 126.mp3
+RECORDED  | cow                          | 121.mp3
+
+RECORDED  | K                            | 021.mp3 (her letter name)
+NEEDED    | The sound of K.              | record: a short, crisp "k" as in kite (no "kuh")
+NEEDED    | Kite.                        | record: "Kite"
+NEEDED    | Key.                         | record: "Key"
+
+RECORDED  | E                            | 015.mp3 (her letter name)
+NEEDED    | The sound of E.              | record: short e, as in egg
+RECORDED  | egg                          | 128.mp3
+NEEDED    | Elephant.                    | record: "Elephant"
+
+RECORDED  | U                            | 031.mp3 (her letter name)
+NEEDED    | The sound of U.              | record: short u, as in umbrella
+NEEDED    | Umbrella.                    | record: "Umbrella"
+NEEDED    | Up.                          | record: "Up"
+
+RECORDED  | R                            | 028.mp3 (her letter name)
+NEEDED    | The sound of R.              | record: "rrr" (held, no "uh")
+NEEDED    | Rug.                         | record: "Rug"
+NEEDED    | Ring.                        | record: "Ring"
+
+RECORDED  | H                            | 018.mp3 (her letter name)
+NEEDED    | The sound of H.              | record: a soft breathy "h" (no "huh")
+RECORDED  | Hat                          | 234.mp3
+RECORDED  | hen                          | 123.mp3
+
+RECORDED  | B                            | 012.mp3 (her letter name)
+NEEDED    | The sound of B.              | record: a short, crisp "b" (no "buh")
+NEEDED    | Ball.                        | record: "Ball"
+RECORDED  | bee                          | 129.mp3
+
+RECORDED  | F                            | 016.mp3 (her letter name)
+NEEDED    | The sound of F.              | record: "fff" (held, no "uh")
+RECORDED  | fish                         | 137.mp3
+NEEDED    | Fan.                         | record: "Fan"
+
+RECORDED  | L                            | 022.mp3 (her letter name)
+NEEDED    | The sound of L.              | record: "lll" (held, no "uh")
+NEEDED    | Leaf.                        | record: "Leaf"
+NEEDED    | Lamp.                        | record: "Lamp"
+
+RECORDED  | J                            | 020.mp3 (her letter name)
+NEEDED    | The sound of J.              | record: a short "j" (no "juh")
+NEEDED    | Jam.                         | record: "Jam"
+NEEDED    | Jet.                         | record: "Jet"
+
+RECORDED  | V                            | 032.mp3 (her letter name)
+NEEDED    | The sound of V.              | record: "vvv" (held, no "uh")
+NEEDED    | Van.                         | record: "Van"
+NEEDED    | Vase.                        | record: "Vase"
+
+RECORDED  | W                            | 033.mp3 (her letter name)
+NEEDED    | The sound of W.              | record: a short "w" (no "wuh")
+NEEDED    | Web.                         | record: "Web"
+NEEDED    | Worm.                        | record: "Worm"
+
+RECORDED  | X                            | 034.mp3 (her letter name)
+NEEDED    | The sound of X.              | record: "ks", as at the end of fox
+RECORDED  | fox                          | 127.mp3
+NEEDED    | Box.                         | record: "Box"
+NEEDED    | X is at the end of fox.      | record: "X is at the end of fox"
+
+RECORDED  | Y                            | 035.mp3 (her letter name)
+NEEDED    | The sound of Y.              | record: a short "y" (no "yuh")
+RECORDED  | Yarn                         | 305.mp3
+NEEDED    | Yo-yo.                       | record: "Yo-yo"
+
+RECORDED  | Z                            | 036.mp3 (her letter name)
+NEEDED    | The sound of Z.              | record: "zzz" (held, no "uh")
+NEEDED    | Zebra.                       | record: "Zebra"
+NEEDED    | Zipper.                      | record: "Zipper"
+
+RECORDED  | Q                            | 027.mp3 (her letter name)
+NEEDED    | The sound of Q.              | record: "kw", as in queen (no "kwuh")
+NEEDED    | Queen.                       | record: "Queen"
+NEEDED    | Quilt.                       | record: "Quilt"
 
 ---------- Starts With ----------
-Each round asks: "Which one starts with" + the letter's sound line (the six "The sound of ..." lines above). Hear it again asks again.
-A right tap: a praise line (the three take turns) + that picture's word (the word lines above).
-A wrong tap: the try-again line + that picture's word. The end: the finish line.
-
-NEEDED    | Which one starts with          | record: "Which one starts with" (the sound follows straight after)
-RECORDED  | Great job!                     | 182.mp3
-RECORDED  | You got it!                    | 204.mp3
-RECORDED  | Good job!                      | 335.mp3
-RECORDED  | Nice try! Let's try again.     | 097.mp3
-RECORDED  | Hooray! You did it!            | 085.mp3
+Each round asks: "Which one starts with" + a letter's sound line (above). Hear it again asks again.
+A right tap: a praise line (the three take turns) + that picture's word (above). A wrong tap: the try-again line + that picture's word.
+The end: the finish line. X is never asked here (its sound comes at the end of words).
+NEEDED    | Which one starts with        | record: "Which one starts with" (the sound follows straight after)
+RECORDED  | Great job!                   | 182.mp3
+RECORDED  | You got it!                  | 204.mp3
+RECORDED  | Good job!                    | 335.mp3
+RECORDED  | Nice try! Let's try again.   | 097.mp3
+RECORDED  | Hooray! You did it!          | 085.mp3
 
 ---------- Find the Letter ----------
-Each round asks: "Find the letter that says" + the letter's sound line. Hear it again asks again.
-A right tap: a praise line + that letter's name (S, A, T, P, I, N above).
-A wrong tap: the try-again line + that letter's name. The end: the finish line.
+Each round asks: "Find the letter that says" + a letter's sound line. Hear it again asks again.
+A right tap: a praise line + that letter's name. A wrong tap: the try-again line + that letter's name.
 The praise, try-again and finish lines are the same ones as in Starts With.
-
-NEEDED    | Find the letter that says      | record: "Find the letter that says" (the sound follows straight after)
-
----------- To record ----------
-14 clips: the three menu names, the six sounds, Apple, Tent, Igloo, "Which one starts with" and "Find the letter that says".
+NEEDED    | Find the letter that says    | record: "Find the letter that says" (the sound follows straight after)

@@ -1,23 +1,43 @@
-// New Lessons: Letter Sounds: the card on the hub and the lesson's own menu; Meet the Letters (the six letter cards, the letter view and
-// what it says); the two games, Starts With and Find the Letter (6 rounds, right and wrong taps, the finish); Back; the stars (the shared
-// rule: one per finished activity, 3 a day) and Reset progress; and nothing sent anywhere.
+// New Lessons: Letter Sounds, all 26 letters: the card on the hub and the lesson's own menu; Meet the Letters (the 26 letter cards in
+// the teaching order, the letter view with its two pictures and what it says, X's extra line); the two games, Starts With (never X)
+// and Find the Letter (6 rounds, right and wrong taps, distractors never with the target's sound, the finish); Back; the stars (the
+// shared rule: one per finished activity, 3 a day; Meet the Letters after 6 different letters) and Reset progress; nothing sent anywhere.
 const { test, expect } = require('@playwright/test');
 const { openWith, tapStart, grownUps, WATSON } = require('./helpers');
 
 const STAR_KEY = 'ww_p_p1_stars_letter-sounds';
-const LETTERS = [['s', 'Sun'], ['a', 'Apple'], ['t', 'Tent'], ['p', 'Pig'], ['i', 'Igloo'], ['n', 'Nest']];
-const WORD_OF = Object.fromEntries(LETTERS);
-// the word line, exactly as its clip's key: her existing clips "sun", "pig" and "Nest"; the others until recorded
-const WORD_SAID = { Sun: 'sun', Apple: 'Apple.', Tent: 'Tent.', Pig: 'pig', Igloo: 'Igloo.', Nest: 'Nest' };
+const ORDER = 's a t p i n m d g o c k e u r h b f l j v w x y z q';
+const LETTERS = ORDER.split(' ');
+// each letter's two words, the key word first: [picture, word on screen, line said (her clip's exact text, or "Word." until recorded), first sound]
+const WORDS = {
+  s: [['sun', 'Sun', 'sun'], ['seesaw', 'Seesaw', 'Seesaw']], a: [['apple', 'Apple', 'Apple.'], ['ant', 'Ant', 'Ant.']],
+  t: [['tent', 'Tent', 'Tent.'], ['tire', 'Tire', 'Tire']], p: [['pig', 'Pig', 'pig'], ['pan', 'Pan', 'Pan.']],
+  i: [['igloo', 'Igloo', 'Igloo.'], ['insect', 'Insect', 'Insect.']], n: [['nest', 'Nest', 'Nest'], ['net', 'Net', 'Net.']],
+  m: [['moon', 'Moon', 'Moon.'], ['mittens', 'Mittens', 'Mittens']], d: [['dog', 'Dog', 'dog'], ['duck', 'Duck', 'duck']],
+  g: [['goat', 'Goat', 'goat'], ['gift', 'Gift', 'Gift.']], o: [['octopus', 'Octopus', 'Octopus.'], ['otter', 'Otter', 'Otter.']],
+  c: [['cat', 'Cat', 'cat'], ['cow', 'Cow', 'cow']], k: [['kite', 'Kite', 'Kite.'], ['key', 'Key', 'Key.']],
+  e: [['egg', 'Egg', 'egg'], ['elephant', 'Elephant', 'Elephant.']], u: [['umbrella', 'Umbrella', 'Umbrella.'], ['up', 'Up', 'Up.']],
+  r: [['rug', 'Rug', 'Rug.'], ['ring', 'Ring', 'Ring.']], h: [['hat', 'Hat', 'Hat'], ['hen', 'Hen', 'hen']],
+  b: [['ball', 'Ball', 'Ball.'], ['bee', 'Bee', 'bee']], f: [['fish', 'Fish', 'fish'], ['fan', 'Fan', 'Fan.']],
+  l: [['leaf', 'Leaf', 'Leaf.'], ['lamp', 'Lamp', 'Lamp.']], j: [['jam', 'Jam', 'Jam.'], ['jet', 'Jet', 'Jet.']],
+  v: [['van', 'Van', 'Van.'], ['vase', 'Vase', 'Vase.']], w: [['web', 'Web', 'Web.'], ['worm', 'Worm', 'Worm.']],
+  x: [['fox', 'Fox', 'fox', 'f'], ['box', 'Box', 'Box.', 'b']], y: [['yarn', 'Yarn', 'Yarn'], ['yoyo', 'Yo-yo', 'Yo-yo.']],
+  z: [['zebra', 'Zebra', 'Zebra.'], ['zipper', 'Zipper', 'Zipper.']], q: [['queen', 'Queen', 'Queen.'], ['quilt', 'Quilt', 'Quilt.']],
+};
+const SAID_OF = {};
+for (const l of LETTERS) for (const w of WORDS[l]) SAID_OF[w[0]] = w[2];
+const X_LINE = 'X is at the end of fox.';
+// c, k and q (as in queen) all start with the "k" sound
+const SOUND_OF = (l) => ({ c: 'k', k: 'k', q: 'k' }[l] || l);
 const SOUND = (l) => 'The sound of ' + l.toUpperCase() + '.';
-const LINES = (l, w) => [l.toUpperCase(), SOUND(l), WORD_SAID[w]];
+const LINES = (l) => [l.toUpperCase(), SOUND(l), WORDS[l][0][2]].concat(l === 'x' ? [X_LINE] : []);
 const NAMES = { meet: 'Meet the Letters', starts: 'Starts With', find: 'Find the Letter' };
 const ASK = { starts: 'Which one starts with', find: 'Find the letter that says' };
 const PRAISE = ['Great job!', 'You got it!', 'Good job!'];
 const TRY = "Nice try! Let's try again.";
 const DONE = 'Hooray! You did it!';
-// what a tap on a choice says after the praise or the try-again line: the word (Starts With) or the letter's name (Find the Letter)
-const TAPPED = (kind, l) => (kind === 'starts' ? WORD_SAID[WORD_OF[l]] : l.toUpperCase());
+// what a tap on a choice says after the praise or the try-again line: that picture's word (Starts With) or the letter's name (Find the Letter)
+async function tapped(kind, choice) { return kind === 'starts' ? SAID_OF[await choice.getAttribute('data-word')] : (await choice.getAttribute('data-letter')).toUpperCase(); }
 
 // record every call the lessons make to window.WW.say and window.WW.pop (the bridge is frozen, so wrap it as it is made)
 async function spy(page) {
@@ -66,11 +86,11 @@ async function openLetter(page, l) {
   await expect(view(page)).toHaveAttribute('data-letter', l);
 }
 async function back(page) { await page.locator('#topBack').click(); }
-// open all six letters, going back to the grid after each
-async function meetAll(page) { for (const [l] of LETTERS) { await openLetter(page, l); await back(page); await expect(page.locator('#lsGrid')).toBeVisible(); } }
+// open these letters, going back to the grid after each
+async function meetSome(page, ls) { for (const l of ls) { await openLetter(page, l); await back(page); await expect(page.locator('#lsGrid')).toBeVisible(); } }
 
-// play a game to the end from the Letter Sounds menu. wrong: also tap one wrong choice first in each round. Returns the targets in order
-// and the praise lines heard.
+// play a game to the end from the Letter Sounds menu, checking every round. wrong: also tap one wrong choice first in each round.
+// Returns the targets in order and the praise lines heard.
 async function playGame(page, kind, wrong) {
   await page.locator('#lsMenu [data-activity="' + kind + '"]').click();
   await expect(game(page)).toBeVisible();
@@ -83,22 +103,32 @@ async function playGame(page, kind, wrong) {
     targets.push(t);
     const ch = page.locator('#lsChoices .lschoice');
     await expect(ch).toHaveCount(3);
-    const ls = await ch.evaluateAll((bs) => bs.map((b) => b.getAttribute('data-letter')));
-    expect(new Set(ls).size).toBe(3);
-    expect(ls).toContain(t);
-    // the question: the activity's name first (round 1 only), then "Which one starts with" + the sound
+    const info = await ch.evaluateAll((bs) => bs.map((b) => ({ letter: b.dataset.letter, starts: b.dataset.starts, word: b.dataset.word || null, right: b.dataset.right === '1' })));
+    const right = info.filter((c) => c.right), others = info.filter((c) => !c.right);
+    expect(right.length).toBe(1);
+    expect(right[0].letter).toBe(t);
+    // the other two: from two different letters, never starting with (or saying) the target's sound
+    expect(new Set(info.map((c) => c.letter)).size).toBe(3);
+    for (const o of others) expect(SOUND_OF(o.starts)).not.toBe(SOUND_OF(t));
+    if (kind === 'starts') {
+      expect(WORDS[t].map((w) => w[0])).toContain(right[0].word);
+      for (const o of others) expect(WORDS[o.letter].find((w) => w[0] === o.word)).toBeTruthy();
+    }
+    // the question: the activity's name first (round 1 only), then the question and the sound
     await expect.poll(() => lastSaid(page)).toEqual([ASK[kind], SOUND(t)]);
     if (n === 1) expect((await said(page)).slice(-2)[0]).toEqual([NAMES[kind]]);
     if (wrong) {
-      const w = ls.find((x) => x !== t);
-      await page.locator('#lsChoices [data-letter="' + w + '"]').click();
-      await expect.poll(() => lastSaid(page)).toEqual([TRY, TAPPED(kind, w)]);
+      const w = ch.and(page.locator(':not([data-right])')).first();
+      const line = await tapped(kind, w);
+      await w.click();
+      await expect.poll(() => lastSaid(page)).toEqual([TRY, line]);
       await expect(game(page)).toHaveAttribute('data-round', String(n));
       await expect(game(page)).toHaveAttribute('data-wrong', '1');
     }
+    const r = page.locator('#lsChoices [data-right="1"]'), rline = await tapped(kind, r);
     const p = await pops(page);
-    await page.locator('#lsChoices [data-letter="' + t + '"]').click();
-    await expect.poll(async () => (await lastSaid(page))[1]).toBe(TAPPED(kind, t));
+    await r.click();
+    await expect.poll(async () => (await lastSaid(page))[1]).toBe(rline);
     const s = await lastSaid(page);
     expect(PRAISE).toContain(s[0]);
     praise.push(s[0]);
@@ -125,87 +155,118 @@ test('Letter Sounds: its card is on the New Lessons page and opens its menu of t
     .toEqual([['meet', 'Meet the Letters'], ['starts', 'Starts With'], ['find', 'Find the Letter']]);
   for (let i = 0; i < 3; i++) {
     await expect(cards.nth(i).locator('svg')).toBeVisible();
-    const b = await cards.nth(i).boundingBox();
-    expect(b.height).toBeGreaterThanOrEqual(120);
+    expect((await cards.nth(i).boundingBox()).height).toBeGreaterThanOrEqual(120);
   }
   await expect(page.locator('#lsGrid')).toBeHidden();
   await expect(game(page)).toBeHidden();
-  // each card says its name as it opens
   await toLetters(page);
   expect(await lastSaid(page)).toEqual([NAMES.meet]);
 });
 
 // ---------- Meet the Letters ----------
-for (const vp of [{ width: 1100, height: 800 }, { width: 1024, height: 768 }, { width: 768, height: 1024 }]) {
-  test('six big letter cards in order (s a t p i n), each with its picture, at ' + vp.width + 'x' + vp.height, async ({ page }) => {
+test('the teaching order is one line at the top of letter-sounds.js', async ({ request }) => {
+  const src = await (await request.get('/lessons/letter-sounds.js')).text();
+  const m = src.match(/^\s*var ORDER = '([a-z ]+)'\.split\(' '\);/m);
+  expect(m && m[1]).toBe(ORDER);
+  expect(new Set(LETTERS).size).toBe(26);
+});
+
+for (const vp of [{ width: 1024, height: 768 }, { width: 768, height: 1024 }, { width: 390, height: 844 }]) {
+  test('26 big letter cards in the teaching order, each with its key-word picture; the grid scrolls, at ' + vp.width + 'x' + vp.height, async ({ page }) => {
     await page.setViewportSize(vp);
     await setup(page);
     await toMenu(page);
     await toLetters(page);
     const cards = page.locator('#lsGrid .lscard');
-    await expect(cards).toHaveCount(6);
-    expect(await cards.evaluateAll((cs) => cs.map((c) => c.getAttribute('data-letter')))).toEqual(LETTERS.map((x) => x[0]));
-    for (const [l, w] of LETTERS) {
+    await expect(cards).toHaveCount(26);
+    expect((await cards.evaluateAll((cs) => cs.map((c) => c.getAttribute('data-letter')))).join(' ')).toBe(ORDER);
+    for (const l of LETTERS) {
       const c = card(page, l);
       await expect(c.locator('.lsltr')).toHaveText(l.toUpperCase() + l);
-      await expect(c.locator('svg')).toBeVisible();
-      await expect(c.locator('svg')).toHaveAttribute('aria-label', new RegExp(w, 'i'));
-      const b = await c.boundingBox();
+      await expect(c.locator('svg')).toHaveAttribute('aria-label', WORDS[l][0][1]);
+    }
+    for (const l of [LETTERS[0], LETTERS[25]]) {
+      await card(page, l).scrollIntoViewIfNeeded();
+      const b = await card(page, l).boundingBox();
       expect(b.width).toBeGreaterThanOrEqual(120);
       expect(b.height).toBeGreaterThanOrEqual(120);
     }
+    const g = await page.locator('#lsGrid').evaluate((e) => ({ sh: e.scrollHeight, ch: e.clientHeight, sw: e.scrollWidth, cw: e.clientWidth }));
+    expect(g.sh).toBeGreaterThan(g.ch);
+    expect(g.sw).toBeLessThanOrEqual(g.cw);
+    // back from a letter keeps the grid where it was
+    await card(page, 'q').click();
+    await back(page);
+    await expect(card(page, 'q')).toBeInViewport();
   });
 }
 
-test('a card opens the letter big and says its name, its sound and its word; Hear it again says them again; the picture says the word', async ({ page }) => {
+test('every letter opens big with its two pictures and says its name, sound and key word; each picture says its own word; X also says where its sound is', async ({ page }) => {
   await setup(page);
   await toMenu(page);
   await toLetters(page);
-  for (const [l, w] of LETTERS) {
+  for (const l of LETTERS) {
+    await card(page, l).scrollIntoViewIfNeeded();
     await openLetter(page, l);
     await expect(page.locator('#lsBig')).toHaveText(l.toUpperCase() + l);
-    await expect(page.locator('#lsWord')).toHaveText(w);
-    await expect(page.locator('#lsPic svg')).toBeVisible();
-    expect(await lastSaid(page)).toEqual(LINES(l, w));
-    const n = (await said(page)).length;
+    expect(await lastSaid(page)).toEqual(LINES(l));
+    for (const n of [1, 2]) {
+      const w = WORDS[l][n - 1];
+      await expect(page.locator('#lsPic' + n)).toHaveAttribute('data-word', w[0]);
+      await expect(page.locator('#lsPic' + n + ' svg')).toHaveAttribute('aria-label', w[1]);
+      await expect(page.locator('#lsPics .lsfig').nth(n - 1).locator('.lsword')).toHaveText(w[1]);
+      const k = (await said(page)).length;
+      await page.locator('#lsPic' + n).click();
+      await expect.poll(async () => (await said(page)).length).toBe(k + 1);
+      expect(await lastSaid(page)).toEqual([w[2]]);
+    }
+    const k = (await said(page)).length;
     await page.locator('#lsAgain').click();
-    await expect.poll(async () => (await said(page)).length).toBe(n + 1);
-    expect(await lastSaid(page)).toEqual(LINES(l, w));
-    await page.locator('#lsPic').click();
-    await expect.poll(async () => (await said(page)).length).toBe(n + 2);
-    expect(await lastSaid(page)).toEqual([WORD_SAID[w]]);
-    const hear = await page.locator('#lsAgain').boundingBox();
-    expect(hear.height).toBeGreaterThanOrEqual(64);
+    await expect.poll(async () => (await said(page)).length).toBe(k + 1);
+    expect(await lastSaid(page)).toEqual(LINES(l));
     await back(page);
     await expect(page.locator('#lsGrid')).toBeVisible();
   }
-  await expect(page.locator('#lsGrid .lscard.seen')).toHaveCount(6);
+  expect(LINES('x')).toEqual(['X', SOUND('x'), 'fox', X_LINE]);
+  await expect(page.locator('#lsGrid .lscard.seen')).toHaveCount(26);
 });
 
-test('the name lines and the recorded words are her clips in the audio manifest; the new lines are not recorded yet', async ({ request }) => {
+test('the lines with her clips are in the audio manifest, and the lines still needed are not', async ({ request }) => {
   const m = await (await request.get('/audio/manifest.json')).json();
-  for (const [l, w] of LETTERS) {
-    expect(m[l.toUpperCase()]).toMatch(/^\/audio\/\d+\.mp3$/);
+  const clip = /^\/audio\/\d+\.mp3$/;
+  for (const l of LETTERS) {
+    expect(m[l.toUpperCase()]).toMatch(clip);
     expect(m[SOUND(l)]).toBeUndefined();
-    if (['Sun', 'Pig', 'Nest'].includes(w)) expect(m[WORD_SAID[w]]).toMatch(/^\/audio\/\d+\.mp3$/);
-    else expect(m[WORD_SAID[w]]).toBeUndefined();
+    for (const w of WORDS[l]) {
+      // a word said without a full stop is one she has recorded; "Word." is waiting for her recording
+      if (/\.$/.test(w[2])) expect(m[w[2]]).toBeUndefined(); else expect(m[w[2]]).toMatch(clip);
+    }
   }
-  for (const line of PRAISE.concat([TRY, DONE])) expect(m[line]).toMatch(/^\/audio\/\d+\.mp3$/);
-  for (const line of Object.values(NAMES).concat(Object.values(ASK))) expect(m[line]).toBeUndefined();
+  for (const line of PRAISE.concat([TRY, DONE])) expect(m[line]).toMatch(clip);
+  for (const line of Object.values(NAMES).concat(Object.values(ASK), [X_LINE])) expect(m[line]).toBeUndefined();
 });
 
 // ---------- the games ----------
-test('Starts With: 6 rounds, one per letter; three pictures; a wrong tap says "Nice try" and that word and stays; a right tap pops, praises, says the word and moves on; then the finish', async ({ page }) => {
+test('Starts With: 6 rounds, 6 different letters, never X; the right picture is one of its two words; the others never start with its sound; wrong and right taps; the finish', async ({ page }) => {
   await setup(page);
   await toMenu(page);
-  const { targets, praise } = await playGame(page, 'starts', true);
-  expect([...targets].sort()).toEqual(LETTERS.map((x) => x[0]).sort());
-  // the praise lines take turns
-  for (let i = 3; i < praise.length; i++) expect(praise[i]).toBe(praise[i - 3]);
-  expect(new Set(praise.slice(0, 3)).size).toBe(3);
+  const seen = new Set();
+  for (let play = 0; play < 3; play++) {
+    const { targets, praise } = await playGame(page, 'starts', play === 0);
+    expect(new Set(targets).size).toBe(6);
+    expect(targets).not.toContain('x');
+    targets.forEach((t) => seen.add(t));
+    if (play === 0) {
+      for (let i = 3; i < praise.length; i++) expect(praise[i]).toBe(praise[i - 3]);
+      expect(new Set(praise.slice(0, 3)).size).toBe(3);
+    }
+    await page.locator('#lsToMenu').click();
+  }
+  // the letters come from the whole set, not only the first six
+  expect([...seen].some((l) => !'satpin'.includes(l))).toBe(true);
 });
 
-test('Starts With: the choices are pictures, and Hear it again asks again', async ({ page }) => {
+test('Starts With: the choices are big pictures, and Hear it again asks again', async ({ page }) => {
   await setup(page);
   await toMenu(page);
   await page.locator('#lsMenu [data-activity="starts"]').click();
@@ -226,7 +287,7 @@ test('Starts With: the choices are pictures, and Hear it again asks again', asyn
   expect((await page.locator('#lsHear').boundingBox()).height).toBeGreaterThanOrEqual(64);
 });
 
-test('Find the Letter: 6 rounds; three tiles, lowercase with the uppercase small underneath; a wrong tap says "Nice try" and that letter; then the finish', async ({ page }) => {
+test('Find the Letter: 6 rounds of 6 different letters (X may come up); tiles lowercase with the uppercase small underneath; never two letters with the same sound; the finish', async ({ page }) => {
   await setup(page);
   await toMenu(page);
   await page.locator('#lsMenu [data-activity="find"]').click();
@@ -242,8 +303,11 @@ test('Find the Letter: 6 rounds; three tiles, lowercase with the uppercase small
   }
   await back(page);
   await expect(page.locator('#lsMenu')).toBeVisible();
-  const { targets } = await playGame(page, 'find', true);
-  expect([...targets].sort()).toEqual(LETTERS.map((x) => x[0]).sort());
+  for (let play = 0; play < 2; play++) {
+    const { targets } = await playGame(page, 'find', play === 0);
+    expect(new Set(targets).size).toBe(6);
+    await page.locator('#lsToMenu').click();
+  }
 });
 
 test('the finish: Play again starts the same game over; Back to Letter Sounds goes to the menu', async ({ page }) => {
@@ -291,13 +355,11 @@ test('Back in the middle of a game, and from the finish, goes to the Letter Soun
   for (const kind of ['starts', 'find']) {
     await page.locator('#lsMenu [data-activity="' + kind + '"]').click();
     await expect(game(page)).toHaveAttribute('data-round', '1');
-    const t = await game(page).getAttribute('data-target');
-    await page.locator('#lsChoices [data-letter="' + t + '"]').click();
+    await page.locator('#lsChoices [data-right="1"]').click();
     await expect(game(page)).toHaveAttribute('data-round', '2', { timeout: 10000 });
     await back(page);
     await expect(page.locator('#lsMenu')).toBeVisible();
     await expect(game(page)).toBeHidden();
-    // nothing from the game goes on after Back
     const n = (await said(page)).length;
     await page.waitForTimeout(1500);
     expect((await said(page)).length).toBe(n);
@@ -313,30 +375,28 @@ test('Back in the middle of a game, and from the finish, goes to the Letter Soun
 });
 
 // ---------- stars ----------
-test('stars: one each time an activity is finished (all six letters in one visit, or a game to the end), 3 a day; Reset progress clears them', async ({ page }) => {
+test('stars: one for 6 different letters in one visit to Meet the Letters, one per finished game, 3 a day; Reset progress clears them', async ({ page }) => {
   await setup(page);
   await toMenu(page);
-  // Meet the Letters: five of six, and one opened twice: no star; the sixth: a star, and the pop only the first time each opens
+  // five different letters, and one opened twice: no star; a sixth different letter: a star; the pop only the first time each opens
   await toLetters(page);
   const p0 = await pops(page);
-  for (const [l] of LETTERS.slice(0, 5)) { await openLetter(page, l); await back(page); }
-  await openLetter(page, 's');
+  await meetSome(page, ['s', 'a', 't', 'p', 'i', 's']);
   expect(await pops(page)).toBe(p0 + 5);
   expect(await stars(page)).toBe(null);
-  await expect(page.locator('#lsStar')).toBeHidden();
-  await back(page);
-  await openLetter(page, 'n');
+  await card(page, 'z').scrollIntoViewIfNeeded();
+  await openLetter(page, 'z');
   await expect(page.locator('#lsStar')).toBeVisible();
   expect(await pops(page)).toBe(p0 + 6);
   expect((await stars(page)).total).toBe(1);
-  // opening them again in the same visit: no more
+  // more letters in the same visit, even all 26: no more
   await back(page);
-  await meetAll(page);
+  await meetSome(page, LETTERS.slice(6));
   expect((await stars(page)).total).toBe(1);
-  // a new visit to Meet the Letters: all six again, another star
+  // a new visit to Meet the Letters: six more, another star
   await back(page);
   await toLetters(page);
-  await meetAll(page);
+  await meetSome(page, ['m', 'd', 'g', 'o', 'c', 'k']);
   expect((await stars(page)).total).toBe(2);
   await back(page);
   // Starts With to the end: the third star today
@@ -381,7 +441,7 @@ test('nothing leaves the device, and nothing is stored but the stars', async ({ 
   const before = await keys();
   await toMenu(page);
   await toLetters(page);
-  for (const [l] of LETTERS) { await openLetter(page, l); await page.locator('#lsAgain').click(); await page.locator('#lsPic').click(); await back(page); }
+  for (const l of LETTERS.slice(0, 8)) { await openLetter(page, l); await page.locator('#lsAgain').click(); await page.locator('#lsPic1').click(); await page.locator('#lsPic2').click(); await back(page); }
   await back(page);
   await playGame(page, 'starts', true);
   await page.locator('#lsToMenu').click();
