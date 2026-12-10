@@ -1,14 +1,14 @@
-Watson's Writing: voice audit (2026-12-09, app version ww-v56: every line in the app, the three New Lessons included)
+Watson's Writing: voice audit (2026-12-09, app version ww-v57: every line in the app, the three New Lessons included)
 Every line the app can speak, from public/index.html and public/lessons/*.js, checked against public/audio/manifest.json.
 
 COUNTS (distinct lines)
-  recorded:     458
-  device voice: 9   (all nine are new Draw a Person lines; they are listed in voice-needed.txt)
+  recorded:     467
+  device voice: 0
   silent:       0
   missing file: 0
   total:        467
 
-MANIFEST: 383 entries, 0 pointing to a missing file, and every MP3 in public/audio is listed.
+MANIFEST: 392 entries, 0 pointing to a missing file, and every MP3 in public/audio is listed.
 Recorded clips the code never plays: 87 (listed at the end).
 
 HOW THE APP DECIDES (so the statuses make sense)
@@ -559,29 +559,29 @@ RECORDED     | A plastic straw | the item is shown (Learn, Sort Together, You So
 RECORDED     | Let's draw a stick person! | Follow along starts
 RECORDED     | First, the head. Draw a circle. | step 1
 RECORDED     | Tap two dots for the eyes. | step 2
-DEVICE VOICE | Now the nose. Tap one dot. | step 3; Build your own "Add it!" for the nose
+RECORDED     | Now the nose. Tap one dot. | step 3; Build your own "Add it!" for the nose
 RECORDED     | Draw a smile. | step 4
-DEVICE VOICE | Now the ears. Draw a little curve on each side. | step 5; "Add it!" for the ears
-DEVICE VOICE | Next, the body. Draw a big oval. | step 6; "Add it!" for the body
+RECORDED     | Now the ears. Draw a little curve on each side. | step 5; "Add it!" for the ears
+RECORDED     | Next, the body. Draw a big oval. | step 6; "Add it!" for the body
 RECORDED     | Now the arms. Draw a line for each arm. | step 7
 RECORDED     | Now the hands. Draw a little circle for each hand. | step 8
-DEVICE VOICE | Now the fingers. Draw five little lines on each hand. | step 9; "Add it!" for the fingers
+RECORDED     | Now the fingers. Draw five little lines on each hand. | step 9; "Add it!" for the fingers
 RECORDED     | Last, the legs. Draw a line for each leg. | step 10
 RECORDED     | Now the feet. Draw a little oval for each foot. | step 11 (each step line is also used by "Add it!" for that part)
 RECORDED     | Start at the dot. | idle 8 s in a step (3 times per step)
 RECORDED     | Nice try! Let's try again. | a line that does not pass
 RECORDED     | You drew a stick person! | the end of the stick person
 RECORDED     | Hooray! You did it! | the end of the stick person
-DEVICE VOICE | Now draw your own stick person! | Build your own starts (its card, Skip or Draw another!)
-DEVICE VOICE | Almost done! Let's add one more thing. | after "I'm done!", before the first missing part only
+RECORDED     | Now draw your own stick person! | Build your own starts (its card, Skip or Draw another!)
+RECORDED     | Almost done! Let's add one more thing. | after "I'm done!", before the first missing part only
 RECORDED     | Time to decorate! | Decorate starts (with the shirt line)
 RECORDED     | Pick a color for the shirt. | Decorate: Shirt tab
 RECORDED     | Pick a skin color. | Decorate: Skin tab
 RECORDED     | Pick some hair. | Decorate: Hair tab
 RECORDED     | Pick a hat. | Decorate: Hat tab
-DEVICE VOICE | Pick some glasses. | Decorate: Glasses tab
-DEVICE VOICE | Pick a dress. | Decorate: Dress tab
-DEVICE VOICE | Draw anything you like! | Decorate: Draw tab
+RECORDED     | Pick some glasses. | Decorate: Glasses tab
+RECORDED     | Pick a dress. | Decorate: Dress tab
+RECORDED     | Draw anything you like! | Decorate: Draw tab
 RECORDED     | All done! | Finish
 RECORDED     | What a great drawing! | Finish
 RECORDED     | You earned a star! | Finish, when a star is earned (3 a day)

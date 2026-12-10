@@ -1188,8 +1188,8 @@ button:focus-visible, input:focus-visible { outline: 4px solid #1c6fd1; outline-
           <div class="grow2"><button id="gRepBtn" class="btn gadd" type="button">Progress report</button><button id="gShareBtn" class="btn gadd" type="button">Share progress file</button><button id="gClassBtn" class="btn gadd" type="button">Class view (for teachers)</button><button id="gAdd" class="btn gadd" type="button">+ Add a child</button></div>
           <p id="gFull" class="gnote" hidden>8 children is the most on one device.</p>
           <div class="grow2 gfoot"><button id="gReset" class="btn greset" type="button">Reset progress for <span id="gResetN"></span></button><a id="gSuggest" class="btn gadd gsug" href="https://forms.gle/wcdwUucaTzTa3EdS9" target="_blank" rel="noopener noreferrer">Send a suggestion or report a problem</a><button id="gPrivBtn" class="btn gadd" type="button">Privacy</button></div>
-          <div id="gStore" class="gstore"><b>Storage check</b><span>Saving works on this device: <b id="gStSave"></b></span><span>Browser has agreed to keep the data: <b id="gStKeep"></b></span><span>Running from: <b id="gStMode"></b></span><span>Saving since: <b id="gStSince"></b></span><p id="gStWarn" class="gstwarn" hidden>This device is not saving progress. This usually means a Private tab or a school setting that clears website data. Ask your IT team, or add the app to the Home Screen.</p></div>
-          <p id="gVer" class="gver">App version ww-v56</p>
+          <div id="gStore" class="gstore"><b>Storage check</b><span>Saving works on this device: <b id="gStSave"></b></span><span>Browser has agreed to keep the data: <b id="gStKeep"></b></span><span>Running from: <b id="gStMode"></b></span><span>Saving since: <b id="gStSince"></b></span><span>Voice clips saved: <b id="gStClips"></b></span><p id="gStWarn" class="gstwarn" hidden>This device is not saving progress. This usually means a Private tab or a school setting that clears website data. Ask your IT team, or add the app to the Home Screen.</p></div>
+          <p id="gVer" class="gver">App version ww-v57</p>
         </div>
         <div id="gPriv" class="nscreen gscreen" hidden>
           <div class="gp gpriv">
@@ -1864,14 +1864,26 @@ button:focus-visible, input:focus-visible { outline: 4px solid #1c6fd1; outline-
   /* ---------- game 8: Letter Writing (Peterson Print Rhythm Leader) ---------- */
   /* Template space: 100 wide, 160 tall. Top line y=20, midline y=70, baseline y=120, descender line y=150. */
   /* Zach's recorded voice: key (exact script line) -> clip file, listed in /audio/manifest.json. */
-  var VOICE = {}, VREADY = false, VGIVE = false, VWAIT = [];
+  var VOICE = {}, VREADY = false, VGIVE = false, VWAIT = [], VOK = false, VBUSY = false, VTRIED = 0, VRETRY = 30000;
   function vReady(f) { if (VREADY || VGIVE) f(); else VWAIT.push(f); }
-  (function () { /* fill VOICE from the clip list; if it is slow, stop waiting after 3 s and use the device voice until it arrives */
-    var flush = function () { var w = VWAIT; VWAIT = []; w.forEach(function (f) { f(); }); };
-    var fin = function (m) { if (VREADY) return; if (m) for (var k in m) VOICE[k] = m[k]; VREADY = true; VLOW = null; flush(); };
-    setTimeout(function () { VGIVE = true; flush(); }, 3000);
-    try { fetch('/audio/manifest.json').then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(fin, function () { fin(null); }); } catch (e) { fin(null); }
-  })();
+  function vFlush() { var w = VWAIT; VWAIT = []; w.forEach(function (f) { f(); }); }
+  /* fill VOICE from the clip list: the service worker answers from the network first, else from its saved copy (and with no service
+     worker the page tries the saved copy itself). If the list cannot be had, the device voice is used and the list is asked for again
+     the next time a line is spoken, at most once every 30 s (vLoad()); a new version taking over loads it again (vLoad(true)). */
+  function vLoad(force) {
+    if (VBUSY || (!force && (VOK || Date.now() - VTRIED < VRETRY))) return;
+    VBUSY = true; VTRIED = Date.now();
+    var fin = function (m) {
+      VBUSY = false;
+      if (m && typeof m === 'object' && !Array.isArray(m)) { var v = {}; for (var k in m) if (typeof m[k] === 'string') v[k] = m[k]; VOICE = v; VOK = true; VLOW = null; }
+      VREADY = true; vFlush();
+    };
+    var json = function (r) { if (!r || !r.ok) throw 0; return r.json(); };
+    var saved = function () { try { caches.match('/audio/manifest.json').then(json).then(fin, function () { fin(null); }); } catch (e) { fin(null); } };
+    try { fetch('/audio/manifest.json').then(json).then(fin, saved); } catch (e) { saved(); }
+  }
+  setTimeout(function () { VGIVE = true; vFlush(); }, 3000);   /* if the list is slow, stop waiting after 3 s and use the device voice until it arrives */
+  vLoad(true);
   var WT = 20, WM = 70, WB = 120, WD = 150;
   var SCOL = ['#2f9a43', '#a8693f', '#d23b3b', '#e86fa3'];
   var SCOLNAME = ['green', 'brown', 'red', 'pink'];
@@ -2140,6 +2152,7 @@ button:focus-visible, input:focus-visible { outline: 4px solid #1c6fd1; outline-
     var flat = [], i;
     for (i = 0; i < items.length; i++) { if (items[i].length) flat = flat.concat(items[i]); else flat.push(items[i]); }
     vstop(); var tok = vTok; vSpeaking = true;
+    if (!VOK) vLoad();   /* the clip list did not load: ask again (at most every 30 s) */
     var done0 = done; done = function () { if (tok === vTok) { vSpeaking = false; wLastAct = Date.now(); } if (done0) done0(); };
     if (muted) { vSpeaking = false; if (done) setTimeout(done, 300); return; }
     if (!VREADY && !VGIVE) { vReady(function () { if (tok === vTok) vsay(items, done0, clipsOnly); }); return; } /* clip list still loading */
@@ -2620,6 +2633,7 @@ button:focus-visible, input:focus-visible { outline: 4px solid #1c6fd1; outline-
   function wMenu(welcome) {
     wReset(); wShow('wMenu'); $('#prompt').textContent = 'What do you want to do?';
     if (welcome) vsay([Pc('Welcome, writer! Are you ready to write? What would you like to do?')]);
+    setTimeout(swReload, 300);   /* a new version waiting to load: now is a safe moment */
   }
   function wReset() { nm.on = false; nm.tok++; vstop(); wr.lesson++; wr.qTok++; wr.qBusy = false; clearTimeout(wAutoT); wr.mode = ''; wr.demo = null; wr.ink = null; wr.locked = false; wr.idleN = 0; wLastAct = Date.now(); $('#wHint').classList.remove('glow'); }
   function wPickScreen(kind, tab) {
@@ -3017,7 +3031,7 @@ button:focus-visible, input:focus-visible { outline: 4px solid #1c6fd1; outline-
 
   /* ---------- Grown-ups: reset all progress, behind a math problem (reachable only from the main menu) ---------- */
   var gAnswer = -1, gLast = '', gTyped = '';
-  function gHome() { wReset(); wShow('gHome'); $('#prompt').textContent = 'Grown-ups'; gKids(); gStoreDraw(); }
+  function gHome() { wReset(); wShow('gHome'); $('#prompt').textContent = 'Grown-ups'; gKids(); gStoreDraw(); setTimeout(swReload, 300); }
   /* Grown-ups > Storage check (behind the math problem, so children never see it) */
   function gStoreDraw() {
     var ok = !Object.keys(LSPEND).length && lsCheck(), st = navigator.storage, keep = $('#gStKeep');
@@ -3027,9 +3041,22 @@ button:focus-visible, input:focus-visible { outline: 4px solid #1c6fd1; outline-
     var since = new Date(lsGet(FIRSTSEEN) || NaN);
     $('#gStSince').textContent = isNaN(since.getTime()) ? 'Unknown' : since.toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
     $('#gStMode').textContent = navigator.standalone === true || (window.matchMedia && matchMedia('(display-mode: standalone)').matches) ? 'Home Screen app' : 'Browser tab';
+    gStClips();
     if (!st || !st.persisted) { keep.textContent = 'Not supported'; return; }
     keep.textContent = '…';
     try { st.persisted().then(function (y) { keep.textContent = y ? 'Yes' : 'No'; }, function () { keep.textContent = 'Not supported'; }); } catch (e) { keep.textContent = 'Not supported'; }
+  }
+  /* "Voice clips saved: N of M": the clips in the clip list (M) that the service worker has saved on this device (N). Counted here only */
+  function gStClips() {
+    var el = $('#gStClips'), urls = [], k;
+    for (k in VOICE) if (urls.indexOf(VOICE[k]) < 0) urls.push(VOICE[k]);
+    if (!VOK || !urls.length) { el.textContent = 'Unknown (the clip list has not loaded)'; return; }
+    if (!window.caches) { el.textContent = '0 of ' + urls.length; return; }
+    el.textContent = '…';
+    try {
+      Promise.all(urls.map(function (u) { return caches.match(u).then(function (r) { return r ? 1 : 0; }, function () { return 0; }); }))
+        .then(function (a) { el.textContent = a.reduce(function (x, y) { return x + y; }, 0) + ' of ' + urls.length; }, function () { el.textContent = '0 of ' + urls.length; });
+    } catch (e) { el.textContent = '0 of ' + urls.length; }
   }
   function gRand(a, b) { return a + Math.floor(Math.random() * (b - a + 1)); }
   /* a new problem every time: two-digit plus one-digit (answer 20 to 60), or 6-9 times 6-9 */
@@ -5547,6 +5574,7 @@ button:focus-visible, input:focus-visible { outline: 4px solid #1c6fd1; outline-
     Object.keys(DSND).forEach(function (a) { DSND[a].forEach(function (k) { if (VOICE[k]) vbuf(k, function () {}); }); });
   }
   function dClip(keys, avoid, done) {
+    if (!VOK) vLoad();
     var have = keys.filter(function (k) { return VOICE[k]; }), over = false, c = { until: performance.now() + 4000, src: null, el: null };   /* busy until it is known how long the clip is */
     var end = function () { if (over) return; over = true; var i = DCLIPS.indexOf(c); if (i >= 0) DCLIPS.splice(i, 1); dClipSync(); if (done) done(); };
     c.stop = function () { try { if (c.src) { c.src.onended = null; c.src.stop(); } if (c.el) { c.el.onended = c.el.onerror = null; c.el.pause(); } } catch (e) {} end(); };
@@ -5647,7 +5675,30 @@ button:focus-visible, input:focus-visible { outline: 4px solid #1c6fd1; outline-
     audio(); $('#gate').hidden = true; write.start();
   });
   pMeDraw(); if (PFIRST) pFirstShow(); else if (PIDX.list.length >= 2) pPickShow(false);
-  if ('serviceWorker' in navigator) window.addEventListener('load', function () { navigator.serviceWorker.register('/sw.js').catch(function () {}); });
+  /* ---------- updates (the service worker, public/sw.js) ---------- */
+  /* A new version is looked for when the page loads and whenever the app comes back on screen. When a new version takes over while
+     the app is open, the clip list is loaded again, and the page reloads only on the main menu or the Grown-ups home screen: never in a
+     lesson, a game, a drawing or while a name is typed. Anywhere else it waits for the next time one of those two screens shows. */
+  var swNew = false, swGone = false;
+  function swSafe() { return current === write && $('#gate').hidden && (!$('#wMenu').hidden || !$('#gHome').hidden); }
+  function swReload() {
+    if (!swNew || swGone || !swSafe()) return;
+    swGone = true;
+    try { pFlush(); } catch (e) {}   /* every pending save is written first */
+    location.reload();
+  }
+  if ('serviceWorker' in navigator) {
+    var swHad = !!navigator.serviceWorker.controller;   /* on a first visit the service worker taking over is not a new version */
+    navigator.serviceWorker.addEventListener('controllerchange', function () {
+      if (!swHad) { swHad = true; return; }
+      vLoad(true); swNew = true; swReload();
+    });
+    window.addEventListener('load', function () { navigator.serviceWorker.register('/sw.js').catch(function () {}); });
+    document.addEventListener('visibilitychange', function () {
+      if (document.visibilityState !== 'visible') return;
+      try { navigator.serviceWorker.getRegistration().then(function (r) { if (r) return r.update(); }).catch(function () {}); } catch (e) {}
+    });
+  }
 })();
 </script>
 </body>
