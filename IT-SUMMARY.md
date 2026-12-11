@@ -1,12 +1,13 @@
 # Watson's Writing: summary for school IT
 
-*This summary describes app version ww-v57 (December 9, 2026).*
+*This summary describes app version ww-v58 (December 10, 2026).*
 
-**What it is.** A letter and number handwriting practice app for young children (ages about 3 to 6), made by a parent, with three short picture lessons (Winter Gear, Recycling, Draw a Person). It runs in the browser and can be installed to the home screen as a Progressive Web App. Address: https://watsonswriting.com (use this address). The old address, https://watsons-writing-production.up.railway.app, stays active during the transition (same app; it does not redirect, because saved progress belongs to the address it was made on). Source: GitHub `ZingsHub/watsons-writing`.
+**What it is.** A letter and number handwriting practice app for young children (ages about 3 to 6), made by a parent, with four short picture lessons (Winter Gear, Recycling, Draw a Person, Letter Sounds). It runs in the browser and can be installed to the home screen as a Progressive Web App. Address: https://watsonswriting.com (use this address). The old address, https://watsons-writing-production.up.railway.app, stays active during the transition (same app; it does not redirect, because saved progress belongs to the address it was made on). Source: GitHub `ZingsHub/watsons-writing`.
 
 **Accounts and data.** No accounts, no sign-in, no ads, no analytics, no trackers, no cookies.
 - Everything is saved only in the browser's local storage on that device: each child's first name (a grown-up types it; up to 20 letters), an animal face, letters practiced, quiz scores, stars (including the stars earned in the lessons), practice dates and the child's game farm, plus the date and time the app was first used on that device (shown to grown-ups in the Storage check; never sent anywhere and not included in progress files).
 - Pictures drawn in Draw a Person are never saved or sent; the lessons save only each child's stars.
+- Letter Sounds (added in ww-v58) collects no data, makes no requests to other sites, and saves nothing new on the device: it only uses the existing per-lesson star count, like the other lessons.
 - Nothing is sent to any server. The server has no endpoint that accepts or stores data.
 - Data leaves the device only if a grown-up chooses **Share progress file** and sends the file themselves (for example, to a teacher). Teachers can load these files into **Class view**; the import is checked strictly: size limit 200 KB, exact format, every field type-checked, numbers clamped, names shown as plain text only. This is covered by automated tests with broken, oversized, wrongly typed and script-carrying files.
 - An in-app **Privacy** page (Grown-ups > Privacy) says the same in plain language.
@@ -27,6 +28,6 @@
 
 **Repository check.** No passwords, keys, tokens or `.env` files in the repository or its history.
 
-**How updates are published.** Changes are pushed to the `main` branch on GitHub; Railway rebuilds and redeploys automatically in about a minute. Every change bumps a version number shown at the bottom of Grown-ups (for example `ww-v57`), so staff can confirm which version a device has. Installed copies pick up the new version the next time the app is opened online. The app also checks for updates whenever it is brought back on screen. A new version is loaded only when the child is on the main menu or the Grown-ups screen, never in the middle of a lesson, game or drawing. Automated browser tests (Playwright, in `tests/`) are run before each change is published.
+**How updates are published.** Changes are pushed to the `main` branch on GitHub; Railway rebuilds and redeploys automatically in about a minute. Every change bumps a version number shown at the bottom of Grown-ups (for example `ww-v58`), so staff can confirm which version a device has. Installed copies pick up the new version the next time the app is opened online. The app also checks for updates whenever it is brought back on screen. A new version is loaded only when the child is on the main menu or the Grown-ups screen, never in the middle of a lesson, game or drawing. Automated browser tests (Playwright, in `tests/`) are run before each change is published.
 
 **Contact.** watsonswriting@gmail.com
