@@ -1,5 +1,5 @@
 // New Lessons: Letter Sounds, all 26 letters: the card on the hub and the lesson's own menu; Meet the Letters (the 26 letter cards in
-// the teaching order, the letter view with its two pictures and what it says, X's extra line); the two games, Starts With (never X)
+// the teaching order, the letter view with its two pictures and what it says, X's extra line; Next, Previous and the letter strip); the two games, Starts With (never X)
 // and Find the Letter (6 rounds, right and wrong taps, distractors never with the target's sound, the finish); Back; the stars (the
 // shared rule: one per finished activity, 3 a day; Meet the Letters after 6 different letters) and Reset progress; nothing sent anywhere.
 const { test, expect } = require('@playwright/test');
@@ -42,13 +42,15 @@ async function tapped(kind, choice) { return kind === 'starts' ? SAID_OF[await c
 // record every call the lessons make to window.WW.say and window.WW.pop (the bridge is frozen, so wrap it as it is made)
 async function spy(page) {
   await page.addInitScript(() => {
-    window.__said = []; window.__pops = 0;
+    window.__said = []; window.__pops = 0; window.__stops = 0;
     const freeze = Object.freeze;
     Object.freeze = function (o) {
       if (o && typeof o.say === 'function' && typeof o.prompt === 'function' && typeof o.pop === 'function') {
         const say = o.say, pop = o.pop;
         o.say = function (lines, done) { window.__said.push(Array.from(lines)); return say.call(this, lines, done); };
         o.pop = function () { window.__pops++; return pop.call(this); };
+        const stop = o.stop;
+        if (typeof stop === 'function') o.stop = function () { window.__stops++; return stop.call(this); };
       }
       return freeze(o);
     };
@@ -57,6 +59,7 @@ async function spy(page) {
 const said = (page) => page.evaluate(() => window.__said);
 const lastSaid = (page) => page.evaluate(() => window.__said[window.__said.length - 1] || null);
 const pops = (page) => page.evaluate(() => window.__pops);
+const stops = (page) => page.evaluate(() => window.__stops);
 const stars = async (page) => JSON.parse((await page.evaluate((k) => localStorage.getItem(k), STAR_KEY)) || 'null');
 const view = (page) => page.locator('[data-lesson-view="letter-sounds"]');
 const game = (page) => page.locator('#lsGame');
@@ -231,19 +234,123 @@ test('every letter opens big with its two pictures and says its name, sound and 
   await expect(page.locator('#lsGrid .lscard.seen')).toHaveCount(26);
 });
 
-test('the lines with her clips are in the audio manifest, and the lines still needed are not', async ({ request }) => {
+// ---------- moving between letters: Next, Previous and the letter strip ----------
+const strip = (page) => page.locator('#lsStrip .lstile');
+// every move: the voice is stopped first, then the letter's lines are said once, exactly as from the grid; the strip marks it
+async function moved(page, l, n, s) {
+  await expect(view(page)).toHaveAttribute('data-letter', l);
+  await expect(page.locator('#lsBig')).toHaveText(l.toUpperCase() + l);
+  await expect.poll(async () => (await said(page)).length).toBe(n + 1);
+  expect(await lastSaid(page)).toEqual(LINES(l));
+  expect(await stops(page)).toBeGreaterThan(s);
+  await expect(page.locator('#lsStrip .lstile.on')).toHaveCount(1);
+  await expect(page.locator('#lsStrip .lstile.on')).toHaveAttribute('data-letter', l);
+  await expect(page.locator('#lsStrip .lstile.on')).toHaveAttribute('aria-current', 'true');
+  // the marked tile is scrolled into view inside the strip
+  const inView = await page.evaluate(() => { const s = document.querySelector('#lsStrip').getBoundingClientRect(), t = document.querySelector('#lsStrip .on').getBoundingClientRect(); return t.left >= s.left - 1 && t.right <= s.right + 1; });
+  expect(inView).toBe(true);
+}
+async function step(page, id, l) {
+  const n = (await said(page)).length, s = await stops(page);
+  await page.locator(id).click();
+  await moved(page, l, n, s);
+}
+
+test('Next and Previous go through the letters in ORDER and wrap round at both ends; each move stops the voice and says the letter again', async ({ page }) => {
+  await setup(page);
+  await toMenu(page);
+  await toLetters(page);
+  await openLetter(page, 's');
+  await expect(page.locator('#lsPrev')).toHaveAttribute('aria-label', 'Previous letter');
+  await expect(page.locator('#lsNext')).toHaveAttribute('aria-label', 'Next letter');
+  // big enough for small fingers
+  for (const id of ['#lsPrev', '#lsNext']) {
+    const b = await page.locator(id).boundingBox();
+    expect(Math.max(b.width, b.height)).toBeGreaterThanOrEqual(90);
+  }
+  // Next all the way round: s a t ... q, then back to s
+  for (let i = 1; i <= LETTERS.length; i++) await step(page, '#lsNext', LETTERS[i % LETTERS.length]);
+  // Previous from the first wraps to the last, then on backwards
+  await step(page, '#lsPrev', 'q');
+  await step(page, '#lsPrev', 'z');
+  await step(page, '#lsNext', 'q');
+  await step(page, '#lsNext', 's');
+  await step(page, '#lsPrev', 'q');
+  // the rest of the letter view is unchanged: Hear it again and the pictures
+  let n = (await said(page)).length;
+  await page.locator('#lsAgain').click();
+  await expect.poll(async () => (await said(page)).length).toBe(n + 1);
+  expect(await lastSaid(page)).toEqual(LINES('q'));
+  await page.locator('#lsPic2').click();
+  await expect.poll(async () => (await said(page)).length).toBe(n + 2);
+  expect(await lastSaid(page)).toEqual([WORDS.q[1][2]]);
+});
+
+test('the letter strip: all 26 in ORDER, lowercase; a tap jumps to that letter, marks it and says its lines; Back goes to the grid with that letter in view', async ({ page }) => {
+  await setup(page);
+  await toMenu(page);
+  await toLetters(page);
+  await openLetter(page, 's');
+  await expect(strip(page)).toHaveCount(26);
+  expect(await strip(page).evaluateAll((ts) => ts.map((t) => t.textContent))).toEqual(LETTERS);
+  expect(await strip(page).evaluateAll((ts) => ts.map((t) => t.dataset.letter))).toEqual(LETTERS);
+  const b = await strip(page).first().boundingBox();
+  expect(Math.min(b.width, b.height)).toBeGreaterThanOrEqual(56);
+  // one row that scrolls sideways; the page itself does not scroll up and down
+  const row = await page.evaluate(() => { const s = document.querySelector('#lsStrip'), ts = [...s.children].map((t) => t.getBoundingClientRect().top); return { one: Math.max(...ts) - Math.min(...ts) < 2, scrolls: s.scrollWidth > s.clientWidth, page: document.scrollingElement.scrollHeight - innerHeight }; });
+  expect(row.one).toBe(true);
+  expect(row.page).toBeLessThanOrEqual(0);
+  await expect(page.locator('#lsStrip .lstile.on')).toHaveAttribute('data-letter', 's');
+  for (const l of ['q', 'm', 'x', 'a', 'q']) {
+    const n = (await said(page)).length, s = await stops(page);
+    await page.locator('#lsStrip [data-letter="' + l + '"]').click();
+    await moved(page, l, n, s);
+  }
+  // Back: the grid, scrolled so the card of the letter he was last on (q, the last card) is in view
+  await back(page);
+  await expect(page.locator('#lsGrid')).toBeVisible();
+  const inView = await page.evaluate(() => { const g = document.querySelector('#lsGrid').getBoundingClientRect(), c = document.querySelector('#lsGrid [data-letter="q"]').getBoundingClientRect(); return c.top >= g.top - 1 && c.bottom <= g.bottom + 1; });
+  expect(inView).toBe(true);
+  await expect(card(page, 'q')).toHaveClass(/seen/);
+  await expect(card(page, 'm')).toHaveClass(/seen/);
+});
+
+test('letters reached by Next, Previous or the strip pop the first time and count toward the 6-letter star', async ({ page }) => {
+  await setup(page);
+  await toMenu(page);
+  await toLetters(page);
+  const p0 = await pops(page);
+  await openLetter(page, 's');                                   // 1
+  await step(page, '#lsNext', 'a');                              // 2
+  await step(page, '#lsPrev', 's');                              // s again: no pop, no new letter
+  await step(page, '#lsPrev', 'q');                              // 3 (wrapped)
+  const n = (await said(page)).length, s = await stops(page);
+  await page.locator('#lsStrip [data-letter="m"]').click();      // 4
+  await moved(page, 'm', n, s);
+  await step(page, '#lsNext', 'd');                              // 5
+  expect(await pops(page)).toBe(p0 + 5);
+  expect(await stars(page)).toBe(null);
+  await expect(page.locator('#lsStar')).toBeHidden();
+  await step(page, '#lsNext', 'g');                              // 6: the star
+  await expect(page.locator('#lsStar')).toBeVisible();
+  expect(await pops(page)).toBe(p0 + 6);
+  expect((await stars(page)).total).toBe(1);
+  // more letters the same visit: no more stars
+  await step(page, '#lsNext', 'o');
+  await step(page, '#lsNext', 'c');
+  expect((await stars(page)).total).toBe(1);
+});
+
+test('every line Letter Sounds says has her clip in the audio manifest (exact text); C and K share one clip', async ({ request }) => {
   const m = await (await request.get('/audio/manifest.json')).json();
   const clip = /^\/audio\/\d+\.mp3$/;
-  for (const l of LETTERS) {
-    expect(m[l.toUpperCase()]).toMatch(clip);
-    expect(m[SOUND(l)]).toBeUndefined();
-    for (const w of WORDS[l]) {
-      // a word said without a full stop is one she has recorded; "Word." is waiting for her recording
-      if (/\.$/.test(w[2])) expect(m[w[2]]).toBeUndefined(); else expect(m[w[2]]).toMatch(clip);
-    }
-  }
-  for (const line of PRAISE.concat([TRY, DONE])) expect(m[line]).toMatch(clip);
-  for (const line of Object.values(NAMES).concat(Object.values(ASK), [X_LINE])) expect(m[line]).toBeUndefined();
+  const lines = [];
+  for (const l of LETTERS) lines.push(l.toUpperCase(), SOUND(l), ...WORDS[l].map((w) => w[2]));
+  lines.push(X_LINE, ...Object.values(NAMES), ...Object.values(ASK), ...PRAISE, TRY, DONE);
+  const missing = lines.filter((line) => !clip.test(m[line] || ''));
+  expect(missing).toEqual([]);
+  expect(m[SOUND('c')]).toMatch(clip);
+  expect(m[SOUND('k')]).toBe(m[SOUND('c')]);
 });
 
 // ---------- the games ----------

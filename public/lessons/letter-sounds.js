@@ -1,7 +1,9 @@
 /* New Lessons: Letter Sounds, all 26 letters. It opens on its own menu of three activities:
    - Meet the Letters: a grid of the letters (in ORDER); a tap opens the letter on its own (uppercase and lowercase, its two pictures,
      Hear it again) and says its name, its sound and its key word ("S" / "The sound of S." / "sun"); X also says "X is at the end of
-     fox." because its sound comes at the end of words. Tapping a picture says only that word.
+     fox." because its sound comes at the end of words. Tapping a picture says only that word. Big arrows beside the letter go to the
+     next or previous letter in ORDER (after the last, q, comes the first, s), and a strip of all 26 letters along the bottom jumps to any letter; every
+     move says the letter's lines again, like opening it from the grid. Back goes to the grid with the last letter's card in view.
    - Starts With: 6 rounds, 6 random letters (never X), three pictures: one of the letter's two words, and two words from other letters
      that never start with the same sound; "Which one starts with" + the sound; tap the picture.
    - Find the Letter: 6 rounds, 6 random letters (X too), three letter tiles (lowercase, uppercase small underneath), none of the other
@@ -9,7 +11,7 @@
    In the games a right tap pops, says a praise line (three in turn) and the word or letter, then the next round after a short pause;
    a wrong tap says "Nice try! Let's try again." and the word or letter tapped: no penalty, the round stays. Then a finish screen.
    Every line is spoken exactly as its clip's key in the audio manifest (her existing clips where she has the word: "sun", "Hat");
-   "The sound of S." is a placeholder until her recording of the pure sound arrives (see letter-sounds-voice-lines.txt).
+   "The sound of S." is the key for her recording of the pure sound (see letter-sounds-voice-lines.txt).
    A group of lines is her voice only when all of it is recorded.
    Stars, the same as every lesson (WWLessons.stars: ww_p_<id>_stars_letter-sounds, 3 a day at most): one each time an activity is
    finished: Starts With or Find the Letter played to the end, or 6 different letters opened in one visit to Meet the Letters.
@@ -68,6 +70,7 @@
   var ASK = { starts: 'Which one starts with', find: 'Find the letter that says' };
   var PRAISE = ['Great job!', 'You got it!', 'Good job!'], TRY = "Nice try! Let's try again.", DONE = 'Hooray! You did it!';
   var STAR_SVG = '<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50,6 L62,36 L94,38 L69,58 L78,90 L50,72 L22,90 L31,58 L6,38 L38,36 Z" fill="#ffc533" stroke="#2a2118" stroke-width="5" stroke-linejoin="round"/></svg>';
+  var ARROW_SVG = '<svg viewBox="0 0 60 60" aria-hidden="true"><path d="M22,10 L44,30 L22,50" fill="none" stroke="#2a2118" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   var EAR_SVG = '<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M6,15 H13 L22,7 V33 L13,25 H6 Z" fill="#fff" stroke="#2a2118" stroke-width="3" stroke-linejoin="round"/>' +
     '<path d="M27,14 Q31,20 27,26 M31,10 Q38,20 31,30" fill="none" stroke="#2a2118" stroke-width="3" stroke-linecap="round"/></svg>';
 
@@ -78,7 +81,7 @@
   function lines(l) { return [nameLine(l), soundLine(l), WORDS[l][0].said].concat(EXTRA[l] || []); }
   function picOf(w) { return A.picSVG(w.pic, w.word); }
 
-  var view = null, menu, grid, one, big, pics, again, star, game, dots, ask, hear, choices, fin, finStar, finMsg;
+  var view = null, menu, grid, one, big, pics, again, star, strip, game, dots, ask, hear, choices, fin, finStar, finMsg;
   var mode = 'menu';   /* menu, meet (the grid), letter (one letter), starts, find, finish */
   var cur = null;      /* the letter open on its own */
   var seen = {};       /* letters opened in this visit to Meet the Letters */
@@ -132,9 +135,23 @@
       c.addEventListener('click', function () { letterOpen(l); });
       grid.appendChild(c);
     });
-    /* one letter on its own: the letter big, its two pictures (tap: that word), and Hear it again */
+    /* one letter on its own: Previous, the letter big, Next; its two pictures (tap: that word); Hear it again; and the strip of
+       all 26 letters (tap: that letter). Previous and Next go round: after the last letter comes the first */
     one = make('div', 'lsone'); one.id = 'lsOne';
+    var nav = make('div', 'lsnav');
     big = make('p', 'lsbig'); big.id = 'lsBig';
+    [['lsPrev', 'Previous letter', -1], ['lsNext', 'Next letter', 1]].forEach(function (a) {
+      var b = make('button', 'lsarrow'); b.type = 'button'; b.id = a[0]; b.setAttribute('aria-label', a[1]); b.innerHTML = ARROW_SVG;
+      b.addEventListener('click', function () { if (cur) letterOpen(ORDER[(ORDER.indexOf(cur) + a[2] + ORDER.length) % ORDER.length]); });
+      nav.appendChild(b);
+    });
+    nav.insertBefore(big, nav.lastChild);
+    strip = make('div', 'lsstrip'); strip.id = 'lsStrip';
+    ORDER.forEach(function (l) {
+      var t = make('button', 'lstile', l); t.type = 'button'; t.setAttribute('data-letter', l); t.setAttribute('aria-label', 'The letter ' + l.toUpperCase());
+      t.addEventListener('click', function () { letterOpen(l); });
+      strip.appendChild(t);
+    });
     pics = make('div', 'lspics'); pics.id = 'lsPics';
     [0, 1].forEach(function (n) {
       var fig = make('div', 'lsfig');
@@ -148,7 +165,7 @@
     star = make('span', 'lsstar'); star.id = 'lsStar'; star.hidden = true; star.innerHTML = STAR_SVG;
     star.setAttribute('role', 'img'); star.setAttribute('aria-label', 'You earned a star');
     again.addEventListener('click', function () { if (cur) say(lines(cur)); });
-    one.appendChild(star); one.appendChild(big); one.appendChild(pics); one.appendChild(again);
+    one.appendChild(star); one.appendChild(nav); one.appendChild(pics); one.appendChild(again); one.appendChild(strip);
     /* a game: the round dots, Hear it again, and three choices */
     game = make('div', 'lsgame'); game.id = 'lsGame';
     dots = make('ol', 'lsdots'); dots.id = 'lsDots';
@@ -175,11 +192,17 @@
   /* ---------- Meet the Letters ---------- */
   function meetOpen() { halt(); seen = {}; meetDone = false; gridY = 0; gridShow(); say([NAMES.meet]); }
   function gridShow() {
+    var last = cur;
     hush(); cur = null; star.hidden = true;
     view.removeAttribute('data-letter');
     Array.prototype.forEach.call(grid.children, function (c) { c.classList.toggle('seen', !!seen[c.getAttribute('data-letter')]); });
     show('meet');
     grid.scrollTop = gridY;
+    /* back from a letter: its card in view (the letter he was last on, which Next, Previous or the strip may have changed) */
+    var card = last && grid.querySelector('.lscard[data-letter="' + last + '"]');
+    if (!card) return;
+    var g = grid.getBoundingClientRect(), r = card.getBoundingClientRect();
+    if (r.top < g.top || r.bottom > g.bottom) grid.scrollTop += r.top - g.top - (g.height - r.height) / 2;
   }
   function letterOpen(l) {
     if (!WORDS[l]) return;
@@ -198,8 +221,20 @@
     view.setAttribute('data-letter', l);
     star.hidden = true;
     show('letter');
+    stripMark(l);
     if (first) meetCheck();
     say(lines(l));
+  }
+  /* the strip: the letter open is marked and scrolled into the middle of the strip (sideways only; the page never moves) */
+  function stripMark(l) {
+    var t = null;
+    Array.prototype.forEach.call(strip.children, function (c) {
+      var on = c.getAttribute('data-letter') === l;
+      c.classList.toggle('on', on); if (on) { c.setAttribute('aria-current', 'true'); t = c; } else c.removeAttribute('aria-current');
+    });
+    if (!t) return;
+    var s = strip.getBoundingClientRect(), r = t.getBoundingClientRect();
+    strip.scrollLeft += r.left - s.left - (s.width - r.width) / 2;
   }
   /* 6 different letters opened in this visit: a star (the shared rule: 3 a day at most) */
   function meetCheck() {
