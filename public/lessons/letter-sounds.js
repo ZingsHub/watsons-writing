@@ -9,7 +9,9 @@
    - Find the Letter: 6 rounds, 6 random letters (X too), three letter tiles (lowercase, uppercase small underneath), none of the other
      two saying the same sound; "Find the letter that says" + the sound.
    In the games a right tap pops, says a praise line (three in turn) and the word or letter, then the next round after a short pause;
-   a wrong tap says "Nice try! Let's try again." and the word or letter tapped: no penalty, the round stays. Then a finish screen.
+   a wrong tap wiggles and says what was tapped, each part its own clip: "Nice try!" / "That's a" (or "That's an", "That's",
+   "Those are": ARTICLE) / the word / "Let's try again." in Starts With; "Nice try!" / "That's the letter" / the letter's name /
+   "Let's try again." in Find the Letter. No penalty: the round stays until the right one is tapped. Then a finish screen.
    Every line is spoken exactly as its clip's key in the audio manifest (her existing clips where she has the word: "sun", "Hat");
    "The sound of S." is the key for her recording of the pure sound (see letter-sounds-voice-lines.txt).
    A group of lines is her voice only when all of it is recorded.
@@ -58,6 +60,14 @@
     z: [W('zebra', 'Zebra'), W('zipper', 'Zipper')],
     q: [W('queen', 'Queen'), W('quilt', 'Quilt')]
   };
+  /* what a wrong tap in Starts With says before the word (one clip each, never the article on its own): "That's a" unless listed */
+  var ARTICLE = {
+    apple: "That's an", ant: "That's an", igloo: "That's an", insect: "That's an", octopus: "That's an", otter: "That's an",
+    egg: "That's an", elephant: "That's an", umbrella: "That's an",
+    jam: "That's", yarn: "That's", up: "That's",
+    mittens: 'Those are'
+  };
+  function article(w) { return ARTICLE[w.pic] || "That's a"; }
   /* letters that say the same first sound: c, k and q (as in queen) all start with "k", so they are never in one round together */
   var SAME = { c: 'k', k: 'k', q: 'k' };
   function sound(l) { return SAME[l] || l; }
@@ -68,7 +78,8 @@
   var STARS = 'letter-sounds', TITLE = 'Letter Sounds', ROUNDS = 6, MEET_STAR = 6, PAUSE = 700;
   var NAMES = { meet: 'Meet the Letters', starts: 'Starts With', find: 'Find the Letter' };
   var ASK = { starts: 'Which one starts with', find: 'Find the letter that says' };
-  var PRAISE = ['Great job!', 'You got it!', 'Good job!'], TRY = "Nice try! Let's try again.", DONE = 'Hooray! You did it!';
+  var NICE = 'Nice try!', AGAIN = "Let's try again.", LETTER_IS = "That's the letter";
+  var PRAISE = ['Great job!', 'You got it!', 'Good job!'], DONE = 'Hooray! You did it!';
   var STAR_SVG = '<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50,6 L62,36 L94,38 L69,58 L78,90 L50,72 L22,90 L31,58 L6,38 L38,36 Z" fill="#ffc533" stroke="#2a2118" stroke-width="5" stroke-linejoin="round"/></svg>';
   var ARROW_SVG = '<svg viewBox="0 0 60 60" aria-hidden="true"><path d="M22,10 L44,30 L22,50" fill="none" stroke="#2a2118" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   var EAR_SVG = '<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M6,15 H13 L22,7 V33 L13,25 H6 Z" fill="#fff" stroke="#2a2118" stroke-width="3" stroke-linejoin="round"/>' +
@@ -290,13 +301,15 @@
     });
   }
   function tapLine(c) { return c.word ? c.word.said : nameLine(c.letter); }
+  /* a wrong tap: "Nice try!", what he tapped ("That's a" + the word, or "That's the letter" + its name), "Let's try again." */
+  function wrongLines(c) { return [NICE, c.word ? article(c.word) : LETTER_IS, tapLine(c), AGAIN]; }
   function choose(b, c) {
     if (!G || G.busy) return;
     var g = G;
     if (c !== G.right) {
       G.wrong++; game.setAttribute('data-wrong', String(G.wrong));
       b.classList.remove('wig'); void b.offsetWidth; b.classList.add('wig');
-      say([TRY, tapLine(c)]);
+      say(wrongLines(c));
       return;
     }
     G.busy = true; game.setAttribute('data-busy', '1');

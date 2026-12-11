@@ -1,6 +1,7 @@
 Letter Sounds (New Lessons): every line the lesson says, grouped by activity, one per line.
 
-SUMMARY: 0 lines NEEDED. Every line is RECORDED (the last 66, clips 397-461, were added in ww-v58; C and K share 407.mp3).
+SUMMARY: 0 lines NEEDED. Every line is RECORDED (66 lines, clips 397-461, were added in ww-v58, C and K sharing 407.mp3;
+then the 7 wrong-tap lines, clips 462-468).
 
 Each line is its own clip. The text in the middle column is exactly what the lesson passes to WW.say, and it is the key for that
 clip in public/audio/manifest.json (capitals and full stops matter).
@@ -153,17 +154,25 @@ RECORDED  | Quilt.                       | 455.mp3
 
 ---------- Starts With ----------
 Each round asks: "Which one starts with" + a letter's sound line (above). Hear it again asks again.
-A right tap: a praise line (the three take turns) + that picture's word (above). A wrong tap: the try-again line + that picture's word.
+A right tap: a praise line (the three take turns) + that picture's word (above). A wrong tap: four clips, "Nice try!" + the picture's article
+("That's an" for apple, ant, igloo, insect, octopus, otter, egg, elephant, umbrella; "That's" for jam, yarn, up; "Those are" for
+mittens; "That's a" for every other word) + that picture's word + "Let's try again."
 The end: the finish line. X is never asked here (its sound comes at the end of words).
 RECORDED  | Which one starts with        | 460.mp3
 RECORDED  | Great job!                   | 182.mp3
 RECORDED  | You got it!                  | 204.mp3
 RECORDED  | Good job!                    | 335.mp3
-RECORDED  | Nice try! Let's try again.   | 097.mp3
+RECORDED  | Nice try!                    | 462.mp3
+RECORDED  | That's a                     | 463.mp3
+RECORDED  | That's an                    | 464.mp3
+RECORDED  | That's                       | 465.mp3
+RECORDED  | Those are                    | 466.mp3
+RECORDED  | Let's try again.             | 468.mp3
 RECORDED  | Hooray! You did it!          | 085.mp3
 
 ---------- Find the Letter ----------
 Each round asks: "Find the letter that says" + a letter's sound line. Hear it again asks again.
-A right tap: a praise line + that letter's name. A wrong tap: the try-again line + that letter's name.
-The praise, try-again and finish lines are the same ones as in Starts With.
+A right tap: a praise line + that letter's name. A wrong tap: four clips, "Nice try!" + "That's the letter" + that letter's
+name + "Let's try again." The praise, "Nice try!", "Let's try again." and finish lines are the same ones as in Starts With.
 RECORDED  | Find the letter that says    | 461.mp3
+RECORDED  | That's the letter            | 467.mp3

@@ -1,6 +1,6 @@
 // New Lessons: Letter Sounds, all 26 letters: the card on the hub and the lesson's own menu; Meet the Letters (the 26 letter cards in
 // the teaching order, the letter view with its two pictures and what it says, X's extra line; Next, Previous and the letter strip); the two games, Starts With (never X)
-// and Find the Letter (6 rounds, right and wrong taps, distractors never with the target's sound, the finish); Back; the stars (the
+// and Find the Letter (6 rounds, right and wrong taps ("Nice try!", what was tapped, "Let's try again."), distractors never with the target's sound, the finish); Back; the stars (the
 // shared rule: one per finished activity, 3 a day; Meet the Letters after 6 different letters) and Reset progress; nothing sent anywhere.
 const { test, expect } = require('@playwright/test');
 const { openWith, tapStart, grownUps, WATSON } = require('./helpers');
@@ -34,7 +34,14 @@ const LINES = (l) => [l.toUpperCase(), SOUND(l), WORDS[l][0][2]].concat(l === 'x
 const NAMES = { meet: 'Meet the Letters', starts: 'Starts With', find: 'Find the Letter' };
 const ASK = { starts: 'Which one starts with', find: 'Find the letter that says' };
 const PRAISE = ['Great job!', 'You got it!', 'Good job!'];
-const TRY = "Nice try! Let's try again.";
+const OLD_TRY = "Nice try! Let's try again.";   // other lessons still use it; Letter Sounds no longer says it
+const NICE = 'Nice try!', AGAIN = "Let's try again.", LETTER_IS = "That's the letter";
+// the article said before each word on a wrong tap in Starts With ("That's a" for every word not listed)
+const AN = ['apple', 'ant', 'igloo', 'insect', 'octopus', 'otter', 'egg', 'elephant', 'umbrella'], BARE = ['jam', 'yarn', 'up'], THOSE = ['mittens'];
+const ARTICLE = (pic) => AN.includes(pic) ? "That's an" : BARE.includes(pic) ? "That's" : THOSE.includes(pic) ? 'Those are' : "That's a";
+// what a wrong tap says: a word picture (Starts With) or a letter tile (Find the Letter)
+const WRONG_WORD = (pic) => [NICE, ARTICLE(pic), SAID_OF[pic], AGAIN];
+const WRONG_LETTER = (l) => [NICE, LETTER_IS, l.toUpperCase(), AGAIN];
 const DONE = 'Hooray! You did it!';
 // what a tap on a choice says after the praise or the try-again line: that picture's word (Starts With) or the letter's name (Find the Letter)
 async function tapped(kind, choice) { return kind === 'starts' ? SAID_OF[await choice.getAttribute('data-word')] : (await choice.getAttribute('data-letter')).toUpperCase(); }
@@ -122,9 +129,10 @@ async function playGame(page, kind, wrong) {
     if (n === 1) expect((await said(page)).slice(-2)[0]).toEqual([NAMES[kind]]);
     if (wrong) {
       const w = ch.and(page.locator(':not([data-right])')).first();
-      const line = await tapped(kind, w);
+      const group = kind === 'starts' ? WRONG_WORD(await w.getAttribute('data-word')) : WRONG_LETTER(await w.getAttribute('data-letter'));
       await w.click();
-      await expect.poll(() => lastSaid(page)).toEqual([TRY, line]);
+      await expect.poll(() => lastSaid(page)).toEqual(group);
+      await expect(w).toHaveClass(/wig/);
       await expect(game(page)).toHaveAttribute('data-round', String(n));
       await expect(game(page)).toHaveAttribute('data-wrong', '1');
     }
@@ -341,12 +349,54 @@ test('letters reached by Next, Previous or the strip pop the first time and coun
   expect((await stars(page)).total).toBe(1);
 });
 
-test('every line Letter Sounds says has her clip in the audio manifest (exact text); C and K share one clip', async ({ request }) => {
+test('a wrong tap says "Nice try!", what was tapped and "Let\'s try again.": That\'s a / That\'s an / That\'s (jam) / Those are (mittens) / That\'s the letter', async ({ page }) => {
+  // the same random choices every run (a seeded sequence), so the words needed come up quickly; the check itself does not depend on it
+  await page.addInitScript(() => { let a = 4242; Math.random = () => { a |= 0; a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; });
+  await setup(page);
+  await toMenu(page);
+  const want = { "That's a": null, "That's an": null, jam: null, mittens: null };
+  for (let tries = 0; tries < 400 && Object.values(want).includes(null); tries++) {
+    await page.locator('#lsMenu [data-activity="starts"]').click();
+    await expect(game(page)).toHaveAttribute('data-round', '1');
+    for (const w of await page.locator('#lsChoices .lschoice:not([data-right])').all()) {
+      const pic = await w.getAttribute('data-word'), key = (pic === 'jam' || pic === 'mittens') ? pic : ARTICLE(pic);
+      if (!(key in want) || want[key]) continue;
+      await w.click();
+      await expect.poll(() => lastSaid(page)).toEqual(WRONG_WORD(pic));
+      await expect(w).toHaveClass(/wig/);
+      await expect(game(page)).toHaveAttribute('data-round', '1');   // the round stays
+      want[key] = pic;
+    }
+    await back(page);
+    await expect(page.locator('#lsMenu')).toBeVisible();
+  }
+  expect(want["That's a"]).toBeTruthy();
+  expect(AN).toContain(want["That's an"]);
+  expect(WRONG_WORD('jam')).toEqual([NICE, "That's", 'Jam.', AGAIN]);
+  expect(WRONG_WORD('mittens')).toEqual([NICE, 'Those are', 'Mittens', AGAIN]);
+  expect(want.jam).toBe('jam');
+  expect(want.mittens).toBe('mittens');
+  // Find the Letter: "That's the letter" + the letter's name
+  await page.locator('#lsMenu [data-activity="find"]').click();
+  await expect(game(page)).toHaveAttribute('data-round', '1');
+  const w = page.locator('#lsChoices .lschoice:not([data-right])').first(), l = await w.getAttribute('data-letter');
+  await w.click();
+  await expect.poll(() => lastSaid(page)).toEqual([NICE, LETTER_IS, l.toUpperCase(), AGAIN]);
+  await expect(game(page)).toHaveAttribute('data-round', '1');
+  // the old single try-again line is never said in Letter Sounds
+  expect((await said(page)).flat()).not.toContain(OLD_TRY);
+});
+
+test('every line Letter Sounds says has her clip in the audio manifest (exact text), every wrong-tap group too; C and K share one clip', async ({ request }) => {
   const m = await (await request.get('/audio/manifest.json')).json();
   const clip = /^\/audio\/\d+\.mp3$/;
   const lines = [];
   for (const l of LETTERS) lines.push(l.toUpperCase(), SOUND(l), ...WORDS[l].map((w) => w[2]));
-  lines.push(X_LINE, ...Object.values(NAMES), ...Object.values(ASK), ...PRAISE, TRY, DONE);
+  lines.push(X_LINE, ...Object.values(NAMES), ...Object.values(ASK), ...PRAISE, DONE);
+  // every wrong-tap group: all 52 words and all 26 letters, each line of it
+  for (const l of LETTERS) { lines.push(...WRONG_LETTER(l)); for (const w of WORDS[l]) lines.push(...WRONG_WORD(w[0])); }
+  expect(lines).not.toContain(OLD_TRY);
+  expect(m[OLD_TRY]).toMatch(clip);   // kept for the other lessons
   const missing = lines.filter((line) => !clip.test(m[line] || ''));
   expect(missing).toEqual([]);
   expect(m[SOUND('c')]).toMatch(clip);
