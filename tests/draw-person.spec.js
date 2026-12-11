@@ -197,7 +197,7 @@ const tabOpen = (page, t) => page.locator('#dpTabs [data-tab="' + t + '"]').clic
 
 test('Draw a Person: the third card on the hub opens its own page; a big square drawing area with Back, Replay and Erase', async ({ page }) => {
   await setup(page);
-  await expect(page.locator('#lHub .lcard')).toHaveCount(3);
+  await expect(page.locator('#lHub .lcard')).toHaveCount(4);
   const card = page.locator('#lHub .lcard').nth(2);
   await expect(card).toHaveAttribute('data-lesson', 'draw-person');
   await expect(card.locator('b')).toHaveText('Draw a Person');

@@ -1,0 +1,178 @@
+Letter Sounds (New Lessons): every line the lesson says, grouped by activity, one per line.
+
+SUMMARY: 0 lines NEEDED. Every line is RECORDED (66 lines, clips 397-461, were added in ww-v58, C and K sharing 407.mp3;
+then the 7 wrong-tap lines, clips 462-468).
+
+Each line is its own clip. The text in the middle column is exactly what the lesson passes to WW.say, and it is the key for that
+clip in public/audio/manifest.json (capitals and full stops matter).
+RECORDED = she has this clip (the file is named).
+Lines are said in groups (for example a letter's name, sound and word). A group is her voice only when every line in it is recorded;
+until then the device voice reads the whole group.
+The "The sound of ..." lines are only keys: each clip is the pure letter sound, not those words.
+Second words swapped in because she has already recorded them: Seesaw (s), Tire (t), Mittens (m), cow (c), bee (b).
+
+---------- The Letter Sounds menu (each card says its name as it opens) ----------
+RECORDED  | Meet the Letters             | 456.mp3
+RECORDED  | Starts With                  | 457.mp3
+RECORDED  | Find the Letter              | 458.mp3
+
+---------- Meet the Letters (letters in the teaching order) ----------
+Opening a letter (and Hear it again) says its lines in order: the name, the sound, the key word (and for X one more line).
+Tapping a picture says only that word. The second word of each letter is shown and said only when its picture is tapped,
+and in Starts With.
+
+RECORDED  | S                            | 029.mp3 (her letter name)
+RECORDED  | The sound of S.              | 397.mp3
+RECORDED  | sun                          | 130.mp3
+RECORDED  | Seesaw                       | 311.mp3
+
+RECORDED  | A                            | 011.mp3 (her letter name)
+RECORDED  | The sound of A.              | 398.mp3
+RECORDED  | Apple.                       | 422.mp3
+RECORDED  | Ant.                         | 423.mp3
+
+RECORDED  | T                            | 030.mp3 (her letter name)
+RECORDED  | The sound of T.              | 399.mp3
+RECORDED  | Tent.                        | 424.mp3
+RECORDED  | Tire                         | 310.mp3
+
+RECORDED  | P                            | 026.mp3 (her letter name)
+RECORDED  | The sound of P.              | 400.mp3
+RECORDED  | pig                          | 122.mp3
+RECORDED  | Pan.                         | 425.mp3
+
+RECORDED  | I                            | 019.mp3 (her letter name)
+RECORDED  | The sound of I.              | 401.mp3
+RECORDED  | Igloo.                       | 426.mp3
+RECORDED  | Insect.                      | 427.mp3
+
+RECORDED  | N                            | 024.mp3 (her letter name)
+RECORDED  | The sound of N.              | 402.mp3
+RECORDED  | Nest                         | 300.mp3
+RECORDED  | Net.                         | 428.mp3
+
+RECORDED  | M                            | 023.mp3 (her letter name)
+RECORDED  | The sound of M.              | 403.mp3
+RECORDED  | Moon.                        | 429.mp3
+RECORDED  | Mittens                      | 326.mp3
+
+RECORDED  | D                            | 014.mp3 (her letter name)
+RECORDED  | The sound of D.              | 404.mp3
+RECORDED  | dog                          | 125.mp3
+RECORDED  | duck                         | 134.mp3
+
+RECORDED  | G                            | 017.mp3 (her letter name)
+RECORDED  | The sound of G.              | 405.mp3
+RECORDED  | goat                         | 133.mp3
+RECORDED  | Gift.                        | 430.mp3
+
+RECORDED  | O                            | 025.mp3 (her letter name)
+RECORDED  | The sound of O.              | 406.mp3
+RECORDED  | Octopus.                     | 431.mp3
+RECORDED  | Otter.                       | 432.mp3
+
+RECORDED  | C                            | 013.mp3 (her letter name)
+RECORDED  | The sound of C.              | 407.mp3 (C and K share this clip)
+RECORDED  | cat                          | 126.mp3
+RECORDED  | cow                          | 121.mp3
+
+RECORDED  | K                            | 021.mp3 (her letter name)
+RECORDED  | The sound of K.              | 407.mp3 (C and K share this clip)
+RECORDED  | Kite.                        | 433.mp3
+RECORDED  | Key.                         | 434.mp3
+
+RECORDED  | E                            | 015.mp3 (her letter name)
+RECORDED  | The sound of E.              | 408.mp3
+RECORDED  | egg                          | 128.mp3
+RECORDED  | Elephant.                    | 435.mp3
+
+RECORDED  | U                            | 031.mp3 (her letter name)
+RECORDED  | The sound of U.              | 409.mp3
+RECORDED  | Umbrella.                    | 436.mp3
+RECORDED  | Up.                          | 437.mp3
+
+RECORDED  | R                            | 028.mp3 (her letter name)
+RECORDED  | The sound of R.              | 410.mp3
+RECORDED  | Rug.                         | 438.mp3
+RECORDED  | Ring.                        | 439.mp3
+
+RECORDED  | H                            | 018.mp3 (her letter name)
+RECORDED  | The sound of H.              | 411.mp3
+RECORDED  | Hat                          | 234.mp3
+RECORDED  | hen                          | 123.mp3
+
+RECORDED  | B                            | 012.mp3 (her letter name)
+RECORDED  | The sound of B.              | 412.mp3
+RECORDED  | Ball.                        | 440.mp3
+RECORDED  | bee                          | 129.mp3
+
+RECORDED  | F                            | 016.mp3 (her letter name)
+RECORDED  | The sound of F.              | 413.mp3
+RECORDED  | fish                         | 137.mp3
+RECORDED  | Fan.                         | 441.mp3
+
+RECORDED  | L                            | 022.mp3 (her letter name)
+RECORDED  | The sound of L.              | 414.mp3
+RECORDED  | Leaf.                        | 442.mp3
+RECORDED  | Lamp.                        | 443.mp3
+
+RECORDED  | J                            | 020.mp3 (her letter name)
+RECORDED  | The sound of J.              | 415.mp3
+RECORDED  | Jam.                         | 444.mp3
+RECORDED  | Jet.                         | 445.mp3
+
+RECORDED  | V                            | 032.mp3 (her letter name)
+RECORDED  | The sound of V.              | 416.mp3
+RECORDED  | Van.                         | 446.mp3
+RECORDED  | Vase.                        | 447.mp3
+
+RECORDED  | W                            | 033.mp3 (her letter name)
+RECORDED  | The sound of W.              | 417.mp3
+RECORDED  | Web.                         | 448.mp3
+RECORDED  | Worm.                        | 449.mp3
+
+RECORDED  | X                            | 034.mp3 (her letter name)
+RECORDED  | The sound of X.              | 418.mp3
+RECORDED  | fox                          | 127.mp3
+RECORDED  | Box.                         | 450.mp3
+RECORDED  | X is at the end of fox.      | 459.mp3
+
+RECORDED  | Y                            | 035.mp3 (her letter name)
+RECORDED  | The sound of Y.              | 419.mp3
+RECORDED  | Yarn                         | 305.mp3
+RECORDED  | Yo-yo.                       | 451.mp3
+
+RECORDED  | Z                            | 036.mp3 (her letter name)
+RECORDED  | The sound of Z.              | 420.mp3
+RECORDED  | Zebra.                       | 452.mp3
+RECORDED  | Zipper.                      | 453.mp3
+
+RECORDED  | Q                            | 027.mp3 (her letter name)
+RECORDED  | The sound of Q.              | 421.mp3
+RECORDED  | Queen.                       | 454.mp3
+RECORDED  | Quilt.                       | 455.mp3
+
+---------- Starts With ----------
+Each round asks: "Which one starts with" + a letter's sound line (above). Hear it again asks again.
+A right tap: a praise line (the three take turns) + that picture's word (above). A wrong tap: four clips, "Nice try!" + the picture's article
+("That's an" for apple, ant, igloo, insect, octopus, otter, egg, elephant, umbrella; "That's" for jam, yarn, up; "Those are" for
+mittens; "That's a" for every other word) + that picture's word + "Let's try again."
+The end: the finish line. X is never asked here (its sound comes at the end of words).
+RECORDED  | Which one starts with        | 460.mp3
+RECORDED  | Great job!                   | 182.mp3
+RECORDED  | You got it!                  | 204.mp3
+RECORDED  | Good job!                    | 335.mp3
+RECORDED  | Nice try!                    | 462.mp3
+RECORDED  | That's a                     | 463.mp3
+RECORDED  | That's an                    | 464.mp3
+RECORDED  | That's                       | 465.mp3
+RECORDED  | Those are                    | 466.mp3
+RECORDED  | Let's try again.             | 468.mp3
+RECORDED  | Hooray! You did it!          | 085.mp3
+
+---------- Find the Letter ----------
+Each round asks: "Find the letter that says" + a letter's sound line. Hear it again asks again.
+A right tap: a praise line + that letter's name. A wrong tap: four clips, "Nice try!" + "That's the letter" + that letter's
+name + "Let's try again." The praise, "Nice try!", "Let's try again." and finish lines are the same ones as in Starts With.
+RECORDED  | Find the letter that says    | 461.mp3
+RECORDED  | That's the letter            | 467.mp3
