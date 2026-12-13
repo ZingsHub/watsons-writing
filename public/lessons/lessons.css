@@ -347,7 +347,8 @@
 
 /* ---------- Letter Sounds (letter-sounds.js): Meet the Letters ----------
    The grid: 26 letter cards (at least 140 px, for small fingers; as many to a row as fit, and it scrolls); one letter on its own:
-   Previous, the letter big and Next; its two pictures (buttons: tap for the word) with their words; Hear it again; the strip of
+   Previous, the letter big and Next; its picture, or two for a e i o u c g (buttons: tap for the word; .lit while its word is
+   said) with their words; Hear it again; the strip of
    all 26 letters at the bottom (one row that scrolls sideways, the open letter marked); and a star after six letters. */
 .lsgrid { flex: 1; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); grid-auto-rows: minmax(150px, auto); gap: 14px; padding: 4px 4px 10px; }
 .lsgrid[hidden], .lsone[hidden] { display: none; }
@@ -372,13 +373,20 @@
 .lspicbtn { font: inherit; width: clamp(100px, 20vh, 200px); height: clamp(100px, 20vh, 200px); padding: 8px; background: #fff; border: 4px solid var(--ink); border-radius: 22px; box-shadow: 0 5px 0 var(--ink); cursor: pointer; touch-action: manipulation; }
 .lspicbtn:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--ink); }
 .lsword { margin: 0; font-family: var(--display); font-size: 32px; font-weight: 700; }
+/* a letter with one picture: no second figure, and the one picture larger in the middle */
+.lsfig[hidden] { display: none; }
+.lspics.solo .lspicbtn { width: clamp(130px, 27vh, 270px); height: clamp(130px, 27vh, 270px); }
+/* the picture whose word is being said glows and grows a little (letter-sounds.js sets .lit) */
+.lspicbtn { transition: transform 0.2s ease, box-shadow 0.2s ease; }
+.lspicbtn.lit { transform: scale(1.06); background: #fffbe6; box-shadow: 0 5px 0 var(--ink), 0 0 0 7px #ffd23f, 0 0 26px 10px rgba(255, 210, 63, 0.75); }
+@media (prefers-reduced-motion: reduce) { .lspicbtn { transition: none; } .lspicbtn.lit { transform: none; } }
 .lsagain { display: flex; align-items: center; justify-content: center; gap: 12px; min-width: 260px; min-height: 84px; padding: 8px 24px; font-size: 30px; background: #9be08a; touch-action: manipulation; }
 .lsagain svg { width: 46px; height: 46px; flex: none; }
 .lsstar { position: absolute; top: 10px; right: 10px; width: 110px; height: 110px; }
 .lsstar svg { display: block; width: 100%; height: 100%; }
 .lsstar.pop { animation: lstarpop 0.8s cubic-bezier(.2, 1.6, .4, 1) both; }
-/* a phone held upright: the two pictures side by side, a little smaller */
-@media (max-width: 600px) and (orientation: portrait) { .lspicbtn { width: min(40vw, 20vh); height: min(40vw, 20vh); } .lsword { font-size: 26px; } .lsgrid { grid-template-columns: repeat(2, minmax(140px, 1fr)); } }
+/* a phone held upright: the two pictures side by side, a little smaller (one picture: larger) */
+@media (max-width: 600px) and (orientation: portrait) { .lspicbtn { width: min(37vw, 20vh); height: min(37vw, 20vh); } .lspics.solo .lspicbtn { width: min(62vw, 27vh); height: min(62vw, 27vh); } .lsword { font-size: 26px; } .lsgrid { grid-template-columns: repeat(2, minmax(140px, 1fr)); } }
 /* a phone held upright is too narrow for two round arrows and the letter at full size: the arrows become tall (64 x 96) and the
    letter is as big as fits between them for the widest pair, Ww (1.84 em wide), so every letter is the same size */
 @media (max-width: 600px) and (orientation: portrait) {
