@@ -1,5 +1,6 @@
 /* New Lessons: Letter Sounds art, part 1: the drawing helpers, the hub card and menu pictures, and the word pictures for
-   s a t p i n m d g o c k e (part 2, letter-sounds-art2.js, adds the rest with WWLetterArt.add).
+   s a t p i n m d g o c k e: sock, sun, apple, acorn, turtle, tent, pig, pan, igloo, ice cream, nest, net, mouse, moon, dog, duck,
+   goat, giraffe, octopus, oval, cat, circle, kite, key, egg, ear (part 2, letter-sounds-art2.js, adds the rest with WWLetterArt.add).
    Loaded as its own file (never inline). It only draws: it stores and sends nothing. All original drawings, made here in code.
    Same look as lessons-art.js and recycling-art.js: the dark outline, a gentle left-to-right gradient per colour, rounded friendly shapes.
    Animals that face the viewer have two eyes; animals drawn from the side have one.
@@ -43,7 +44,16 @@
 
   /* --- the pictures, each in a 100 x 100 box --- */
   var DRAW = {
-    /* s */
+    /* s: a striped sock */
+    sock: function (P) {
+      var c = '#2f74d0';
+      return shadow(60, 92, 32) +
+        P.s('M34,12 H66 V54 Q67,62 75,66 L84,70 Q96,77 90,88 Q84,96 72,92 L44,84 Q30,78 32,62 Z', c, 3.5) +
+        flat('M80,68 Q96,77 90,88 Q84,96 72,92 Q84,84 80,68 Z', '#e8413a', 2.5) + flat('M33,66 Q32,79 44,84 L48,85 Q40,76 46,64 Z', '#e8413a', 2.5) +
+        line('M37,34 H63 M37,44 H63', '#ffd23f', 4) +
+        P.s(box(30, 6, 40, 14, 4), '#ffffff', 3) + line('M38,9 V17 M46,9 V17 M54,9 V17 M62,9 V17', '#c9ced4', 1.8) + shine(42, 54, 3, 6);
+    },
+    /* sun (second word) */
     sun: function (P) {
       var rays = '', i, a;
       for (i = 0; i < 8; i++) {
@@ -53,12 +63,6 @@
       return rays + P.e(50, 50, 25, 25, '#ffd23f', 3.5) + shine(42, 40, 7, 4) +
         dot(42, 47, 2.8) + dot(58, 47, 2.8) + line('M41,56 Q50,64 59,56', INK, 3);
     },
-    seesaw: function (P) {
-      return shadow(50, 88, 40) +
-        band('M22,47 L24,35', '#8a5530', 3) + band('M78,63 L80,51', '#8a5530', 3) +
-        P.s('M10,44 L90,66 L88,74 L8,52 Z', '#2f74d0', 3) +
-        P.s('M40,87 L50,60 L60,87 Z', '#ff8a3d', 3);
-    },
     /* a */
     apple: function (P) {
       return shadow(50, 92, 28) +
@@ -67,16 +71,23 @@
         P.s('M50,30 C40,20 16,24 16,50 C16,74 36,92 50,86 C64,92 84,74 84,50 C84,24 60,20 50,30 Z', '#e8413a', 3.5) +
         shine(32, 46, 6, 10);
     },
-    /* an ant from the side, so one eye */
-    ant: function (P) {
-      var c = '#b5452f';
-      return shadow(50, 84, 38) +
-        line('M50,60 L38,80', INK, 3) + line('M55,62 L55,82', INK, 3) + line('M60,60 L72,80', INK, 3) +
-        line('M80,44 Q84,30 92,26', INK, 2.5) + line('M75,43 Q74,28 80,22', INK, 2.5) +
-        P.e(30, 56, 17, 13, c) + P.e(55, 57, 9, 7, c) + P.e(76, 52, 11, 10, c) +
-        dot(80, 49, 2.4) + line('M80,57 Q83,58 85,56', INK, 2) + shine(26, 51, 6, 3);
+    acorn: function (P) {
+      var cap = '#8a5530';
+      return shadow(50, 92, 22) + band('M50,24 Q52,12 60,8', dk(cap, 0.25), 3) +
+        P.s('M28,44 Q28,78 50,90 Q72,78 72,44 Z', '#d79a4e', 3.5) + shine(40, 62, 4, 8) +
+        P.s('M20,48 Q18,26 50,22 Q82,26 80,48 Q50,56 20,48 Z', cap, 3.5) +
+        line('M30,30 L36,48 M42,25 L46,50 M56,25 L54,50 M68,29 L64,48', dk(cap, 0.35), 2) + line('M24,38 Q50,30 76,38', dk(cap, 0.35), 2);
     },
-    /* t */
+    /* t: a turtle from the side, so one eye */
+    turtle: function (P) {
+      var g = '#2e9e44', skin = '#8bc34a';
+      return shadow(50, 90, 42) + P.e(28, 80, 8, 8, skin, 3) + P.e(66, 80, 8, 8, skin, 3) + P.s('M12,70 L2,76 L14,76 Z', skin, 2.5) +
+        P.s('M10,72 Q12,28 48,26 Q84,28 86,72 Z', g, 3.5) +
+        line('M28,70 L34,50 L62,50 L68,70 M34,50 L28,36 M62,50 L68,36 M40,50 L46,30 M56,50 L50,30', dk(g, 0.35), 2.5) + shine(30, 40, 7, 3) +
+        P.s(box(6, 68, 84, 9, 4), dk(g, 0.2), 3) +
+        P.s('M80,66 Q80,52 86,48', skin, 3) + P.e(88, 54, 10, 10, skin, 3.5) + dot(91, 51, 2.4) + line('M89,59 Q92,61 95,58', INK, 2);
+    },
+    /* tent (second word) */
     tent: function (P) {
       return shadow(50, 86, 42) +
         band('M50,18 L50,6', '#8a5530', 3) + P.s('M50,6 L64,10 L50,14 Z', '#2e9e44', 2.5) +
@@ -84,12 +95,6 @@
         P.s('M50,40 L66,84 L34,84 Z', dk('#ff8a3d', 0.45), 3) +
         P.s('M50,40 L66,84 L56,84 Q50,62 50,40 Z', '#ffc533', 2.5) +
         line('M30,52 L24,62', lt('#ff8a3d', 0.5), 2.5) + line('M70,52 L76,62', dk('#ff8a3d', 0.25), 2.5);
-    },
-    tire: function (P) {
-      var tread = '', i, a;
-      for (i = 0; i < 12; i++) { a = i * Math.PI / 6; tread += line('M' + f(50 + Math.cos(a) * 26) + ',' + f(50 + Math.sin(a) * 26) + ' L' + f(50 + Math.cos(a) * 33) + ',' + f(50 + Math.sin(a) * 33), '#6b6b6b', 3); }
-      return shadow(50, 90, 32) + P.e(50, 50, 37, 37, '#3d3d3d', 3.5) + tread +
-        P.e(50, 50, 18, 18, '#c9ced4', 3) + P.e(50, 50, 6, 6, '#8d949c', 2.5) + shine(42, 42, 5, 3);
     },
     /* p: a pig from the side, so one eye (like the farm animals) */
     pig: function (P) {
@@ -103,6 +108,7 @@
         P.e(90, 52, 6, 7.5, dk(pink, 0.12), 3) + dot(89, 50, 1.4) + dot(91.5, 54, 1.4) +
         dot(79, 43, 2.6) + line('M78,58 Q82,61 86,58', INK, 2.5) + shine(34, 46, 9, 4);
     },
+    /* pan (second word) */
     pan: function (P) {
       return shadow(46, 82, 36) + band('M72,50 L96,40', '#8a5530', 6) +
         P.s('M10,50 Q12,76 42,78 Q72,76 74,50 Z', '#5a5a66', 3.5) +
@@ -118,14 +124,14 @@
         P.s('M36,81 L36,70 A14,14 0 0 1 64,70 L64,81 Z', '#dceef9', 3) +
         P.s('M41,81 L41,72 A9,9 0 0 1 59,72 L59,81 Z', '#3b5b7d', 2.5);
     },
-    /* a ladybird seen from above: six legs, two eyes on its head */
-    insect: function (P) {
-      var legs = '';
-      [[34, 40, 18, 30], [30, 54, 12, 54], [34, 68, 18, 80]].forEach(function (l) { legs += line('M' + l[0] + ',' + l[1] + ' L' + l[2] + ',' + l[3], INK, 3) + line('M' + (100 - l[0]) + ',' + l[1] + ' L' + (100 - l[2]) + ',' + l[3], INK, 3); });
-      return shadow(50, 92, 28) + legs + line('M44,22 Q40,12 34,10', INK, 2.5) + line('M56,22 Q60,12 66,10', INK, 2.5) +
-        P.e(50, 58, 26, 30, '#e8413a', 3.5) + line('M50,30 L50,88', INK, 2.5) +
-        dot(38, 50, 4.5) + dot(62, 50, 4.5) + dot(36, 70, 4) + dot(64, 70, 4) + dot(44, 82, 3) + dot(56, 82, 3) +
-        P.e(50, 28, 14, 10, '#2a2118', 3) + '<circle cx="45" cy="26" r="2.6" fill="#fff"/><circle cx="55" cy="26" r="2.6" fill="#fff"/>' + shine(40, 44, 5, 3);
+    /* an ice cream cone */
+    icecream: function (P) {
+      return shadow(50, 96, 14) +
+        P.s('M32,48 L50,94 L68,48 Z', '#e0a458', 3.5) +
+        line('M38,60 L62,52 M41,68 L63,58 M45,78 L60,68 M62,60 L38,52 M59,68 L37,58 M55,78 L40,68', dk('#e0a458', 0.3), 2) +
+        P.s('M28,50 Q20,40 30,34 Q30,16 50,14 Q70,16 70,34 Q80,40 72,50 Q66,46 60,52 Q54,46 50,52 Q44,46 40,52 Q34,46 28,50 Z', '#f6a5c0', 3.5) +
+        line('M38,28 L42,26 M56,24 L60,27 M46,38 L49,40 M62,38 L64,34 M34,40 L36,43', '#2f74d0', 2.5) + line('M48,24 L51,22 M54,34 L57,35 M42,44 L44,41', '#ffd23f', 2.5) +
+        line('M50,8 Q52,2 58,1', INK, 2) + P.e(50, 10, 6, 6, '#e8413a', 2.5) + shine(38, 24, 5, 3);
     },
     /* n */
     nest: function (P) {
@@ -146,14 +152,20 @@
         flat('M44,34 Q44,80 64,78 Q86,72 88,34 Z', '#ffffff', 3) + mesh +
         '<ellipse cx="66" cy="34" rx="23" ry="9" fill="none" stroke="' + INK + '" stroke-width="8"/><ellipse cx="66" cy="34" rx="23" ry="9" fill="none" stroke="#2e9e44" stroke-width="4"/>';
     },
-    /* m */
+    /* m: a mouse from the side, so one eye */
+    mouse: function (P) {
+      var c = '#9aa7b4';
+      return shadow(48, 90, 36) + line('M16,72 Q2,66 6,50 Q10,40 18,44', '#f27ab6', 3) +
+        P.e(32, 86, 7, 3.5, dk(c, 0.1), 2.5) + P.e(56, 86, 7, 3.5, dk(c, 0.1), 2.5) +
+        P.e(44, 68, 30, 19, c, 3.5) + shine(34, 60, 8, 3) +
+        P.e(62, 34, 13, 13, c, 3) + P.e(62, 34, 7, 7, '#f6a5c0', 2) +
+        P.e(72, 54, 17, 14, c, 3.5) + P.e(89, 58, 4, 4, '#f27ab6', 2) + dot(77, 49, 2.6) +
+        line('M84,62 L97,60 M84,65 L96,69', INK, 1.5);
+    },
+    /* moon (second word) */
     moon: function (P) {
       var star = function (x, y, r) { return flat('M' + x + ',' + (y - r) + ' L' + (x + r * 0.3) + ',' + (y - r * 0.3) + ' L' + (x + r) + ',' + y + ' L' + (x + r * 0.3) + ',' + (y + r * 0.3) + ' L' + x + ',' + (y + r) + ' L' + (x - r * 0.3) + ',' + (y + r * 0.3) + ' L' + (x - r) + ',' + y + ' L' + (x - r * 0.3) + ',' + (y - r * 0.3) + ' Z', '#ffd23f', 2); };
       return P.s('M62,10 A40,40 0 0 0 62,90 A46,46 0 0 1 62,10 Z', '#ffd23f', 3.5) + shine(32, 40, 4, 8) + star(76, 30, 9) + star(84, 66, 6);
-    },
-    mittens: function (P) {
-      var one = function (c) { return P.s('M14,86 L14,44 Q14,24 30,24 Q46,24 46,44 L46,50 Q54,42 59,50 Q62,57 52,66 L46,72 L46,86 Z', c, 3) + flat(box(12, 76, 36, 12, 4), '#ffffff', 3) + line('M20,82 H40', '#e8413a', 2.5); };
-      return shadow(50, 92, 42) + one('#e8413a') + mirror(one('#2f74d0'));
     },
     /* d: a dog facing us, so two eyes */
     dog: function (P) {
@@ -179,11 +191,14 @@
         P.s('M44,80 Q50,96 56,80 Z', dk(c, 0.15), 2.5) + dot(41, 42, 3) + dot(59, 42, 3) +
         P.e(50, 68, 8, 6, '#f2c1b5', 2.5) + dot(47, 67, 1.3) + dot(53, 67, 1.3);
     },
-    gift: function (P) {
-      return shadow(50, 92, 38) +
-        P.s('M30,26 Q18,10 34,10 Q46,12 50,26 Z', '#ffd23f', 3) + P.s('M70,26 Q82,10 66,10 Q54,12 50,26 Z', '#ffd23f', 3) +
-        P.s(box(18, 42, 64, 46, 3), '#e8413a', 3.5) + P.s(box(12, 28, 76, 16, 4), '#e8413a', 3.5) +
-        flat('M44,28 H56 V88 H44 Z', '#ffd23f', 3) + shine(28, 54, 4, 8);
+    /* a giraffe facing us, so two eyes */
+    giraffe: function (P) {
+      var c = '#ffc533', spot = '#b5652b', sp = function (x, y, rx, ry) { return '<ellipse cx="' + x + '" cy="' + y + '" rx="' + rx + '" ry="' + ry + '" fill="' + spot + '"/>'; };
+      return P.s('M40,96 L44,52 L56,52 L60,96 Z', c, 3.5) + sp(50, 66, 4, 3.5) + sp(46, 80, 3.5, 4) + sp(55, 86, 3, 3) +
+        band('M43,22 L40,8', c, 3) + band('M57,22 L60,8', c, 3) + P.e(40, 7, 4, 4, spot, 2) + P.e(60, 7, 4, 4, spot, 2) +
+        P.e(26, 28, 10, 4.5, c, 3) + P.e(74, 28, 10, 4.5, c, 3) +
+        P.s('M34,24 Q50,12 66,24 Q70,44 62,56 Q50,64 38,56 Q30,44 34,24 Z', c, 3.5) + sp(50, 24, 4, 3) + sp(38, 30, 2.5, 3) + sp(62, 30, 2.5, 3) +
+        P.e(50, 50, 12, 8, '#f2d6a0', 2.5) + dot(46, 50, 1.5) + dot(54, 50, 1.5) + dot(42, 37, 3) + dot(58, 37, 3);
     },
     /* o */
     octopus: function (P) {
@@ -194,15 +209,9 @@
         '<circle cx="40" cy="40" r="6" fill="#fff" stroke="' + INK + '" stroke-width="2.5"/><circle cx="60" cy="40" r="6" fill="#fff" stroke="' + INK + '" stroke-width="2.5"/>' +
         dot(41, 41, 3) + dot(61, 41, 3) + line('M43,52 Q50,57 57,52', INK, 2.5);
     },
-    /* an otter sitting up, facing us, so two eyes */
-    otter: function (P) {
-      var c = '#8a5530', pale = '#e2bb8c';
-      return shadow(50, 92, 26) + P.e(36, 20, 5, 5, c, 2.5) + P.e(64, 20, 5, 5, c, 2.5) +
-        P.e(50, 66, 22, 26, c, 3.5) + P.e(50, 70, 13, 18, pale, 2.5) +
-        P.e(50, 32, 18, 16, c, 3.5) + P.e(50, 40, 9, 6, pale, 2.5) +
-        '<ellipse cx="50" cy="37" rx="3.5" ry="2.5" fill="' + INK + '"/>' + dot(43, 29, 2.6) + dot(57, 29, 2.6) +
-        line('M36,40 L26,38 M36,43 L26,45 M64,40 L74,38 M64,43 L74,45', INK, 1.6) +
-        P.e(40, 58, 5, 4, c, 2.5) + P.e(60, 58, 5, 4, c, 2.5);
+    /* an oval: an orange egg shape, flat like a shape card */
+    oval: function () {
+      return '<ellipse cx="50" cy="50" rx="30" ry="42" fill="#ff8a3d" stroke="' + INK + '" stroke-width="4"/>';
     },
     /* c: a cat facing us, so two eyes */
     cat: function (P) {
@@ -213,14 +222,9 @@
         flat('M46,60 L54,60 L50,65 Z', '#f27ab6', 2) + line('M50,65 Q46,71 42,68 M50,65 Q54,71 58,68', INK, 2.2) +
         line('M30,62 L16,60 M30,66 L16,70 M70,62 L84,60 M70,66 L84,70', INK, 1.8) + line('M44,38 L46,44 M50,36 L50,43 M56,38 L54,44', dk(c, 0.25), 2.5);
     },
-    /* a cow facing us, so two eyes */
-    cow: function (P) {
-      return band('M32,24 Q24,12 30,6', '#f2e3c7', 3) + band('M68,24 Q76,12 70,6', '#f2e3c7', 3) +
-        P.e(20, 34, 12, 6, '#ffffff', 3) + P.e(80, 34, 12, 6, '#ffffff', 3) +
-        P.s('M30,26 Q50,16 70,26 Q76,50 70,66 L30,66 Q24,50 30,26 Z', '#ffffff', 3.5) +
-        flat('M54,24 Q66,22 68,34 Q60,40 54,24 Z', INK, 0) + flat('M30,40 Q38,42 34,52 Q28,50 30,40 Z', INK, 0) +
-        P.e(50, 72, 22, 15, '#f6b3c6', 3.5) + '<ellipse cx="42" cy="72" rx="3" ry="4" fill="' + INK + '"/><ellipse cx="58" cy="72" rx="3" ry="4" fill="' + INK + '"/>' +
-        dot(40, 44, 3.2) + dot(60, 44, 3.2);
+    /* a circle: a flat red circle, like a shape card */
+    circle: function () {
+      return '<circle cx="50" cy="50" r="40" fill="#e8413a" stroke="' + INK + '" stroke-width="4"/>';
     },
     /* k */
     kite: function (P) {
@@ -230,18 +234,18 @@
         '<path d="M50,6 L78,38 L50,76 L22,38 Z" fill="none" stroke="' + INK + '" stroke-width="3.5" stroke-linejoin="round"/>' +
         line('M50,6 L50,76 M22,38 L78,38', INK, 2) + bow(44, 86) + bow(52, 95);
     },
+    /* key (second word) */
     key: function (P) {
       return shadow(52, 84, 34) + P.s('M40,44 H90 V54 H40 Z', '#ffc533', 3) + P.s('M72,54 V66 H80 V54 Z', '#ffc533', 3) + P.s('M84,54 V62 H90 V54 Z', '#ffc533', 3) +
         P.e(28, 49, 18, 18, '#ffc533', 3.5) + P.e(28, 49, 7, 7, '#fff8e1', 3) + shine(22, 42, 4, 2.5);
     },
     /* e */
     egg: function (P) { return shadow(50, 90, 24) + P.e(50, 54, 25, 33, '#fff8e1', 3.5) + shine(40, 40, 5, 9); },
-    /* an elephant from the side, so one eye */
-    elephant: function (P) {
-      var c = '#9aa7b4', leg = function (x) { return P.s(box(x, 64, 11, 22, 3), dk(c, 0.06), 3); };
-      return shadow(50, 90, 40) + leg(22) + leg(36) + leg(52) + leg(64) + line('M16,56 Q8,62 10,70', INK, 3) +
-        P.e(44, 58, 30, 22, c, 3.5) + band('M86,52 Q96,70 86,82', c, 8) + P.e(74, 44, 17, 16, c, 3.5) +
-        P.e(64, 48, 10, 15, lt(c, 0.25), 3) + dot(80, 40, 2.6) + flat('M82,56 L90,58 L84,62 Z', '#fff8e1', 2) + shine(36, 48, 9, 4);
+    /* an ear, seen from the side */
+    ear: function (P) {
+      var c = '#f2c9a0', d = dk(c, 0.35);
+      return P.s('M40,12 Q74,6 78,38 Q80,56 66,66 Q58,72 58,82 Q56,94 44,92 Q32,90 34,78 Q36,68 30,56 Q22,40 28,24 Q32,14 40,12 Z', c, 3.5) +
+        line('M42,24 Q66,20 66,42 Q66,54 56,56 Q50,58 50,68', d, 3) + line('M46,40 Q54,34 57,46', d, 2.5) + shine(38, 30, 4, 7);
     }
   };
 
@@ -272,7 +276,7 @@
     if (kind === 'starts') {
       var frame = function (x, id) { return '<path d="' + box(x, 22, 52, 56, 6) + '" fill="#fff" stroke="' + INK + '" stroke-width="3" stroke-linejoin="round"/>' +
         '<g transform="translate(' + (x + 4) + ',26) scale(0.44)">' + DRAW[id](P, KIT) + '</g>'; };
-      return P.svg('0 0 170 100', frame(4, 'sun') + frame(59, 'apple') + frame(114, 'pig'), 'Three pictures to choose from');
+      return P.svg('0 0 170 100', frame(4, 'sock') + frame(59, 'apple') + frame(114, 'pig'), 'Three pictures to choose from');
     }
     return P.svg('0 0 170 100', tile(4, 18, 50, 64, 's', '#fff8e1') + tile(60, 12, 50, 76, 'a', '#e3f6da') + tile(116, 18, 50, 64, 't', '#fff8e1'), 'Three letter tiles to choose from');
   }

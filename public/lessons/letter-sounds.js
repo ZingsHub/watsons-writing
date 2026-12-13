@@ -1,18 +1,25 @@
-/* New Lessons: Letter Sounds, all 26 letters. It opens on its own menu of three activities:
-   - Meet the Letters: a grid of the letters (in ORDER); a tap opens the letter on its own (uppercase and lowercase, its two pictures,
-     Hear it again) and says its name, its sound and its key word ("S" / "The sound of S." / "sun"); X also says "X is at the end of
-     fox." because its sound comes at the end of words. Tapping a picture says only that word. Big arrows beside the letter go to the
-     next or previous letter in ORDER (after the last, q, comes the first, s), and a strip of all 26 letters along the bottom jumps to any letter; every
-     move says the letter's lines again, like opening it from the grid. Back goes to the grid with the last letter's card in view.
-   - Starts With: 6 rounds, 6 random letters (never X), three pictures: one of the letter's two words, and two words from other letters
-     that never start with the same sound; "Which one starts with" + the sound; tap the picture.
+/* New Lessons: Letter Sounds, all 26 letters, with the picture words of the school's alphabet chart. It opens on its own menu of
+   three activities:
+   - Meet the Letters: a grid of the letters (in ORDER); a tap opens the letter on its own (uppercase and lowercase, its two
+     pictures, Hear it again) and says, in one group, its name, its sound, its key word (the chart word) and its second word
+     ("S" / "The sound of S." / "Sock." / "sun"). Seven letters have a second sound instead (SECOND), said before the second word:
+     a, e, i, o, u (their long sound is the letter's name: "A" / "Acorn."), c (soft, "The sound of S." / "Circle.") and g (soft,
+     "The sound of J." / "Giraffe."). X: "X" / "The sound of X." / "Box." / "X is at the end of box." / "fox".
+     While a picture's word is being said that picture glows (an estimate of when each line starts, since the voice tells only when
+     the whole group is done; cleared when it is done, on a new line, or after a while if the voice never answers).
+     Tapping a picture says only that word. Big arrows beside the letter go to the next or previous letter in ORDER (after the last,
+     q, comes the first, s), and a strip of all 26 letters along the bottom jumps to any letter; every move says the letter's lines
+     again, like opening it from the grid. Back goes to the grid with the last letter's card in view.
+   - Starts With: 6 rounds, 6 random letters (never X), three pictures: one of the letter's words (either, at random), and one word
+     each from two other letters, never starting with the same sound (each word's `starts`); "Which one starts with" + the sound;
+     tap the picture. The second-sound pictures (acorn, circle, ear, giraffe, ice cream, oval, unicorn) are never in the games.
    - Find the Letter: 6 rounds, 6 random letters (X too), three letter tiles (lowercase, uppercase small underneath), none of the other
      two saying the same sound; "Find the letter that says" + the sound.
    In the games a right tap pops, says a praise line (three in turn) and the word or letter, then the next round after a short pause;
-   a wrong tap wiggles and says what was tapped, each part its own clip: "Nice try!" / "That's a" (or "That's an", "That's",
-   "Those are": ARTICLE) / the word / "Let's try again." in Starts With; "Nice try!" / "That's the letter" / the letter's name /
-   "Let's try again." in Find the Letter. No penalty: the round stays until the right one is tapped. Then a finish screen.
-   Every line is spoken exactly as its clip's key in the audio manifest (her existing clips where she has the word: "sun", "Hat");
+   a wrong tap wiggles and says what was tapped, each part its own clip: "Nice try!" / "That's a" (or "That's an", "That's": ARTICLE) / the
+   word / "Let's try again." in Starts With; "Nice try!" / "That's the letter" / the letter's name / "Let's try again." in Find the
+   Letter. No penalty: the round stays until the right one is tapped. Then a finish screen.
+   Every line is spoken exactly as its clip's key in the audio manifest (her existing clips where she has the word: "cat", "Nest");
    "The sound of S." is the key for her recording of the pure sound (see letter-sounds-voice-lines.txt).
    A group of lines is her voice only when all of it is recorded.
    Stars, the same as every lesson (WWLessons.stars: ww_p_<id>_stars_letter-sounds, 3 a day at most): one each time an activity is
@@ -27,53 +34,55 @@
   /* ---------- THE TEACHING ORDER: the grid shows the letters in this order. Change this one line for the teacher's order. ---------- */
   var ORDER = 's a t p i n m d g o c k e u r h b f l j v w x y z q'.split(' ');
 
-  /* ---------- the two picture words per letter, the key word first ----------
+  /* ---------- the picture words per letter (the school's alphabet chart): the chart word first, then a second word ----------
      W(picture, word on screen, line said, first sound): the line said is her clip's exact text where she has already recorded the word
-     ("sun", "Hat"), else the word with a full stop until it is recorded. The first sound is the letter whose sound the word starts with
-     (it differs only for X: fox, box). Swapped in for her existing clips (second words only): Seesaw, Tire, Mittens, cow, bee. */
+     ("cat", "Nest", "Yarn"), else the word with a full stop ("Sock.") until it is recorded. The first sound is the letter whose sound
+     the word starts with (it differs only for X: box starts with b, fox with f). Every letter has two pictures: the chart word, then
+     a second example word (the same sound), or for the seven SECOND letters a word with the letter's second sound. */
   function W(pic, word, said, starts) { return { pic: pic, word: word, said: said || word + '.', starts: starts }; }
   var WORDS = {
-    s: [W('sun', 'Sun', 'sun'), W('seesaw', 'Seesaw', 'Seesaw')],
-    a: [W('apple', 'Apple'), W('ant', 'Ant')],
-    t: [W('tent', 'Tent'), W('tire', 'Tire', 'Tire')],
+    s: [W('sock', 'Sock'), W('sun', 'Sun', 'sun')],
+    a: [W('apple', 'Apple'), W('acorn', 'Acorn')],
+    t: [W('turtle', 'Turtle'), W('tent', 'Tent')],
     p: [W('pig', 'Pig', 'pig'), W('pan', 'Pan')],
-    i: [W('igloo', 'Igloo'), W('insect', 'Insect')],
+    i: [W('igloo', 'Igloo'), W('icecream', 'Ice cream')],
     n: [W('nest', 'Nest', 'Nest'), W('net', 'Net')],
-    m: [W('moon', 'Moon'), W('mittens', 'Mittens', 'Mittens')],
+    m: [W('mouse', 'Mouse'), W('moon', 'Moon')],
     d: [W('dog', 'Dog', 'dog'), W('duck', 'Duck', 'duck')],
-    g: [W('goat', 'Goat', 'goat'), W('gift', 'Gift')],
-    o: [W('octopus', 'Octopus'), W('otter', 'Otter')],
-    c: [W('cat', 'Cat', 'cat'), W('cow', 'Cow', 'cow')],
+    g: [W('goat', 'Goat', 'goat'), W('giraffe', 'Giraffe')],
+    o: [W('octopus', 'Octopus'), W('oval', 'Oval')],
+    c: [W('cat', 'Cat', 'cat'), W('circle', 'Circle')],
     k: [W('kite', 'Kite'), W('key', 'Key')],
-    e: [W('egg', 'Egg', 'egg'), W('elephant', 'Elephant')],
-    u: [W('umbrella', 'Umbrella'), W('up', 'Up')],
-    r: [W('rug', 'Rug'), W('ring', 'Ring')],
-    h: [W('hat', 'Hat', 'Hat'), W('hen', 'Hen', 'hen')],
+    e: [W('egg', 'Egg', 'egg'), W('ear', 'Ear')],
+    u: [W('umbrella', 'Umbrella'), W('unicorn', 'Unicorn')],
+    r: [W('robot', 'Robot'), W('rug', 'Rug')],
+    h: [W('house', 'House'), W('hen', 'Hen', 'hen')],
     b: [W('ball', 'Ball'), W('bee', 'Bee', 'bee')],
     f: [W('fish', 'Fish', 'fish'), W('fan', 'Fan')],
     l: [W('leaf', 'Leaf'), W('lamp', 'Lamp')],
-    j: [W('jam', 'Jam'), W('jet', 'Jet')],
-    v: [W('van', 'Van'), W('vase', 'Vase')],
-    w: [W('web', 'Web'), W('worm', 'Worm')],
-    x: [W('fox', 'Fox', 'fox', 'f'), W('box', 'Box', 'Box.', 'b')],
-    y: [W('yarn', 'Yarn', 'Yarn'), W('yoyo', 'Yo-yo')],
-    z: [W('zebra', 'Zebra'), W('zipper', 'Zipper')],
+    j: [W('jumprope', 'Jump rope'), W('jam', 'Jam')],
+    v: [W('volcano', 'Volcano'), W('van', 'Van')],
+    w: [W('watermelon', 'Watermelon'), W('web', 'Web')],
+    x: [W('box', 'Box', 'Box.', 'b'), W('fox', 'Fox', 'fox', 'f')],
+    y: [W('yoyo', 'Yo-yo'), W('yarn', 'Yarn', 'Yarn')],
+    z: [W('zipper', 'Zipper'), W('zebra', 'Zebra')],
     q: [W('queen', 'Queen'), W('quilt', 'Quilt')]
   };
+  /* the second sound of the seven letters with a second picture, said before its word (no new clips: the vowels' long sound is the
+     letter's name, the soft c is the sound of S and the soft g the sound of J) */
+  var SECOND = { a: 'A', e: 'E', i: 'I', o: 'O', u: 'U', c: 'The sound of S.', g: 'The sound of J.' };
   /* what a wrong tap in Starts With says before the word (one clip each, never the article on its own): "That's a" unless listed */
-  var ARTICLE = {
-    apple: "That's an", ant: "That's an", igloo: "That's an", insect: "That's an", octopus: "That's an", otter: "That's an",
-    egg: "That's an", elephant: "That's an", umbrella: "That's an",
-    jam: "That's", yarn: "That's", up: "That's",
-    mittens: 'Those are'
-  };
+  var ARTICLE = { apple: "That's an", igloo: "That's an", octopus: "That's an", egg: "That's an", umbrella: "That's an", jam: "That's", yarn: "That's" };
   function article(w) { return ARTICLE[w.pic] || "That's a"; }
   /* letters that say the same first sound: c, k and q (as in queen) all start with "k", so they are never in one round together */
   var SAME = { c: 'k', k: 'k', q: 'k' };
   function sound(l) { return SAME[l] || l; }
   /* X's sound comes at the end of words: an extra line in Meet the Letters, and it is left out of Starts With */
-  var EXTRA = { x: ['X is at the end of fox.'] };
+  var EXTRA = { x: ['X is at the end of box.'] };
   var NO_STARTS = { x: true };
+  /* the picture glow while its word is said: when each line is likely to start (ms), and how long after the last start it is
+     cleared if the voice never says it is done */
+  var GLOW = { line: 650, perChar: 40, gap: 70, hold: 2500 };
 
   var STARS = 'letter-sounds', TITLE = 'Letter Sounds', ROUNDS = 6, MEET_STAR = 6, PAUSE = 700;
   var NAMES = { meet: 'Meet the Letters', starts: 'Starts With', find: 'Find the Letter' };
@@ -89,7 +98,19 @@
   ORDER.forEach(function (l) { WORDS[l].forEach(function (w) { w.letter = l; if (!w.starts) w.starts = l; }); });
   function nameLine(l) { return l.toUpperCase(); }
   function soundLine(l) { return 'The sound of ' + l.toUpperCase() + '.'; }
-  function lines(l) { return [nameLine(l), soundLine(l), WORDS[l][0].said].concat(EXTRA[l] || []); }
+  /* what opening a letter says, and which line is each picture's word ({ line index: picture number }): name, sound, chart word;
+     then for the SECOND letters their second sound and word; X's extra line; then for the others the second word (the same sound) */
+  function group(l) {
+    var w = WORDS[l], ls = [nameLine(l), soundLine(l), w[0].said], at = { 2: 0 };
+    if (w[1] && SECOND[l]) { ls.push(SECOND[l]); at[ls.length] = 1; ls.push(w[1].said); }
+    ls = ls.concat(EXTRA[l] || []);
+    if (w[1] && !SECOND[l]) { at[ls.length] = 1; ls.push(w[1].said); }
+    return { lines: ls, at: at };
+  }
+  function lines(l) { return group(l).lines; }
+  function wordAt(l) { return group(l).at; }
+  /* the words a letter brings to Starts With: both, except the second-sound words of the SECOND letters */
+  function gameWords(l) { return SECOND[l] ? [WORDS[l][0]] : WORDS[l]; }
   function picOf(w) { return A.picSVG(w.pic, w.word); }
 
   var view = null, menu, grid, one, big, pics, again, star, strip, game, dots, ask, hear, choices, fin, finStar, finMsg;
@@ -98,7 +119,7 @@
   var seen = {};       /* letters opened in this visit to Meet the Letters */
   var meetDone = false, gridY = 0;   /* where the grid was scrolled to, kept while a letter is open */
   var G = null;        /* a game: { kind, order: [letters], i, busy, wrong, right: the word or letter that is right this round } */
-  var praiseN = 0, run = 0, sayN = 0, timers = [];
+  var praiseN = 0, run = 0, sayN = 0, timers = [], glows = [];
 
   function later(f, ms) { var t = setTimeout(f, ms); timers.push(t); return t; }
   function shuffle(a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
@@ -106,7 +127,25 @@
   function make(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; }
   function btn(cls, id, text) { var b = make('button', 'btn ' + cls, text); b.type = 'button'; b.id = id; return b; }
   function pop() { if (window.WW) window.WW.pop(); }
-  function hush() { sayN++; if (window.WW) window.WW.stop(); }
+  function hush() { sayN++; unglow(); if (window.WW) window.WW.stop(); }
+  /* the picture glow: one picture (n) or none (-1) */
+  function glow(n) {
+    if (!pics) return;
+    Array.prototype.forEach.call(pics.children, function (fig, i) { fig.firstChild.classList.toggle('lit', i === n); });
+    if (n >= 0) pics.setAttribute('data-lit', String(n + 1)); else pics.removeAttribute('data-lit');
+  }
+  function unglow() { glows.forEach(clearTimeout); glows = []; glow(-1); }
+  /* say a group in Meet the Letters with each picture glowing while its word is likely being said (at: { line index: picture });
+     the lines are said exactly as say() would; the glow ends when the group is done, at the next say, or after GLOW.hold */
+  function sayLit(ls, at) {
+    var n = say(ls, unglow), t = 0;
+    ls.forEach(function (line, i) {
+      var p = i in at ? at[i] : -1;
+      glows.push(setTimeout(function () { if (n === sayN) glow(p); }, t));
+      t += GLOW.line + GLOW.perChar * line.length + GLOW.gap;
+    });
+    glows.push(setTimeout(function () { if (n === sayN) glow(-1); }, t + GLOW.hold));
+  }
   /* say a group of lines (stopping anything still being said); done runs once it has been said */
   function say(ls, done) { hush(); var n = sayN; if (window.WW) window.WW.say(ls, function () { if (n === sayN && done) done(); }); else if (done) later(done, 300); return n; }
   /* say, then go on: done after the lines have been said, or after a long enough wait if the voice never answers */
@@ -146,7 +185,7 @@
       c.addEventListener('click', function () { letterOpen(l); });
       grid.appendChild(c);
     });
-    /* one letter on its own: Previous, the letter big, Next; its two pictures (tap: that word); Hear it again; and the strip of
+    /* one letter on its own: Previous, the letter big, Next; its picture or two (tap: that word); Hear it again; and the strip of
        all 26 letters (tap: that letter). Previous and Next go round: after the last letter comes the first */
     one = make('div', 'lsone'); one.id = 'lsOne';
     var nav = make('div', 'lsnav');
@@ -167,7 +206,7 @@
     [0, 1].forEach(function (n) {
       var fig = make('div', 'lsfig');
       var b = make('button', 'lspicbtn'); b.type = 'button'; b.id = 'lsPic' + (n + 1);
-      b.addEventListener('click', function () { if (cur) say([WORDS[cur][n].said]); });
+      b.addEventListener('click', function () { var w = cur && WORDS[cur][n]; if (w) sayLit([w.said], { 0: n }); });
       fig.appendChild(b); fig.appendChild(make('p', 'lsword'));
       pics.appendChild(fig);
     });
@@ -175,7 +214,7 @@
     again.innerHTML = EAR_SVG; again.appendChild(make('span', '', 'Hear it again'));
     star = make('span', 'lsstar'); star.id = 'lsStar'; star.hidden = true; star.innerHTML = STAR_SVG;
     star.setAttribute('role', 'img'); star.setAttribute('aria-label', 'You earned a star');
-    again.addEventListener('click', function () { if (cur) say(lines(cur)); });
+    again.addEventListener('click', function () { if (cur) sayLit(lines(cur), wordAt(cur)); });
     one.appendChild(star); one.appendChild(nav); one.appendChild(pics); one.appendChild(again); one.appendChild(strip);
     /* a game: the round dots, Hear it again, and three choices */
     game = make('div', 'lsgame'); game.id = 'lsGame';
@@ -224,17 +263,22 @@
     big.textContent = '';
     big.appendChild(make('span', 'lsup', l.toUpperCase())); big.appendChild(make('span', 'lslow', l));
     big.setAttribute('aria-label', 'Big ' + l.toUpperCase() + ', little ' + l);
+    /* one picture (shown larger, centred) or two; the second figure is hidden when there is no second word */
     Array.prototype.forEach.call(pics.children, function (fig, n) {
       var w = WORDS[l][n], b = fig.firstChild;
+      fig.hidden = !w;
+      if (!w) { b.innerHTML = ''; b.removeAttribute('aria-label'); b.removeAttribute('data-word'); fig.lastChild.textContent = ''; return; }
       b.innerHTML = picOf(w); b.setAttribute('aria-label', w.word); b.setAttribute('data-word', w.pic);
       fig.lastChild.textContent = w.word;
     });
+    pics.classList.toggle('solo', WORDS[l].length < 2);
+    pics.setAttribute('data-count', String(WORDS[l].length));
     view.setAttribute('data-letter', l);
     star.hidden = true;
     show('letter');
     stripMark(l);
     if (first) meetCheck();
-    say(lines(l));
+    sayLit(lines(l), wordAt(l));
   }
   /* the strip: the letter open is marked and scrolled into the middle of the strip (sideways only; the page never moves) */
   function stripMark(l) {
@@ -273,10 +317,11 @@
   function roundChoices(t) {
     var others = shuffle(ORDER.filter(function (l) { return l !== t; })), out = [], used = {};
     if (G.kind === 'starts') {
-      out.push(pick(WORDS[t]));
+      /* either of the letter's game words; one word each from two other letters, never starting with the target's sound */
+      out.push(pick(gameWords(t)));
       others.forEach(function (l) {
         if (out.length >= 3 || used[l]) return;
-        var ok = WORDS[l].filter(function (w) { return sound(w.starts) !== sound(t); });
+        var ok = gameWords(l).filter(function (w) { return sound(w.starts) !== sound(t); });
         if (ok.length) { out.push(pick(ok)); used[l] = true; }
       });
       return out.map(function (w) { return { letter: w.letter, starts: w.starts, word: w }; });
