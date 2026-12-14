@@ -146,7 +146,7 @@ RECORDED  | X                            | 034.mp3 (her letter name)
 RECORDED  | The sound of X.              | 418.mp3
 RECORDED  | Box.                         | 450.mp3 (chart word)
 RECORDED  | X is at the end of box.      | 484.mp3 (take 50)
-RECORDED  | fox                          | 127.mp3 (second word, same sound)
+RECORDED  | fox                          | 485.mp3 (second word, same sound; re-recorded in ww-v60, was 127.mp3)
 
 RECORDED  | Y                            | 035.mp3 (her letter name)
 RECORDED  | The sound of Y.              | 419.mp3
