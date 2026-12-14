@@ -8,6 +8,8 @@ const AUDIO = path.join(__dirname, '..', 'public', 'audio');
 const MANIFEST = JSON.parse(fs.readFileSync(path.join(AUDIO, 'manifest.json'), 'utf8'));
 const ON_DISK = fs.readdirSync(AUDIO).filter((f) => f !== 'manifest.json');   // real names, exact case
 const PATHS = [...new Set(Object.values(MANIFEST))];
+// retired clips: re-recorded under a new number, kept on disk (devices copy saved clips by file name) but no longer in the manifest
+const RETIRED = ['127.mp3'];   // the old "fox" (missing its final sound), replaced by 485.mp3 in ww-v60
 
 test('every manifest line points to a clip file that exists, with the exact same name', () => {
   for (const [line, url] of Object.entries(MANIFEST)) {
@@ -16,9 +18,10 @@ test('every manifest line points to a clip file that exists, with the exact same
   }
 });
 
-test('every clip in public/audio is in the manifest, and nothing else is in that folder', () => {
+test('every clip in public/audio is in the manifest (except retired ones), and nothing else is in that folder', () => {
   for (const f of ON_DISK) {
     expect(f).toMatch(/^\d{3}\.mp3$/);
+    if (RETIRED.includes(f)) { expect(PATHS, f).not.toContain('/audio/' + f); continue; }
     expect(PATHS, f).toContain('/audio/' + f);
   }
 });
